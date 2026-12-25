@@ -1,0 +1,281 @@
+import './style.css'
+import * as T from 'three'
+import {V} from './mesh.js'
+import {desert} from './desert.js'
+import {vehicle} from './cars.js'
+import {Race,dt} from './race.js'
+import {clamp,sin,cos,elevation,sample,length,angle,abs,hypot,smooth,mix,nearestBarrier} from './course.js'
+import {monitor} from './measure.js'
+import {surfaces,atmosphere,film} from './effects.js'
+import {Motor} from './audio.js'
+import {$,input,hud,options,panels} from './ui.js'
+
+const qa=new URLSearchParams(location.search).has('qa')
+const canvas=$('#view')
+const pauseFrame=()=>new Promise(r=>requestAnimationFrame(r))
+const preset=['Low','Medium','High','Ultra']
+const choose=()=>matchMedia('(pointer:coarse)').matches?1:2
+async function launch(){
+  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
+  if(!gl)throw Error('WebGL 2 is unavailable.')
+  const renderer=new T.WebGLRenderer({canvas,context:gl})
+  renderer.info.autoReset=false
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.toneMappingExposure=.998
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.12,985)
+  const motor=new Motor()
+  let race=new Race(),mode='menu',time=0,last=0,quality=options.auto?choose():options.level,scale=1
+  let wait=0,acc=0,frozen=false,contextLost=false,disposed=false,resizePending=true,frameId
+  const demo={...race.player,x:0,z:30,y:elevation(0,30),yaw:0}
+  const resize=()=>{
+    const w=canvas.clientWidth,h=canvas.clientHeight
+    if(!w||!h)return
+    camera.aspect=w/h
+    camera.updateProjectionMatrix()
+    const cap=[500000,940000,1700000,2850000][quality]
+    const ratio=qa?1:Math.min(devicePixelRatio,[1,1.35,1.68,2][quality],Math.sqrt(cap/(w*h)))*scale
+    renderer.setPixelRatio(ratio)
+    renderer.setSize(w,h,false)
+    resizePending=false
+  }
+  resize()
+  const queueResize=()=>{resizePending=true}
+  addEventListener('resize',queueResize)
+  window.visualViewport?.addEventListener('resize',queueResize)
+  $('#progress').value=26
+  await pauseFrame()
+  const world=await desert(scene,renderer)
+  $('#progress').value=65
+  await pauseFrame()
+  const models=race.cars.map(c=>vehicle(scene,c,world.global.strata.value))
+  const dust=atmosphere(scene,world),water=surfaces(scene,world,renderer),grade=film(renderer,world)
+  $('#progress').value=84
+  await document.fonts.ready
+  await pauseFrame()
+  let meter=monitor(renderer),nextRead=0,slow=0,quick=0
+  function selectQuality(q){
+    quality=q;scale=1
+    const sh=world.light.shadow,size=[512,1024,1536,2048][q]
+    if(size!==sh.mapSize.x){
+      sh.map?.dispose();sh.map=null;sh.mapSize.set(size,size)
+    }
+    renderer.shadowMap.type=q===0?T.BasicShadowMap:T.PCFSoftShadowMap
+    renderer.shadowMap.needsUpdate=true
+    resizePending=true;quick=slow=0;meter.reset()
+  }
+  selectQuality(quality)
+  const focus=V(),target=V(),eye=V()
+  let heading=0,travel=0,boom=0,look=0,fov=55,ySpeed=0
+  function snap(){
+    const p=race.player
+    heading=p.yaw;travel=p.y;boom=6.55;look=0;fov=55;ySpeed=0;acc=0
+  }
+  function pose(menu,p,delta){
+    const ar=camera.aspect
+    camera.clearViewOffset()
+    if(menu){
+      const theta=.737+sin(time*.135)*.069
+      const R=ar<1?8:7.45
+      eye.set(p.x+sin(theta)*R,p.y+1.91+.117*cos(time*.175),p.z+cos(theta)*R)
+      target.set(p.x,p.y+1.376,p.z)
+      camera.fov=ar<1?2*Math.atan(.442/ar)*180/Math.PI:Math.max(33,2*Math.atan(.65/ar)*180/Math.PI)
+      camera.position.copy(eye)
+      camera.lookAt(target)
+      camera.setViewOffset(ar*1000,1000,ar<1?0:-ar*159,ar<1?-74:-43,ar*1000,1000)
+    }else{
+      const k=1-Math.exp(-delta*7),v=clamp(abs(p.v)/58),intro=smooth(2.94,4.35,wait)
+      heading+=angle(p.yaw-heading)*(1-Math.exp(-delta*(p.drift?4.5:9)))
+      look=mix(look,clamp(-p.sideSpeed*.016,-.24,.24),k)
+      const theta=heading+look-intro*1.03
+      const wanted=(ar<1?8.05:6.62)+v*.84+clamp(p.ax*.023,-.28,.49)
+      boom=mix(boom,wanted,k)
+      const speedFov=(ar<1?74:ar>2?50:53)+v*8+(p.boost?7:0)
+      fov=mix(fov,speedFov,1-Math.exp(-delta*5))
+      camera.fov=fov-intro*11
+      // Integrate a critically damped spring in bounded increments on landings.
+      for(let remain=delta;remain>0;remain-=dt){
+        const h=Math.min(dt,remain)
+        ySpeed+=((p.y-travel)*156-ySpeed*24)*h
+        travel+=ySpeed*h
+      }
+      const shake=options.shake?(.012*v+p.hit*.083+(p.off?.012*v:0)+(p.boost?.014:0)):0
+      const s=sin(theta),c=cos(theta)
+      let arm=boom
+      for(let r=1.6;r<boom;r+=.57){
+        const b=nearestBarrier(p.x-s*r,p.z+c*r)
+        if(b&&b.h>1.8){arm=Math.max(2.8,r-.65);break}
+      }
+      const x=p.x-s*arm,z=p.z+c*arm
+      const y=Math.max(travel+3.03+v*.39+sin(time*58)*shake-intro*1.31,elevation(x,z)+1.08,p.y+1.54)
+      camera.position.set(x+shake*sin(time*39),y,z)
+      const road=sample(p.d+13)
+      const tilt=clamp(elevation(road.x,road.z)-elevation(p.x,p.z),-1.42,1.23)
+      camera.lookAt(p.x+s*(8-intro*7),travel+.62+tilt*.46+intro*.39,p.z-c*(8-intro*7))
+      camera.rotateZ(-p.roll*.12)
+      if(ar<1)camera.setViewOffset(ar*1000,1000,0,-29,ar*1000,1000)
+    }
+    camera.updateProjectionMatrix()
+  }
+  const setMode=m=>{
+    mode=m;document.body.dataset.mode=m
+    $('#menu').hidden=m!=='menu';$('#hud').hidden=m==='menu'||m==='results'
+  }
+  let keys,ui
+  function start(){
+    if(contextLost)return
+    motor.activate(options.sound)
+    race=new Race();snap();dust.reset();keys.clear()
+    wait=4.35;last=0;frozen=false;setMode('intro')
+    meter.reset();ui.close();hud(race,wait,0)
+  }
+  function resume(){
+    if(contextLost)return
+    motor.activate(options.sound);frozen=false;keys.clear();last=0;meter.reset()
+  }
+  function home(){
+    dust.reset();setMode('menu');keys.clear();last=0;wait=0;frozen=false
+    motor.activate(options.sound)
+  }
+  function pause(){
+    if(frozen||mode==='menu'||mode==='results')return
+    keys.clear();frozen=true;motor.activate(false);ui.paused()
+  }
+  function recover(){
+    if(mode==='race'&&!frozen){race.recover();snap()}
+  }
+  function escape(){
+    if(ui.visible()){
+      if(ui.submenu())ui.back()
+      else if(frozen){ui.close();resume()}
+      else if(mode==='results'){ui.close();home()}
+    }else pause()
+  }
+  function changed(key){
+    if(key==='sound')motor.activate(options.sound&&!frozen)
+    if(key==='auto'||key==='level')selectQuality(options.auto?choose():options.level)
+    $('#stats').hidden=!options.stats
+  }
+  keys=input({driving:()=>!frozen&&(mode==='race'||mode==='intro'),menu:()=>mode==='menu'&&!ui.visible(),start,escape,recover})
+  ui=panels({start,resume,home,pause,recover,changed,paused:()=>frozen,closed:()=>{}})
+  const background=()=>{keys.clear();pause();motor.activate(false);last=0}
+  addEventListener('blur',background)
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)background()
+    else{last=0;meter.reset();if(!frozen)motor.activate(options.sound&&!!motor.ctx)}
+  })
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();contextLost=true;background()
+    $('#load').hidden=false;$('#status').textContent='Restoring graphics'
+  })
+  canvas.addEventListener('webglcontextrestored',()=>{
+    meter=monitor(renderer);contextLost=false;resizePending=true;last=0
+    renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true
+    $('#load').hidden=true
+  })
+  function simulate(delta,auto=false){
+    if(frozen||mode==='menu'||mode==='results')return
+    if(mode==='intro'){
+      const prev=Math.ceil(wait)
+      wait-=delta
+      if(Math.ceil(wait)<prev&&wait<=3)motor.tone(wait<=0)
+      if(wait>0)return
+      setMode('race')
+    }else wait-=delta
+    acc+=delta
+    const controls=keys.get(race.player)
+    while(acc>=dt){
+      const before=race.player.ghost
+      race.tick(controls,auto)
+      acc-=dt
+      if(before<=0&&race.player.ghost>0)snap()
+      if(race.player.finish){
+        setMode('results');keys.clear();motor.tone(true);ui.results(race);break
+      }
+    }
+  }
+  function readStats(){
+    if(!(options.stats||options.auto&&!qa)||time<nextRead||frozen)return
+    const m=meter.read()
+    nextRead=time+.88
+    if(!m.ms)return
+    if(options.stats){
+      $('#stats').hidden=false
+      $('#stats').textContent=preset[quality]+'  '+Math.round(1000/m.ms)+' fps  '+m.ms+' ms  CPU '+m.cpu+'  GPU '+(m.gpu??'—')+'  '+m.pixels.join('×')
+    }
+    if(!options.auto||qa||m.frames<24)return
+    const limit=quality===0?34:22
+    const heavy=m.ms>limit||m.p95>limit*1.8
+    slow=heavy?slow+1:0;quick=!heavy&&m.ms<17.5&&m.p95<23?quick+1:0
+    if(slow>=2){
+      if(scale>.72&&m.cpu<limit*.82){scale=Math.max(.71,scale-.095);resizePending=true}
+      else if(quality>0)selectQuality(quality-1)
+      slow=0;meter.reset()
+    }
+    if(quick>10){
+      if(scale<1){scale=Math.min(1,scale+.05);resizePending=true}
+      else if(quality<2)selectQuality(quality+1)
+      quick=0;meter.reset()
+    }
+  }
+  function frame(now,forced){
+    if(disposed)return
+    if(!qa)frameId=requestAnimationFrame(frame)
+    if(contextLost||document.hidden&&!qa)return
+    if((frozen||mode==='results')&&!resizePending&&!qa)return
+    meter.begin(now)
+    if(resizePending)resize()
+    const delta=frozen?0:forced??(last?Math.min(.1,(now-last)/1000):0)
+    last=now;time+=delta
+    simulate(delta)
+    const menu=mode==='menu'
+    const p=menu?demo:race.player
+    focus.set(p.x,p.y,p.z)
+    pose(menu,p,delta)
+    world.update(camera,focus,time,quality,menu)
+    models.forEach((v,i)=>{
+      const q=i?race.cars[i]:p
+      v.update(q,time,hypot(p.x-q.x,p.z-q.z),quality,!menu||!i)
+    })
+    dust.update(race.cars,p,time,delta,quality,menu)
+    if(!menu)hud(race,wait,time)
+    motor.update(p,!menu&&mode!=='results')
+    renderer.info.reset()
+    water.update(camera,p,quality,menu)
+    grade.render(scene,camera,p,quality)
+    meter.end()
+    readStats()
+  }
+  // Manual draws in deterministic QA mode only. No automated driving in regular sessions.
+  if(qa)window.qa={get info(){return meter.read()},reset:()=>meter.reset(),get state(){
+    const c=race.player
+    return {mode,frozen,wait,d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,
+      audio:motor.ctx?.state,wet:c.wet,quality,lost:contextLost,renderer:gl.getParameter(gl.RENDERER)}
+  },frame:(delta=0)=>{frame(performance.now(),delta);gl.finish()},
+  step:(seconds,auto=false)=>{
+    for(let i=0;i<Math.round(seconds*60);i++){
+      time+=1/60;simulate(1/60,auto)
+      if(!frozen&&mode==='race'){pose(false,race.player,1/60);dust.update(race.cars,race.player,time,1/60,quality,false)}
+    }
+  },quality:selectQuality,setGrid:()=>{wait=-1;setMode('race');snap()},
+  lose:()=>{const l=gl.getExtension('WEBGL_lose_context');if(!l)return false;l.loseContext();setTimeout(()=>l.restoreContext(),300);return true}}
+  addEventListener('pagehide',e=>{
+    if(e.persisted){background();return}
+    disposed=true;cancelAnimationFrame(frameId)
+    motor.dispose();meter.dispose();water.dispose();grade.dispose()
+    const resources=new Set()
+    scene.traverse(m=>{
+      if(m.geometry)resources.add(m.geometry)
+      if(m.isInstancedMesh)resources.add(m)
+      if(m.material){resources.add(m.material);if(m.material.map)resources.add(m.material.map)}
+    })
+    for(const r of resources)r.dispose()
+    for(const name of ['strata','playa'])world.global[name].value.dispose()
+    scene.environment.dispose();world.light.shadow.dispose();renderer.dispose()
+  })
+  frame(performance.now())
+  $('#start').disabled=false
+  $('#load').hidden=true
+}
+launch().catch(error=>{console.error(error);$('#status').textContent='Could not load. Check WebGL 2 and reload. '+error.message})

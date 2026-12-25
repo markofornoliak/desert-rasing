@@ -1,0 +1,83 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Race,dt,idle} from '../src/race.js'
+import {length,sample,project,angle,elevation,wet,obstacles,obstacle} from '../src/course.js'
+
+const gas={...idle,gas:1}
+function advance(r,t,controls=idle,auto=false){
+  for(let i=0;i<Math.round(t/dt);i++)r.tick(controls,auto)
+  return r.player
+}
+test('projection wraps across the finish and preserves offsets',()=>{
+  for(let d=0;d<length;d+=2.35){
+    const p=sample(d,3),s=project(p.x,p.z)
+    assert.ok(Math.abs(s.side-3)<.03)
+    assert.ok(Math.abs(angle(s.theta-p.theta))<.013)
+    assert.ok(Math.min(Math.abs(s.d-d),Math.abs(length-Math.abs(s.d-d)))<.24)
+  }
+})
+test('braking, reverse and throttle',()=>{
+  const r=new Race()
+  for(const c of r.cars.slice(1))c.ghost=9
+  const p=advance(r,2,gas)
+  assert.ok(p.v>15)
+  advance(r,1.9,{...idle,brake:1})
+  assert.ok(p.v<0)
+  assert.equal(p.laps.length,0)
+})
+test('nitro spends charge, drift increases slip and recovers charge',()=>{
+  const r=new Race(),q=new Race()
+  for(const v of [r,q])for(const c of v.cars.slice(1))c.ghost=8
+  const p=advance(r,1.8,{...gas,nitro:true})
+  const base=advance(q,1.8,gas)
+  assert.ok(p.v>base.v+9)
+  const before=p.nitro
+  advance(r,.37,{...gas,turn:1,drift:true})
+  advance(q,.37,{...gas,turn:1})
+  assert.ok(p.drift&&p.nitro>before)
+  assert.ok(Math.abs(p.sideSpeed)>Math.abs(base.sideSpeed))
+})
+test('recovery cannot skip the next gate',()=>{
+  const r=new Race()
+  r.player.d=length*2.7
+  r.recover()
+  assert.ok(r.player.d<length/12&&r.player.ghost>0)
+  assert.equal(r.player.gate,1)
+  assert.equal(r.player.v,0)
+})
+test('barrier resolves penetration and motion',()=>{
+  const r=new Race(),p=r.player
+  obstacle(p.x,p.z-1.6,1)
+  p.v=12
+  try{
+    r.tick(idle)
+    assert.ok(p.hit>0)
+    assert.ok(p.v<0)
+  }finally{obstacles.pop()}
+})
+test('all six drivers finish three laps, cross water and land after jumps',()=>{
+  const r=new Race()
+  let ford=false,maxAir=0,landed=false
+  for(let i=0;i<240/dt&&!r.cars.every(c=>c.finish);i++){
+    r.tick(idle,true)
+    const p=r.player
+    maxAir=Math.max(maxAir,p.air)
+    if(maxAir>.12&&p.numContact===4)landed=true
+    ford||=p.wet
+    assert.ok(Number.isFinite(p.y)&&p.y>=elevation(p.x,p.z)-.101)
+    assert.ok(p.wheel.every(v=>v>=-.18&&v<=.11))
+  }
+  assert.ok(ford&&wet(381,-8))
+  assert.ok(landed,'longest jump '+maxAir)
+  for(const p of r.cars){
+    assert.equal(p.laps.length,3)
+    assert.equal(p.gate,37)
+    assert.ok(Math.abs(p.laps.reduce((a,b)=>a+b,0)-p.finish)<.01)
+  }
+  assert.deepEqual(r.cars.map(c=>c.position).sort(),[1,2,3,4,5,6])
+})
+test('fixed-timestep runs are reproducible',()=>{
+  const a=advance(new Race(),12,idle,true)
+  const b=advance(new Race(),12,idle,true)
+  assert.deepEqual(a,b)
+})
