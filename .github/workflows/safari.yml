@@ -23,7 +23,7 @@ jobs:
       - run: npm run build
       - name: Run Safari on a clean macOS runner
         run: |
-          safaridriver --enable
+          sudo -n /usr/bin/safaridriver --enable
           node tests/safari.js
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
