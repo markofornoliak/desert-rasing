@@ -83,6 +83,7 @@ progress::-webkit-progress-value{background:var(--accent)}
 #tank span{position:absolute;left:-1.6em;top:-.31em;color:var(--cyan)}
 #tank i{background:var(--cyan);box-shadow:0 0 8px #48fbe555}
 #count,#toast{position:absolute;top:27%;left:50%;transform:translate(-50%,-50%) skewX(-9deg);color:white;filter:drop-shadow(3px 4px 0 #5c22106e)}
+#count:empty,#toast:empty{display:none}
 #count{font-size:clamp(68px,16vh,160px);text-align:center}
 .pulse{animation:launch .68s ease-out both}
 @keyframes launch{0%{scale:1.55;opacity:0}22%,80%{opacity:1}100%{opacity:.9;scale:.96}}

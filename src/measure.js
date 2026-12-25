@@ -32,7 +32,10 @@ export function monitor(renderer){
       const h=history[history.length-1]
       if(h)h.cpu=performance.now()-start
     },
-    reset(){history.length=gpu.length=0;previous=0;frames=0},
+    reset(){
+      for(const q of pending)gl.deleteQuery(q)
+      pending.length=history.length=gpu.length=0;previous=0;frames=0
+    },
     dispose(){for(const q of pending)gl.deleteQuery(q);pending.length=0},
     read(){
       function pct(arr,p=.5){

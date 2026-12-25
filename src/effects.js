@@ -138,6 +138,7 @@ export function atmosphere(scene,world){
   return {reset(){
     for(const p of pool)p.life=0
     for(const p of last)p.y=-99
+    buildup.fill(0)
     marks.count=markIndex=wind=0
   },update(cars,focus,t,dt,level,menu){
     if(!menu)for(const car of cars){

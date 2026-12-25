@@ -37,6 +37,9 @@ try{
   await step(4.6)
   assert.ok((await state()).v>14)
   await page.keyboard.up('ArrowUp')
+  assert.equal((await state()).audio,'running')
+  await render()
+  assert.equal(await page.locator('#count').isVisible(),false)
   if(!wk){
     const cdp=await page.context().newCDPSession(page)
     const points=[]
@@ -53,6 +56,11 @@ try{
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
     await step(.25)
     assert.equal((await state()).boost,false)
+    points.length=0
+    await hold('boost');await hold('right');await step(.36)
+    const two=await state()
+    assert.ok(two.boost&&two.steer>.5,'two-thumb boost and steering')
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
   }
   await page.keyboard.down('ArrowRight');await page.keyboard.down('Space');await step(.3)
   assert.ok((await state()).drift)
@@ -64,6 +72,9 @@ try{
   await shot('pause')
   await act('resume')
   assert.equal((await state()).frozen,false)
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  assert.ok((await state()).frozen)
+  await act('resume')
   await page.keyboard.press('Escape');await act('start')
   assert.equal((await state()).mode,'intro')
   await step(4.53)

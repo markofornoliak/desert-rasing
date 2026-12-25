@@ -370,13 +370,12 @@ export function vehicle(scene,car,strata){
   const mesh=b.mesh(body,m)
   const tireMat=new T.MeshStandardMaterial({roughness:.66,metalness:.23,vertexColors:true})
   if(hero)raisedLetters(tireMat)
-  const tires=[]
-  for(const [x,z] of contacts){
-    const tire=new T.Mesh(wheels[hero]??=wheel(hero),tireMat)
-    tire.position.set(x*1.124,.585,z)
-    tire.castShadow=true;tire.receiveShadow=true
-    root.add(tire);tires.push(tire)
-  }
+  const tires=new T.InstancedMesh(wheels[hero]??=wheel(hero),tireMat,4)
+  tires.receiveShadow=true
+  tires.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  tires.boundingSphere=new T.Sphere(V(0,.58,0),2.72)
+  root.add(tires)
+  const w=new T.Object3D()
   const shade=quad(scene,contactMap(),3.83,6.37,0,0,0,0,-PI/2)
   shade.material.polygonOffset=true;shade.material.polygonOffsetFactor=-1
   const distant=new Batch()
@@ -402,12 +401,17 @@ export function vehicle(scene,car,strata){
     }
     m.userData.data.wear.value=c.dust;m.userData.data.brake.value=c.braking?1:0
     mesh.castShadow=hero||d<16+level*5
-    for(let i=0;i<4;i++){
-      const w=tires[i]
-      w.visible=near
-      w.rotation.set(c.spin,i<2?-c.steer*.421:0,0,'YXZ')
-      w.position.y=.585+c.wheel[i]
-      w.castShadow=level>1&&(hero||d<15)
+    tires.visible=near
+    if(near){
+      tires.castShadow=level>1&&(hero||d<15)
+      for(let i=0;i<4;i++){
+        const [x,z]=contacts[i]
+        w.position.set(x*1.124,.585+c.wheel[i],z)
+        w.rotation.set(c.spin,i<2?-c.steer*.421:0,0,'YXZ')
+        w.updateMatrix()
+        tires.setMatrixAt(i,w.matrix)
+      }
+      tires.instanceMatrix.needsUpdate=true
     }
   }}
 }

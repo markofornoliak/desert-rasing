@@ -105,3 +105,14 @@ test('assist is bounded and does not override intentional slides',()=>{
   assert.equal(steering(c,1,true),1)
   assert.equal(steering(c,.52,false,false),.52)
 })
+test('shortcut steering targets repeat on all laps',()=>{
+  for(const d of [235,288,331,1227,1295,1362]){
+    const p=sample(d,cutAt(d)),loc=project(p.x,p.z)
+    const car={...p,loc,v:25,yaw:p.theta,d}
+    for(const lap of [1,2]){
+      const next=d+length*lap
+      assert.ok(Math.abs(cutAt(next)-cutAt(d))<1e-8)
+      assert.ok(Math.abs(steering(car,0,false)-steering({...car,d:next},0,false))<1e-8)
+    }
+  }
+})

@@ -43,6 +43,7 @@ export const wet=(x,z)=>basin(x,z)<.82
 // Two narrower alternate lines cut inside bends. Both share the ordered checkpoint distance.
 export const branches=[[180,400,29],[1180,1420,37]]
 export function cutAt(d){
+  d=wrap(d,length)
   for(const [a,b,height] of branches){
     if(d>a&&d<b)return height*sin(PI*(d-a)/(b-a))**2
   }

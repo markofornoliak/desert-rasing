@@ -95,23 +95,28 @@ export async function desert(scene,renderer){
           m.castShadow=type===4||type===5||level>1&&type<4
         }
       }
-      for(const b of banners)b.rotation.z=.035*sin(t*3+b.position.x)
+      for(const b of banners){
+        b.visible=!menu&&cam.position.distanceToSquared(b.position)<280*280
+        if(b.visible)b.rotation.z=.035*sin(t*3+b.position.x)
+      }
     }
   }
 }
 
+function divisions(x,z){
+  if(x===-50&&z===-230||x===150&&z===170)return 96
+  return abs(project(x+50,z+50).side)<97?32:8
+}
 function buildLand(group,mat){
   for(let ax=-250;ax<750;ax+=100)for(let az=-530;az<470;az+=100){
     const cx=ax+50,cz=az+50
-    const l=project(cx,cz)
-    let n=abs(l.side)<97?32:8
-    if(ax<=0&&ax>=-100&&az===-230||ax===150&&az===170)n=80
+    const n=divisions(ax,az)
     const points=[],detail=[],indices=[]
     const relevant=line.filter(p=>abs(p.x-cx)<84&&abs(p.z-cz)<84)
     const cuts=[]
     for(const [a,b] of branches)for(let s=a;s<=b;s+=2){
       const p=sample(s,cutAt(s))
-      if(abs(p.x-cx)<62&&abs(p.z-cz)<62)cuts.push(p)
+      if(abs(p.x-cx)<68&&abs(p.z-cz)<68)cuts.push(p)
     }
     for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
       const x=ax+100*i/n,z=az+100*j/n
@@ -130,6 +135,24 @@ function buildLand(group,mat){
       const a=i+j*(n+1)
       if(i*j>0)indices.push(a-n-2,a-1,a,a-n-2,a,a-n-1)
     }
+    // A dense border must interpolate exactly along the coarse neighbour.
+    // Shared knots stay in place, preventing daylight through mismatched edges.
+    function stitch(offset,stride,neighbor){
+      const step=n/neighbor
+      if(step<=1)return
+      for(let i=1;i<n;i++){
+        const rem=i%step
+        if(!rem)continue
+        const a=offset+(i-rem)*stride,b=a+step*stride,k=offset+i*stride
+        const t=rem/step
+        points[3*k+1]=points[3*a+1]*(1-t)+points[3*b+1]*t
+        for(let j=0;j<2;j++)detail[2*k+j]=detail[2*a+j]*(1-t)+detail[2*b+j]*t
+      }
+    }
+    stitch(0,1,divisions(ax,az-100))
+    stitch(n*(n+1),1,divisions(ax,az+100))
+    stitch(0,n+1,divisions(ax-100,az))
+    stitch(n,n+1,divisions(ax+100,az))
     const mesh=new T.Mesh(raw(points,indices,detail),mat)
     mesh.receiveShadow=true;group.add(mesh)
   }
