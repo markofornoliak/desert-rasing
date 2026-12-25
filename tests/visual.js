@@ -1,9 +1,9 @@
 // Automated visual test for the locally built game. No profile or network services required.
-import {chromium} from 'playwright'
+import {chromium,webkit} from 'playwright'
 import fs from 'node:fs'
-const root='qa-output/'
+const root=process.env.OUTPUT||'qa-output/'
 fs.mkdirSync(root,{recursive:true})
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-dev-shm-usage','--enable-precise-memory-info']})
+const browser=process.env.WEBKIT?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM || undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-dev-shm-usage','--enable-precise-memory-info']})
 const page=await browser.newPage({viewport:{width:Number(process.env.W||1280),height:Number(process.env.H||720)},hasTouch:!!process.env.TOUCH})
 const errors=[]
 page.on('requestfailed',r=>console.log('failed',r.url(),r.failure()))
@@ -13,7 +13,7 @@ page.on('console',msg=>{if(msg.type()==='error'){errors.push(msg.text());console
 try{
 await page.goto((process.env.URL||'http://localhost:5173/')+'?qa')
 console.log('page loaded',await page.locator('#status').textContent())
-await page.waitForSelector('#start:enabled',{timeout:45000})
+await page.waitForSelector('#start:enabled',{timeout:30000}).catch(async error=>{console.log(await page.locator('#status').textContent());throw error})
 async function capture(name){
   await page.evaluate(()=>window.qa.reset())
   for(let i=0;i<Number(process.env.N||2);i++)await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>{window.qa.frame();r()})))
@@ -28,9 +28,17 @@ await capture('grid')
 if(process.env.DRIVE){
  await page.evaluate(()=>window.qa.step(3,true))
  await capture('dust')
- await page.evaluate(()=>window.qa.step(28,true))
+ await page.evaluate(()=>window.qa.step(3.75,true))
+ await capture('jump')
+ await page.evaluate(()=>window.qa.step(3.35,true))
+ await capture('wash')
+ await page.evaluate(()=>window.qa.step(3.8,true))
+ await capture('arch')
+ await page.evaluate(()=>window.qa.step(19.1,true))
  console.log(await page.evaluate(()=>window.qa.state))
  await capture('oasis')
+ await page.evaluate(()=>window.qa.step(1.46,true))
+ await capture('ford')
 }
 if(errors.length)throw Error('Console errors')
 }finally{await browser.close()}

@@ -3,7 +3,7 @@ import {V,raw,color,Batch,canvasMap,quad} from './mesh.js'
 import {sin,cos,PI,clamp,mix,abs,rng,elevation} from './course.js'
 import {contacts} from './race.js'
 
-const alloy=[.86,.19,0],metal=[.65,.32,0],paint=[.47,.24,0],glass=[.57,.108,0],rubber=[.03,.86,0]
+const alloy=[.91,.158,0],metal=[.65,.32,0],paint=[.47,.24,0],glass=[.57,.108,0],rubber=[.03,.86,0]
 const chrome=0xefe9d7,iron=0x4c4947,black=0x161415,seal=0x101419,cream=0xffedc4,red=0xe81c08
 const lamp=[.24,.19,1.28]
 function shell(rows){
@@ -180,6 +180,8 @@ function coupe(b,C,id,group){
   }
   b.box(chrome,0,.68,2.398,2.129,.185,.179,.048,alloy)
   b.box(iron,0,.622,2.482,1.109,.021,.015)
+  b.box(0x48362c,0,.633,2.487,2.03,.024,.013,0,metal)
+  b.box(0xfff0cc,0,.739,2.484,1.99,.016,.013,0,alloy)
   b.box(black,0,.892,-2.433,1.82,.33,.083,.035,metal)
   for(let i=0;i<6;i++)b.box(iron,0,.8+i*.038,-2.484,1.107,.018,.024)
   for(const s of [-1,1])for(const x of [.649,.873]){
@@ -219,6 +221,7 @@ function rival(b,C,id){
     b.box(0x151b21,0,1.493,-.429,1.44,.471,.646,.13,glass,.205)
     b.box(black,0,1.306,1.819,.637,.213,.129,0,metal,.36)
     for(let i=0;i<5;i++)b.box(chrome,(i-2)*.107,1.287,1.89,.025,.225,.043,0,alloy,.36)
+    b.box(chrome,0,1.116,1.917,1.27,.048,.193,0,metal)
     b.tube(chrome,[-.71,.924,2.1],[.71,.924,2.1],.215,.215,alloy,24)
     for(const s of [-1,1])b.add(new T.TorusGeometry(.221,.031,6,18),iron,s*.46,.924,2.10,metal,0,PI/2)
   }else if(bug){
@@ -233,6 +236,12 @@ function rival(b,C,id){
     b.box(C,0,.893,-1.552,1.687,.262,1.11,.039,paint)
     b.box(black,0,1.794,.609,1.553,.114,.117)
     b.box(iron,0,.805,1.597,1.223,.541,.691,.068,metal)
+    for(const s of [-1,1]){
+      b.tube(0xb67831,[s*.571,1.076,.495],[s*.542,1.181,1.662],.148,.136,metal,12)
+      b.tube(chrome,[s*.396,.63,1.418],[s*.41,.637,2.388],.115,.121,alloy)
+      b.tube(black,[s*.41,.637,2.381],[s*.41,.637,2.399],.095,.096)
+    }
+    for(let i=0;i<5;i++)b.box(black,0,.667+i*.078,1.944,.81,.04,.055)
   }else{
     b.box(C,0,.968,0,2.022,.677,4.582,.106,paint)
     b.box(seal,0,1.539,-.573,1.77,.698,1.595,.117,glass)
@@ -253,6 +262,30 @@ function rival(b,C,id){
       }
       b.tube(black,[0,1.337,2.331],[0,1.337,2.701],.483,.483,rubber,22)
       b.box(red,.69,1.348,2.485,.471,.677,.318,.074,metal)
+      b.box(iron,.695,1.358,2.657,.462,.075,.079)
+      b.box(iron,.72,1.696,2.53,.237,.07,.111)
+      for(const s of [-1,1]){
+        b.tube(iron,[s*.88,1.746,2.416],[s*.88,2.23,2.416],.023)
+        b.tube(iron,[s*.61,1.746,2.416],[s*.61,2.23,2.416],.02)
+        b.box(iron,s*.59,1.705,2.423,.772,.049,.048)
+        b.box(iron,s*.59,2.241,2.423,.772,.049,.048)
+        b.box(iron,s*1.086,1.312,.892,.036,.14,2.424)
+        b.box(red,s*1.086,1.464,.892,.036,.044,2.424)
+        b.box(black,s*1.012,1.53,2.329,.082,1.921,.083)
+        b.tube(iron,[s*.87,2.83,-.2],[s*.87,2.83,2.45],.047)
+        b.box(0x9b4726,s*.57,2.729,1.185,.758,.512,1.61,.042)
+        b.box(iron,s*.55,2.776,1.335,.812,.50,.078)
+      }
+      for(let j=0;j<20;j++){
+        const a=j*PI/10
+        b.box(0x252326,cos(a)*.476,1.337+sin(a)*.476,2.528,.075,.114,.361,0,rubber,0,0,a)
+      }
+      b.tube(iron,[0,1.337,2.685],[0,1.337,2.735],.288,.276,metal,18)
+      b.tube(chrome,[0,1.337,2.736],[0,1.337,2.77],.116,.114,alloy,8)
+      for(const u of [-.916,-.543])b.box(iron,u,1.645,2.547,.035,2.154,.039)
+      for(let k=0;k<8;k++)b.box(iron,-.729,.774+k*.256,2.549,.384,.048,.045)
+      b.box(iron,0,2.431,2.372,1.929,.094,.12)
+      b.box(iron,0,2.525,2.399,.143,.1,.152)
     }else{
       b.box(black,0,1.289,1.375,1.688,.143,1.705)
       b.tube(black,[0,1.333,1.41],[0,1.66,1.41],.603,.603,rubber,22)
@@ -268,6 +301,32 @@ function rival(b,C,id){
   b.box(chrome,0,.604,2.307,2.068,.14,.212,.04,alloy)
 }
 
+function raisedLetters(material){
+  const map=canvasMap(512,512,c=>{
+    c.translate(256,256);c.fillStyle='#ffedcd'
+    for(const text of ['D U N E   S P O R T','R A L L Y   M / T']){
+      c.save();c.font='900 30px Barlow, sans-serif';c.textAlign='center'
+      c.rotate(-(text.length-1)*.046)
+      for(const ch of text){c.fillText(ch,0,-184);c.rotate(.092)}
+      c.restore();c.rotate(PI)
+    }
+    for(let i=0;i<2;i++){
+      c.rotate(PI)
+      for(let j=0;j<3;j++)c.fillRect(184,-22+j*15,18,8)
+    }
+  })
+  material.userData.letters=map
+  material.onBeforeCompile=s=>{
+    s.uniforms.stencil={value:map}
+    s.vertexShader='varying vec3 sidewall;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsidewall=position;')
+    s.fragmentShader='varying vec3 sidewall;uniform sampler2D stencil;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec2 uv1=vec2(-sidewall.z*sign(sidewall.x),sidewall.y)+.5;
+      float logo=texture2D(stencil,uv1).a*smoothstep(.204,.226,abs(sidewall.x));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.581,.413),logo*.92);
+    `)
+  }
+}
 const wheels={}
 let shadowTexture
 function pennant(b,root){
@@ -287,7 +346,7 @@ function pennant(b,root){
     for(let i=0;i<a.count;i++){
       const u=1-g.attributes.uv.getX(i),v=g.attributes.uv.getY(i)
       const wave=sin(u*7-time*(5+speed*.067)+v*.42)
-      a.setXYZ(i,-1-u*(.857-.28*speed/74),2.404+v*.39+u*(wave*.061+.065),2+u*(.289+speed*.013+.084*wave+.19*u))
+      a.setXYZ(i,-1-u*(.724-.196*speed/74),2.446+v*.348+u*(wave*.054+.032),2+u*(.209+speed*.013+.065*wave+.143*u))
     }
     a.needsUpdate=true
   }
@@ -310,6 +369,7 @@ export function vehicle(scene,car,strata){
   const flag=hero?pennant(b,body):null
   const mesh=b.mesh(body,m)
   const tireMat=new T.MeshStandardMaterial({roughness:.66,metalness:.23,vertexColors:true})
+  if(hero)raisedLetters(tireMat)
   const tires=[]
   for(const [x,z] of contacts){
     const tire=new T.Mesh(wheels[hero]??=wheel(hero),tireMat)
@@ -341,13 +401,13 @@ export function vehicle(scene,car,strata){
       shade.material.opacity=clamp(1-(c.y-elevation(c.x,c.z))*.42)
     }
     m.userData.data.wear.value=c.dust;m.userData.data.brake.value=c.braking?1:0
-    mesh.castShadow=hero||d<38
+    mesh.castShadow=hero||d<16+level*5
     for(let i=0;i<4;i++){
       const w=tires[i]
       w.visible=near
       w.rotation.set(c.spin,i<2?-c.steer*.421:0,0,'YXZ')
       w.position.y=.585+c.wheel[i]
-      w.castShadow=hero||d<22
+      w.castShadow=level>1&&(hero||d<15)
     }
   }}
 }

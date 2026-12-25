@@ -35,11 +35,12 @@ export function surfaces(scene,world,renderer){
     mirror.updateMatrixWorld()
     matrix.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
     const candidates=scene.children.filter(m=>m.visible&&!m.isLight&&m!==world.cliffs&&m!==world.sky&&m!==world.props)
-    const sh=renderer.shadowMap.autoUpdate
+    const sh=renderer.shadowMap.autoUpdate,needs=renderer.shadowMap.needsUpdate
+    renderer.shadowMap.needsUpdate=false
     candidates.forEach(m=>m.visible=false)
     renderer.shadowMap.autoUpdate=false
     renderer.setRenderTarget(buf);renderer.render(scene,mirror);renderer.setRenderTarget(null)
-    renderer.shadowMap.autoUpdate=sh
+    renderer.shadowMap.autoUpdate=sh;renderer.shadowMap.needsUpdate=needs
     candidates.forEach(m=>m.visible=true)
   }}
 }
@@ -66,7 +67,7 @@ export function atmosphere(scene,world){
       vec4 v=viewMatrix*vec4(iPos.xyz,1.);
       v.xy+=position.xy*iPos.w*vec2(1.25,1.);
       sun=max(0.,dot(sunlight,normalize(iPos.xyz-cameraPosition)));
-      state.x*=smoothstep(.72,2.1,-v.z);
+      state.x*=smoothstep(1.32,3.3,-v.z);
       gl_Position=projectionMatrix*v;
     }`,
     fragmentShader:`
@@ -78,7 +79,7 @@ export function atmosphere(scene,world){
       vec3 n=texture2D(strata,tex).rgb;
       float den=clamp(1.0-dot(p,p)+.7*(n.r-.51),0.,1.);
       if(quality>1.5)den*=.63+.64*texture2D(strata,tex*1.63).g;
-      vec3 c=mix(vec3(.47,.158,.037),vec3(1.82,.77,.24),.4+.22*p.y+.4*n.g+.25*sun);
+      vec3 c=mix(vec3(.47,.158,.037),vec3(1.53,.61,.189),.4+.22*p.y+.4*n.g+.25*sun);
       if(state.y==1.)c=vec3(.69,1.22,1.44);
       if(state.y==2.)c=vec3(.21,.081,.017);
       if(state.y==3.)c=vec3(.13,1.55,3.5);
@@ -113,7 +114,7 @@ export function atmosphere(scene,world){
           const u=x+sx*s*1.13,w=z+sz*s*1.13,y=c.y+.22
           const t=rand()*.65+.64
           const drift=c.drift?1.32:1
-          spawn(c.wet?1:0,u,y,w,sx*s*1.44+1.1,(c.wet?2.82:1.04)*t,sz*s*2.35,(id?.92:.57)*t*drift,c.wet?.65:1.37*t,(id?.39:.245)*drift*(c.wet?1.5:1))
+          spawn(c.wet?1:0,u,y,w,sx*s*1.44+1.1,(c.wet?2.82:1.04)*t,sz*s*2.35,(id?.92:.57)*t*drift,c.wet?.65:1.37*t,(id?.39:.188)*drift*(c.wet?1.5:1))
           if(!id&&level>0){
             if(rand()<.51)spawn(c.wet?1:2,u,y,w,s*rand()*3,rand()*4,-sx*1.4,.046+rand()*.058,.47,.97)
             if(c.boost)spawn(3,x+s*.544*sx-1.04*sz,y+.197,z+s*.544*sz+1.04*sx,-sz*6,0,sx*6,.345,.128,1)

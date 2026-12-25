@@ -1,4 +1,4 @@
-import {sin,cos,abs,mix,clamp,angle,wrap,atan2,hypot,min,max,sample,step,project,length,gateCount,profiles,elevation,wet,shortcut,nearestBarrier} from './course.js'
+import {sin,cos,abs,mix,clamp,angle,wrap,atan2,hypot,min,max,sample,step,project,length,gateCount,profiles,elevation,wet,branchDistance,nearestBarrier} from './course.js'
 
 export const dt=1/120
 const spacing=length/gateCount, lanes=[0,-.8,4.35,-5.15,-3.65,3.8], spots=[-32,-24,-17,-15,-5,-3]
@@ -59,7 +59,7 @@ export class Race{
     c.hit=max(0,c.hit-dt*3)
     c.ghost=max(0,c.ghost-dt)
     c.wet=wet(c.x,c.z)
-    c.off=side>10.9&&!shortcut(c.x,c.z)
+    c.off=side>10.9&&branchDistance(c.loc)>5.5
     const traction=c.wet?.65:c.off?.71:1
     const contact=clamp(c.numContact*.33)
     const hand=k.drift&&speed>7&&contact>.1
@@ -134,10 +134,11 @@ export class Race{
     c.d+=delta
     c.wrong=delta<-.018?c.wrong+dt:max(0,c.wrong-dt*2)
     c.stuck=speed<2.6?c.stuck+dt:0
-    if(side>34||c.d>spacing*c.gate+4||c.d<(c.gate-1)*spacing-65||c.id&&(c.stuck>2.2||c.wrong>2||side>18)){
+    const onCut=branchDistance(c.loc)<7.4
+    if((side>34&&!onCut)||c.d>spacing*c.gate+4||c.d<(c.gate-1)*spacing-65||c.id&&(c.stuck>2.2||c.wrong>2||side>18)){
       this.recover(c)
     }
-    if(!c.finish&&c.d>=spacing*c.gate&&side<16){
+    if(!c.finish&&c.d>=spacing*c.gate&&(side<16||onCut)){
       if(c.gate%gateCount===0){
         c.laps.push(this.time-c.last)
         c.last=this.time

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {createNoise2D} from 'simplex-noise'
 import {V,raw,color,Batch,canvasMap,quad} from './mesh.js'
-import {rng,PI,min,max,sin,cos,hypot,abs,smooth,clamp,sample,project,elevation,basin,length,obstacle,line,shortcut,gates} from './course.js'
+import {rng,PI,min,max,sin,cos,hypot,abs,smooth,clamp,sample,project,elevation,basin,length,obstacle,line,shortcut,gates,cutAt,branches} from './course.js'
 import vert from './desert.vert?raw'
 import frag from './desert.frag?raw'
 import skyFrag from './sky.frag?raw'
@@ -57,20 +57,43 @@ export async function desert(scene,renderer){
   scene.add(vista)
   buildVista(vista,rockMat)
   const clusters=scatter(props)
-  const banners=markers(props)
+  arch(cliffs,rockMat)
+  const banners=markers(props),frustum=new T.Frustum(),clip=new T.Matrix4(),bounds=new T.Sphere()
   return {global,light,sky,ground,cliffs,props,clusters,
     update(cam,p,t,level,menu){
       vista.visible=menu;cliffs.visible=props.visible=!menu
       global.time.value=t;global.quality.value=level
       const dir=global.sunlight.value
       dir.set(-.415+sin(t*.006)*.083,.24+sin(t*.007)*.036,-.88).normalize()
-      if(menu)dir.set(-.491,.163,-.859).normalize()
+      if(menu)dir.set(-.565,.151,-.854).normalize()
       sky.position.copy(cam.position)
       light.position.copy(p).addScaledVector(dir,92)
       light.target.position.copy(p);light.target.updateMatrixWorld()
-      for(const obj of clusters){
-        const d=obj.userData.d
-        obj.visible=obj.userData.center.distanceToSquared(cam.position)<(d*(.74+.145*level))**2
+      if(!menu){
+        cam.updateMatrixWorld()
+        frustum.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+        for(const m of clusters){
+          const {items,type}=m.userData
+          let total=0
+          const range=(type<4?85:type<6?165:65)*(.67+.24*level)
+          for(const obj of items){
+            const e=obj.elements
+            bounds.center.set(e[12],e[13]+e[5],e[14])
+            bounds.radius=type===4||type===5?4.7:Math.max(1,e[5]*2.4)
+            const ds=cam.position.distanceToSquared(bounds.center)
+            if(ds>range*range||ds>1600&&!frustum.intersectsSphere(bounds))continue
+            if(type<4&&e[5]<.24&&ds>(level+1)*430)continue
+            m.setMatrixAt(total++,obj)
+          }
+          m.count=total
+          m.visible=!!total
+          if(total){
+            m.instanceMatrix.clearUpdateRanges()
+            m.instanceMatrix.addUpdateRange(0,total*16)
+            m.instanceMatrix.needsUpdate=true
+          }
+          m.castShadow=type===4||type===5||level>1&&type<4
+        }
       }
       for(const b of banners)b.rotation.z=.035*sin(t*3+b.position.x)
     }
@@ -85,6 +108,11 @@ function buildLand(group,mat){
     if(ax<=0&&ax>=-100&&az===-230||ax===150&&az===170)n=80
     const points=[],detail=[],indices=[]
     const relevant=line.filter(p=>abs(p.x-cx)<84&&abs(p.z-cz)<84)
+    const cuts=[]
+    for(const [a,b] of branches)for(let s=a;s<=b;s+=2){
+      const p=sample(s,cutAt(s))
+      if(abs(p.x-cx)<62&&abs(p.z-cz)<62)cuts.push(p)
+    }
     for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
       const x=ax+100*i/n,z=az+100*j/n
       let nearest=1024
@@ -93,7 +121,9 @@ function buildLand(group,mat){
         nearest=min(nearest,a*a+b*b)
       }
       const d=Math.sqrt(nearest)
-      const wash=x>308&&x<426&&z>138&&z<275?abs(.76*(x-372)+.65*(z-202)):100
+      let alt=256
+      for(const q of cuts)alt=min(alt,(x-q.x)**2+(z-q.z)**2)
+      const wash=Math.sqrt(alt)
       const dunes=smooth(13,44,d)*smooth(.9,2,basin(x,z))*smooth(6,16,wash)
       const height=elevation(x,z)+dunes*(1.9+noise(x*.027,z*.014)*3.2+noise(x*.065,z*.045)*.55)
       points.push(x,height,z);detail.push(d,wash)
@@ -147,14 +177,14 @@ function buildMesas(group,material){
   }
   for(const [x,z,r,d,h] of [
     [-116,-43,54,51,59],[-73,-113,36,37,48],[-112,-134,49,46,74],
-    [-151,-10,71,55,50],[-80,34,32,31,42],[-41,-205,24,36,47],[-107,-261,46,63,103],
+    [-151,-10,71,55,50],[-80,34,32,31,42],[-64,-205,24,36,47],[-107,-261,46,63,103],
     [82,-115,43,32,56],[156,-85,63,42,96],[83,-195,31,41,77],[36,-385,62,41,70],
     [-207,-212,77,69,117],[-284,-132,123,75,92],[170,110,85,56,86],
     [212,7,67,61,73],[271,-131,44,38,78],[293,148,34,37,64],[525,80,74,88,92]
   ])formation(x,z,r,d,h)
   for(let i=0;i<76;i++){
     const s=i%2===0?1:-1,d=dice(285,length-100),r=dice(11,42),q=sample(d,s*(r*1.35+dice(23,54)))
-    if(abs(project(q.x,q.z).side)>r*1.55+12&&basin(q.x,q.z)>4)
+    if(abs(project(q.x,q.z).side)>r*1.55+12&&basin(q.x,q.z)>4&&branches.every(([a,b])=>{for(let k=a;k<b;k+=10){const p=sample(k,cutAt(k));if(hypot(q.x-p.x,q.z-p.z)<r*1.62+9)return false}return true}))
       formation(q.x,q.z,r,r*dice(.6,1.1),r*dice(.85,2.1))
   }
   for(let i=0;i<67;i++){
@@ -202,7 +232,7 @@ function scatter(group){
   }
   for(let n=0;n<3;n++){
     const b=new Batch()
-    for(let i=0;i<24;i++){
+    for(let i=0;i<15;i++){
       const a=i*2.39,h=dice(.43,1.15),s=dice(.12,.97)
       b.tube([0xc89331,0x8f832d,0x838344][n], [cos(a)*s*.17,0,sin(a)*s*.17],
         [cos(a)*s,h*(1-s*.49),sin(a)*s],.062,.003,undefined,3)
@@ -211,7 +241,7 @@ function scatter(group){
   }
   const cells=new Map()
   function plant(type,x,z,size,sy,rot=rand()*tau){
-    const tag=Math.floor(x/130)+','+Math.floor(z/130)+','+type
+    const tag=type
     if(!cells.has(tag))cells.set(tag,{type,items:[]})
     tmp.position.set(x,elevation(x,z)-.027-size*.06,z)
     tmp.scale.set(size,sy,size*dice(.72,1.29));tmp.rotation.set(0,rot,0);tmp.updateMatrix()
@@ -243,9 +273,9 @@ function scatter(group){
   for(const [x,z,s] of [[-15,15,1.55],[-20,18,.85],[15,-21,1.36],[-16,-12,1.4],[-8,-19,.72]])plant(5,x,z,s,s,.4)
   for(const {type,items} of cells.values()){
     const m=new T.InstancedMesh(shapes[type],mat,items.length)
-    items.forEach((v,i)=>m.setMatrixAt(i,v));m.computeBoundingSphere()
-    m.userData.center=m.boundingSphere.center;m.userData.d=type<6?151:123
-    m.castShadow=true;m.receiveShadow=true;clusters.push(m);group.add(m)
+    m.frustumCulled=false
+    m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    m.userData={type,items};m.receiveShadow=false;clusters.push(m);group.add(m)
   }
   const rusty=new Batch()
   for(const d of [169,641,1555,1840]){
@@ -267,10 +297,22 @@ function scatter(group){
     const a=rand()*tau,x=381+cos(a)*48,z=-8+sin(a)*30
     if(abs(project(x,z).side)<12)continue
     const h=dice(4,8)
-    palms.tube(0x80552d,[x,0,z],[x+.75,h,z],.41,.2)
-    for(let j=0;j<14;j++){
-      const b=j*2.39
-      palms.tube(0x648130,[x+.75,h,z],[x+.75+cos(b)*3.3,h+dice(-1.6,1.1),z+sin(b)*3.3],.53,.036,undefined,5)
+    const y=elevation(x,z)-.48,lean=dice(-1.3,1.3)
+    for(let k=0;k<8;k++){
+      const t=k/8,b=(k+1)/8
+      palms.tube(k%2===0?0x754528:0x986039,[x+.75*t*t,y+t*h,z+lean*t],[x+.75*b*b,y+b*h,z+lean*b],.23-.08*t,.24-.08*t,undefined,7)
+    }
+    for(let j=0;j<16;j++){
+      const a=j*2.39+lean,dx=cos(a),dz=sin(a),r=dice(2.42,3.8)
+      const lift=dice(-1.,1.4)
+      const pos=[],idx=[]
+      for(let k=0;k<=9;k++){
+        const t=k/9,w=(.04+.46*sin(PI*t)**.65)*(k%2?1:.76),u=x+.75+dx*t*r,v=z+lean+dz*t*r,top=y+h+lift*t+sin(PI*t)*1.17
+        pos.push(u-dz*w,top-.24,v+dx*w,u,top,v,u+dz*w,top-.24,v-dx*w)
+        const m=k*3
+        if(k)idx.push(m-3,m-2,m,m,m-2,m+1,m+1,m-2,m+2,m+2,m-2,m-1)
+      }
+      palms.add(raw(pos,idx),[0x5c7328,0x849b30,0x355923,0x987825][j%4])
     }
   }
   palms.mesh(group,mat)
@@ -306,6 +348,14 @@ function markers(group){
           b.box(0xffc53b,x+u*cos(theta)-.092*sin(theta),y+1.75+a*.212,z+u*sin(theta)+.092*cos(theta),.255,.659,.073,0,undefined,0,-theta,-s*a*.67)
         }
       }
+    }
+  }
+  for(const [a,e] of branches)for(let d=a+42;d<e-33;d+=13){
+    for(const s of [-1,1]){
+      const p=sample(d,cutAt(d)+s*5.26),y=elevation(p.x,p.z)
+      b.box(0x282522,p.x,y+.67,p.z,.148,1.67,.148)
+      b.box(0x02c4ad,p.x,y+1.58,p.z,.28,.8,.28)
+      b.box(0xc5fff9,p.x,y+1.72,p.z,.29,.12,.29)
     }
   }
   b.mesh(group,m)
@@ -348,7 +398,7 @@ function buildVista(g,mat){
   g.add(new T.Mesh(mergeGeometries(out),mat))
   const b=new Batch()
   for(let i=0;i<11;i++){
-    const [d,l,H]=[[15,8.35,3.8],[24,10.44,2.4],[10,-7.3,3.2],[11,-8.3,1.52],[38,-3,1.9],[25,3,1.45],[44,12,2.53],[57,-11,2.35],[23,-7.7,1.4],[38,-12.5,2.3],[15,9.3,1.45]][i]
+    const [d,l,H]=[[15,8.35,3.8],[24,10.44,2.4],[13,-10.65,2.1],[12,-12,1.67],[38,-3,1.9],[25,3,1.45],[44,12,2.53],[57,-11,2.35],[23,-7.7,1.4],[38,-12.5,2.3],[15,9.3,1.45]][i]
     const [x,z]=at(d,l),y=elevation(x,z)-.12
     b.tube(0x696a32,[x,y,z],[x,y+H,z],.057*H,.038*H)
     b.add(new T.SphereGeometry(.038*H,9,5),0x778036,x,y+H,z)
@@ -365,7 +415,7 @@ function buildVista(g,mat){
     if(d<3&&abs(l)<2.9)continue
     const [x,z]=at(d,l),y=elevation(x,z)
     let r=(gen()**4+.08)*.064
-    if(abs(l)>4&&d>3)r*=15
+    if(abs(l)>4&&d>3)r*=8.8
     const rock=new T.DodecahedronGeometry(r,0)
     rock.scale(1.61,.62,1)
     b.add(rock,[0x8c3d1f,0x52241a,0xc57836,0xa54a29][i%4],x,y-.024,z,undefined,.23,gen()*6,.188)
@@ -375,4 +425,37 @@ function buildVista(g,mat){
     }
   }
   b.mesh(g,new T.MeshLambertMaterial({vertexColors:true}))
+}
+
+// A tilted natural sandstone span at the first canyon entrance.
+function arch(group,mat){
+  const pos=[],data=[],idx=[],N=25,M=44
+  const hash=rng(3871)
+  const {x,z,theta}=sample(440)
+  const y=elevation(x,z)
+  for(let j=0;j<=M;j++){
+    const d=j/M*54-27
+    const base=16.5-.023*d*d+.95*sin(d*.34)
+    for(let i=0;i<N;i++){
+      const a=i/N*tau
+      const r=1+noise(d*.108,cos(a)*2+sin(a))*.18+hash()*.055
+      const v=d+.613*noise(sin(a),d*.32)
+      const u=r*sin(a)*(3.45+.13*abs(d))+cos(d*.17)
+      const h=y+base+cos(a)*r*(3.28+abs(d)*.151)
+      pos.push(x+v*cos(theta)-u*sin(theta),h,z+v*sin(theta)+u*cos(theta))
+      data.push(.69+.19*cos(a)+hash()*.124,0)
+      const A=j*N+i,B=j*N+(i+1)%N
+      if(j)idx.push(A-N,B-N,B,A-N,B,A)
+    }
+  }
+  const pieces=[raw(pos,idx,data)]
+  for(const s of [-1,1]){
+    const p=sample(440,24*s)
+    pieces.push(butte(p.x,p.z,10,9,s===1?28:24,84+s,false))
+    pieces.push(butte(p.x+5,p.z+3*s,5,7,s===1?19:31,101+s,false))
+    obstacle(p.x,p.z,8.5,26)
+    obstacle(p.x+5,p.z+3*s,5.51,20)
+  }
+  const span=new T.Mesh(mergeGeometries(pieces),mat)
+  group.add(span)
 }

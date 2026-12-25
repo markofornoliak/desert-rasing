@@ -54,7 +54,7 @@ async function launch(){
   $('#progress').value=84
   await document.fonts.ready
   await pauseFrame()
-  let meter=monitor(renderer),nextRead=0,slow=0,quick=0
+  let meter=monitor(renderer),nextRead=0,slow=0,quick=0,shadowTime=-1,previousMode=null
   function selectQuality(q){
     quality=q;scale=1
     const sh=world.light.shadow,size=[512,1024,1536,2048][q]
@@ -63,6 +63,7 @@ async function launch(){
     }
     renderer.shadowMap.type=q===0?T.BasicShadowMap:T.PCFSoftShadowMap
     renderer.shadowMap.needsUpdate=true
+    shadowTime=-1
     resizePending=true;quick=slow=0;meter.reset()
   }
   selectQuality(quality)
@@ -77,13 +78,13 @@ async function launch(){
     camera.clearViewOffset()
     if(menu){
       const theta=.737+sin(time*.135)*.069
-      const R=ar<1?8:7.45
+      const R=ar<1?8.35:7.58
       eye.set(p.x+sin(theta)*R,p.y+1.91+.117*cos(time*.175),p.z+cos(theta)*R)
       target.set(p.x,p.y+1.376,p.z)
-      camera.fov=ar<1?2*Math.atan(.442/ar)*180/Math.PI:Math.max(33,2*Math.atan(.65/ar)*180/Math.PI)
+      camera.fov=ar<1?2*Math.atan(.398/ar)*180/Math.PI:Math.max(33,2*Math.atan(.65/ar)*180/Math.PI)
       camera.position.copy(eye)
       camera.lookAt(target)
-      camera.setViewOffset(ar*1000,1000,ar<1?0:-ar*159,ar<1?-74:-43,ar*1000,1000)
+      camera.setViewOffset(ar*1000,1000,ar<1?-ar*35:-ar*165,ar<1?-22:-36,ar*1000,1000)
     }else{
       const k=1-Math.exp(-delta*7),v=clamp(abs(p.v)/58),intro=smooth(2.94,4.35,wait)
       heading+=angle(p.yaw-heading)*(1-Math.exp(-delta*(p.drift?4.5:9)))
@@ -171,7 +172,7 @@ async function launch(){
   })
   canvas.addEventListener('webglcontextrestored',()=>{
     meter=monitor(renderer);contextLost=false;resizePending=true;last=0
-    renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true
+    renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true;shadowTime=-1
     $('#load').hidden=true
   })
   function simulate(delta,auto=false){
@@ -191,7 +192,7 @@ async function launch(){
       acc-=dt
       if(before<=0&&race.player.ghost>0)snap()
       if(race.player.finish){
-        setMode('results');keys.clear();motor.tone(true);ui.results(race);break
+        motor.activate(false);setMode('results');keys.clear();ui.results(race);break
       }
     }
   }
@@ -225,7 +226,7 @@ async function launch(){
     if(contextLost||document.hidden&&!qa)return
     if((frozen||mode==='results')&&!resizePending&&!qa)return
     meter.begin(now)
-    if(resizePending)resize()
+    if(resizePending||qa&&canvas.clientWidth/canvas.clientHeight!==camera.aspect)resize()
     const delta=frozen?0:forced??(last?Math.min(.1,(now-last)/1000):0)
     last=now;time+=delta
     simulate(delta)
@@ -242,7 +243,12 @@ async function launch(){
     if(!menu)hud(race,wait,time)
     motor.update(p,!menu&&mode!=='results')
     renderer.info.reset()
+    const update=menu?.18:quality===0?1/30:0
+    renderer.shadowMap.autoUpdate=false
+    const dirty=shadowTime<0||time-shadowTime>=update||previousMode!==mode
     water.update(camera,p,quality,menu)
+    if(dirty){renderer.shadowMap.needsUpdate=true;shadowTime=time}
+    previousMode=mode
     grade.render(scene,camera,p,quality)
     meter.end()
     readStats()
@@ -268,7 +274,7 @@ async function launch(){
     scene.traverse(m=>{
       if(m.geometry)resources.add(m.geometry)
       if(m.isInstancedMesh)resources.add(m)
-      if(m.material){resources.add(m.material);if(m.material.map)resources.add(m.material.map)}
+      if(m.material){resources.add(m.material);if(m.material.map)resources.add(m.material.map);if(m.material.userData.letters)resources.add(m.material.userData.letters)}
     })
     for(const r of resources)r.dispose()
     for(const name of ['strata','playa'])world.global[name].value.dispose()

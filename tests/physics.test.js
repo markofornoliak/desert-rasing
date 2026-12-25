@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Race,dt,idle} from '../src/race.js'
-import {length,sample,project,angle,elevation,wet,obstacles,obstacle} from '../src/course.js'
+import {length,sample,project,angle,elevation,wet,obstacles,obstacle,cutAt,branchDistance,clamp,steering} from '../src/course.js'
 
 const gas={...idle,gas:1}
 function advance(r,t,controls=idle,auto=false){
@@ -80,4 +80,28 @@ test('fixed-timestep runs are reproducible',()=>{
   const a=advance(new Race(),12,idle,true)
   const b=advance(new Race(),12,idle,true)
   assert.deepEqual(a,b)
+})
+
+test('both alternate lines can traverse a checkpoint without forcing recovery',()=>{
+  const r=new Race(),p=r.player
+  let first=false,second=false
+  for(let n=0;n<100/dt&&p.d<1450;n++){
+    const t=sample(p.d+10,cutAt(p.d+10))
+    const error=angle(Math.atan2(t.x-p.x,p.z-t.z)-p.yaw)
+    r.tick({turn:clamp(error*3,-1,1),gas:clamp((20-p.v)/3),brake:0})
+    assert.equal(p.ghost,0)
+    if(p.loc.side>19&&branchDistance(p.loc)<4){
+      if(p.d<400)first=true
+      if(p.d>1180)second=true
+    }
+  }
+  assert.ok(first&&second)
+  assert.ok(p.d>=1450&&p.gate===9)
+})
+test('assist is bounded and does not override intentional slides',()=>{
+  const c=new Race().player
+  c.v=21;c.yaw=1.5
+  assert.ok(Math.abs(steering(c,0,false))<=.38)
+  assert.equal(steering(c,1,true),1)
+  assert.equal(steering(c,.52,false,false),.52)
 })

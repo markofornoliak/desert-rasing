@@ -29,7 +29,7 @@ for(let i=0;i<9800;i++){
 }
 document.documentElement.style.setProperty('--grain','url('+grain.toDataURL()+')')
 
-import {line,profiles,angle,abs,sample,clamp,sin,cos} from './course.js'
+import {line,abs,sample,steering,branches,cutAt,branchDistance} from './course.js'
 export function store(name,v){
   try{localStorage.setItem('dr.'+name,JSON.stringify(v))}catch{}
 }
@@ -77,13 +77,7 @@ export function input(actions){
     clear(){pressed.clear();pointers.clear();refresh()},
     get(p){
       const turn=Number(pressed.has('right'))-Number(pressed.has('left'))
-      let assist=0
-      if(options.assist&&p.v>5&&!pressed.has('drift')){
-        const t=sample(p.d+Math.max(9,p.v*.58),clamp(p.loc.side,-4,4))
-        const error=angle(Math.atan2(t.x-p.x,p.z-t.z)-p.yaw)
-        assist=clamp(error*1.72,-.65,.65)*(turn?.16:1)
-      }
-      return {turn:clamp(turn+assist,-1,1),gas:+pressed.has('gas'),brake:+pressed.has('brake'),drift:pressed.has('drift'),nitro:pressed.has('boost')}
+      return {turn:steering(p,turn,pressed.has('drift'),options.assist),gas:+(pressed.has('gas')||coarse&&pressed.has('boost')&&!pressed.has('brake')),brake:+pressed.has('brake'),drift:pressed.has('drift'),nitro:pressed.has('boost')}
     }
   }
 }
@@ -99,6 +93,14 @@ for(const p of line)diagram.lineTo(tx(p.x),tz(p.z))
 diagram.closePath()
 diagram.strokeStyle='#281812a3';diagram.lineWidth=20;diagram.stroke()
 diagram.strokeStyle='#fff5e0dc';diagram.lineWidth=9;diagram.stroke()
+for(const [start,end] of branches){
+  diagram.beginPath()
+  for(let d=start;d<end;d+=3){
+    const p=sample(d,cutAt(d))
+    diagram.lineTo(tx(p.x),tz(p.z))
+  }
+  diagram.strokeStyle='#50ffe3';diagram.lineWidth=4;diagram.stroke()
+}
 diagram.fillStyle='#ff5b1d';diagram.fillRect(tx(0)-15,tz(0)-6,30,12)
 const map=$('#map').getContext('2d'),speed=$('#speed'),pos=$('#pos'),gear=$('#gear'),lap=$('#lap'),clockEl=$('#timer'),count=$('#count')
 let prev='',updateAt=-1
@@ -120,7 +122,7 @@ export function hud(race,wait,t){
     write(clockEl,clock(race.time))
     write($('#bestlap'),c.laps.length?'BEST  '+clock(Math.min(...c.laps)):'')
     const last=c.laps.length&&race.time-c.last<2.1
-    write($('#toast'),wait>-.73?'':c.wrong>.6?'Wrong way':c.ghost>0?'Recovered':last?'Lap '+c.laps.length+'   '+clock(c.laps.at(-1)):c.air>.22?'Airborne':c.drift?'Drift  +  Nitro':c.off?'Off track':'')
+    write($('#toast'),wait>-.73?'':c.wrong>.6?'Wrong way':c.ghost>0?'Recovered':last?'Lap '+c.laps.length+'   '+clock(c.laps.at(-1)):c.air>.22?'Airborne':c.drift?'Drift  +  Nitro':c.off?'Off track':c.loc.side>11&&branchDistance(c.loc)<5.5?'Shortcut':'')
     const bar=$('#revs i')
     bar.style.transform='scaleX('+c.rpm/8000+')';bar.style.background=c.rpm>6550?'#ff5922':''
     $('#tank i').style.transform='scaleX('+c.nitro+')'
@@ -159,7 +161,7 @@ export function panels(actions){
     show('Settings',row('Auto graphics','auto')+'<div class="levels">'+levels+'</div>'+row('Steering assist','assist')+row('Camera shake','shake')+row('Audio','sound')+row('Performance display','stats')+button('Done','back','primary'))
   }
   function controls(){
-    show('Controls',[['Steer','← →   /   A D'],['Accelerate','↑   /   W'],['Brake & reverse','↓   /   S'],['Drift','Space + steer'],['Nitro','Shift   /   N'],['Recover','R'],['Pause','Esc   /   P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+'<p class="sub">Hold the right pedal to accelerate. Steer between the flags, drift to refill nitro and hold both gas and nitro to boost. The circular arrow puts you back on the course.</p>'+button('Back','back','primary'))
+    show('Controls',[['Steer','← →   /   A D'],['Accelerate','↑   /   W'],['Brake & reverse','↓   /   S'],['Drift','Space + steer'],['Nitro','Shift   /   N'],['Recover','R'],['Pause','Esc   /   P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+'<p class="sub">Hold the right pedal to accelerate. Steer between the flags, drift to refill nitro and hold Nitro to boost on touchscreens. Teal posts mark shortcuts. Tap ↻ to recover.</p>'+button('Back','back','primary'))
   }
   function results(r){
     const c=r.player,record=read('best',Infinity)

@@ -28,6 +28,15 @@ void main(){
     float visible=smoothstep(.98,3.2,texture2D(frame,clamp(pos,0.,1.)).r);
     float radius=length((p-pos)*vec2(pixel.y/pixel.x,1.));
     col+=visible*vec3(1.,.51,.18)*(.009/(radius*radius+.006)+.06*exp(-65.*abs(pos.y-p.y)));
+    if(quality>1.5 && visible>.03 && radius<.7){
+      vec2 dir=pos-p;
+      float scatter=0.;
+      for(int i=1;i<=5;i++){
+        vec3 tap=texture2D(frame,p+dir*(float(i)+heat*.8)*.16).rgb;
+        scatter+=smoothstep(.88,2.8,tap.r)*(.06-.006*float(i));
+      }
+      col+=vec3(.56,.23,.068)*scatter*visible*(1.-smoothstep(.0,.7,radius));
+    }
     col+=visible*vec3(.033,.06,.045)*(1.-smoothstep(.044,.045,length(p+pos*.65-.825)));
   }
   col*=1.064-.405*dot(offset,offset);

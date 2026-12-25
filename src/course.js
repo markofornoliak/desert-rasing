@@ -40,8 +40,29 @@ export function project(x,z,start=0,end=count){
 export const waterY=-.38
 export const basin=(x,z)=>((x-381)/48)**2+((z+8)/29)**2
 export const wet=(x,z)=>basin(x,z)<.82
-// A shallow dry wash cuts across the southeast hairpin.
-export const shortcut=(x,z)=>abs(.76*(x-372)+.65*(z-202))<6&&x>308&&x<426&&z>138&&z<275
+// Two narrower alternate lines cut inside bends. Both share the ordered checkpoint distance.
+export const branches=[[180,400,29],[1180,1420,37]]
+export function cutAt(d){
+  for(const [a,b,height] of branches){
+    if(d>a&&d<b)return height*sin(PI*(d-a)/(b-a))**2
+  }
+  return 0
+}
+export function branchDistance(point){
+  const shift=cutAt(point.d)
+  return shift>0?abs(point.side-shift):100
+}
+export const shortcut=(x,z)=>branchDistance(project(x,z))<9
+export function steering(p,turn,drift,assist=true){
+  if(!assist||p.v<5||drift)return turn
+  const side=p.loc.side
+  const d=p.d+max(8,p.v*.54)
+  const cut=branchDistance(p.loc)<8&&side>9
+  const t=sample(d,cut?cutAt(d):clamp(side,-4,4))
+  const error=angle(atan2(t.x-p.x,p.z-t.z)-p.yaw)
+  const guide=clamp(error*1.35,-.38,.38)
+  return clamp(turn+guide*(turn?.18:1),-1,1)
+}
 export function elevation(x,z){
   const b=basin(x,z),g=smooth(62,202,hypot(x,z))
   const wave=noise(x*.006,z*.006)*5.2+noise(x*.022,z*.022)*.44+noise(x*.066,z*.066)*.095

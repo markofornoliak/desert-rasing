@@ -1,0 +1,95 @@
+import {chromium,webkit} from 'playwright'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+
+const wk=!!process.env.WEBKIT
+const browser=wk?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM || undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-dev-shm-usage']})
+const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:1})
+const err=[]
+const output='qa-output/'+(wk?'wk-':'ch-')
+fs.mkdirSync('qa-output',{recursive:true})
+page.on('pageerror',e=>{err.push(e.message);console.error(e.message)})
+page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('CONTEXT_LOST')){err.push(m.text());console.error(m.text())}})
+const state=()=>page.evaluate(()=>window.qa.state)
+const step=(s,auto=false)=>page.evaluate(([s,auto])=>window.qa.step(s,auto),[s,auto])
+const tap=s=>page.locator(s).tap({timeout:15000})
+const act=s=>tap('[data-action="'+s+'"]')
+const render=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>{
+  window.qa.frame(0);requestAnimationFrame(()=>{window.qa.frame(0);requestAnimationFrame(r)})
+})))
+const shot=name=>page.screenshot({path:output+name+'.jpg',quality:94,animations:'disabled'})
+try{
+  await page.goto((process.env.URL||'http://127.0.0.1:4173/')+'?qa')
+  await page.waitForSelector('#start:enabled',{timeout:45000}).catch(async e=>{console.log(await page.locator('#status').textContent());throw e})
+  console.log('READY',browser.version(),await state())
+  await tap('#settings')
+  await shot('settings')
+  await act('level0');assert.equal((await state()).quality,0)
+  await act('back')
+  await tap('#controls');await shot('controls')
+  await act('back')
+  await tap('#start')
+  await step(1.7)
+  assert.equal((await state()).mode,'intro')
+  await render();await shot('count')
+  assert.equal((await state()).v,0)
+  await page.keyboard.down('ArrowUp')
+  await step(4.6)
+  assert.ok((await state()).v>14)
+  await page.keyboard.up('ArrowUp')
+  if(!wk){
+    const cdp=await page.context().newCDPSession(page)
+    const points=[]
+    async function hold(key){
+      const b=await page.locator('[data-key="'+key+'"]').boundingBox()
+      assert.ok(b&&b.width>=44&&b.height>=44,'hit area '+key)
+      points.push({id:points.length+1,x:b.x+b.width/2,y:b.y+b.height/2})
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points})
+    }
+    await hold('gas');await hold('boost');await hold('left');await step(.24)
+    const s=await state()
+    console.log('MULTITOUCH',s)
+    assert.ok(s.boost&&s.steer<-.4)
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+    await step(.25)
+    assert.equal((await state()).boost,false)
+  }
+  await page.keyboard.down('ArrowRight');await page.keyboard.down('Space');await step(.3)
+  assert.ok((await state()).drift)
+  await page.keyboard.up('ArrowRight');await page.keyboard.up('Space')
+  await tap('#recover');assert.ok((await state()).ghost>0)
+  await tap('#pause')
+  const s=await state()
+  await step(1);assert.deepEqual(await state(),s)
+  await shot('pause')
+  await act('resume')
+  assert.equal((await state()).frozen,false)
+  await page.keyboard.press('Escape');await act('start')
+  assert.equal((await state()).mode,'intro')
+  await step(4.53)
+  await step(206,true);await render()
+  const finish=await state()
+  assert.equal(finish.mode,'results');assert.equal(finish.laps.length,3)
+  console.log('FINISHED',finish)
+  await shot('results')
+  await act('home')
+  await page.setViewportSize({width:390,height:844});await render();await shot('portrait')
+  assert.equal((await state()).mode,'menu')
+  await page.setViewportSize({width:1024,height:768});await render();await shot('tablet')
+  await page.setViewportSize({width:640,height:360})
+  for(const q of [1,2,3]){
+    await page.evaluate(q=>window.qa.quality(q),q)
+    await render()
+    assert.equal((await state()).quality,q)
+  }
+  await tap('#start');await step(5,true)
+  const supported=await page.evaluate(()=>window.qa.lose())
+  if(supported){
+    await page.waitForFunction(()=>window.qa.state.frozen&&!window.qa.state.lost,undefined,{timeout:15000})
+    await act('resume');await render()
+    assert.equal((await state()).mode,'race')
+  }
+  console.log('CONTEXT RECOVERY',supported)
+  assert.deepEqual(err,[])
+  console.log('PASS')
+}finally{await browser.close()}
