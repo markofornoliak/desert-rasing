@@ -1,0 +1,182 @@
+[
+  {
+    "assist": true,
+    "steer": true,
+    "periodMs": 50,
+    "boost": true,
+    "turns": 710,
+    "recoveries": 0,
+    "peak": 168.66130076415044,
+    "hitIncrements": 122,
+    "nitro": 13.7,
+    "off": 0,
+    "wrong": 0,
+    "position": 1,
+    "finish": 164.7166666666812,
+    "laps": [
+      56.74999999999742,
+      53.975000000036765,
+      53.991666666647006
+    ]
+  },
+  {
+    "assist": true,
+    "steer": true,
+    "periodMs": 100,
+    "boost": true,
+    "turns": 498,
+    "recoveries": 0,
+    "peak": 171.24483790706174,
+    "hitIncrements": 160,
+    "nitro": 14.9,
+    "off": 0,
+    "wrong": 0,
+    "position": 1,
+    "finish": 165.2333333333474,
+    "laps": [
+      56.94166666666408,
+      54.20000000003711,
+      54.091666666646205
+    ]
+  },
+  {
+    "assist": true,
+    "steer": true,
+    "periodMs": 150,
+    "boost": true,
+    "turns": 443,
+    "recoveries": 0,
+    "peak": 174.04725039211516,
+    "hitIncrements": 142,
+    "nitro": 15.15,
+    "off": 0,
+    "wrong": 0,
+    "position": 1,
+    "finish": 165.85833333334682,
+    "laps": [
+      57.30833333333072,
+      54.29166666670416,
+      54.25833333331194
+    ]
+  },
+  {
+    "assist": true,
+    "steer": true,
+    "periodMs": 200,
+    "boost": true,
+    "turns": 424,
+    "recoveries": 0,
+    "peak": 177.89366527908564,
+    "hitIncrements": 154,
+    "nitro": 15.2,
+    "off": 0,
+    "wrong": 0,
+    "position": 1,
+    "finish": 166.31666666667974,
+    "laps": [
+      57.374999999997385,
+      54.583333333371115,
+      54.358333333311236
+    ]
+  },
+  {
+    "assist": false,
+    "steer": true,
+    "periodMs": 50,
+    "boost": true,
+    "turns": 787,
+    "recoveries": 0,
+    "peak": 168.37426279193434,
+    "hitIncrements": 123,
+    "nitro": 13.5,
+    "off": 0,
+    "wrong": 0,
+    "position": 1,
+    "finish": 164.8166666666811,
+    "laps": [
+      56.65833333333076,
+      54.091666666703446,
+      54.066666666646896
+    ]
+  },
+  {
+    "assist": false,
+    "steer": true,
+    "periodMs": 100,
+    "boost": true,
+    "turns": 554,
+    "recoveries": 0,
+    "peak": 172.40383085993,
+    "hitIncrements": 186,
+    "nitro": 14.799999999999999,
+    "off": 0,
+    "wrong": 0,
+    "position": 1,
+    "finish": 165.25000000001404,
+    "laps": [
+      57.0749999999974,
+      54.0500000000371,
+      54.124999999979536
+    ]
+  },
+  {
+    "assist": false,
+    "steer": true,
+    "periodMs": 150,
+    "boost": true,
+    "turns": 505,
+    "recoveries": 0,
+    "peak": 175.49276332027424,
+    "hitIncrements": 146,
+    "nitro": 14.85,
+    "off": 0,
+    "wrong": 0,
+    "position": 1,
+    "finish": 166.12500000001324,
+    "laps": [
+      57.23333333333073,
+      54.391666666704175,
+      54.49999999997834
+    ]
+  },
+  {
+    "assist": false,
+    "steer": true,
+    "periodMs": 200,
+    "boost": true,
+    "turns": 441,
+    "recoveries": 0,
+    "peak": 176.9212001585945,
+    "hitIncrements": 145,
+    "nitro": 15.2,
+    "off": 0,
+    "wrong": 0,
+    "position": 1,
+    "finish": 166.65000000001277,
+    "laps": [
+      57.48333333333071,
+      54.60000000003789,
+      54.56666666664417
+    ]
+  },
+  {
+    "assist": true,
+    "steer": false,
+    "periodMs": 100,
+    "boost": false,
+    "turns": 0,
+    "recoveries": 12,
+    "peak": 179.5478616108309,
+    "hitIncrements": 150,
+    "nitro": 0,
+    "off": 54.141666666666666,
+    "wrong": 0,
+    "position": 5,
+    "finish": 194.7833333333205,
+    "laps": [
+      66.86666666666595,
+      63.9583333333794,
+      63.958333333275164
+    ]
+  }
+]

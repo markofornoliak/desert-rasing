@@ -20,6 +20,11 @@
 | Dust hid nearby drivers and the oasis was hard to distinguish | Tapered particles near the camera, added sunlit wakes and water highlights, and adjusted wet sand | [Dust](evidence/dust.jpg) and [oasis](evidence/oasis.jpg) |
 | Mobile controls competed for thumb space | Added throttle to the touch Nitro control and separated it from Drift. Removed a WebKit artifact from empty countdown layers | [Touch controls](evidence/arch.jpg) and [browser checks](tests/controls.js) |
 
+### Portrait layout and steering checks
+
+- Moved speed, boost and gear information above the car in portrait mode. Scaled up tablet steering, pedals and start controls. Checked that every driving button can be reached at its center in two portrait viewports.
+- Added [nine scripted digital control trials](BENCHMARKS.md#digital-steering) for the player car with and without steering assistance. Each steering interval completed all three laps.
+
 ### Rendering and verification passes
 
 - Replaced broad scenery submission with distance and view filtering of instances. Reduced redundant shadow work and off-screen flags, kept the detailed close cars, and batched four rotating wheels per car. Stitched different terrain grid resolutions along shared edges.

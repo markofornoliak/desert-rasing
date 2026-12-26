@@ -132,14 +132,22 @@ h2{font:400 italic clamp(26px,5.4vh,48px)/1.12 Anton;margin:0 0 .45em;letter-spa
 }
 @media(max-aspect-ratio:1/1){
  #brand{animation:none}
- .touch #speedo{bottom:calc(var(--b) + 114px);right:var(--r)}
- .touch #map{width:82px}
- #hud{--hfont:27px;font-size:11px}
+ .touch #speedo{bottom:auto;top:calc(max(3.3vh,env(safe-area-inset-top)) + 68px);right:var(--r)}
+ .touch #map{width:clamp(82px,15vw,150px)}
+ #hud{--hfont:clamp(27px,4.2vw,44px);font-size:clamp(11px,1.35vw,15px)}
  #timing{top:calc(var(--t) + 18px)}
  .standing{gap:1em}
- #touch button{width:50px;height:53px}
- #touch button[data-key=drift]{width:47px}
- #touch button[data-key=boost]{right:117px}
+ .touch #touch{--ctrl:clamp(49px,14.9vw,66px)}
+ #touch button{min-height:44px}
+}
+@media(max-aspect-ratio:1/1) and (min-width:560px){
+ #brand{--size:min(10.3vh,18vw);top:max(6vh,calc(var(--t) + 8px))}
+ #start{left:18%;width:64%;height:clamp(58px,6.6vh,92px);font-size:clamp(24px,3.4vw,36px);bottom:calc(var(--b) + 47px)}
+ #location{font-size:clamp(12px,1.4vw,16px);right:18%;bottom:calc(var(--b) + 65px + 6.6vh)}
+ #controls{font-size:clamp(14px,1.55vw,19px);bottom:var(--b)}
+ .touch #touch{--ctrl:clamp(72px,10.4vw,108px)}
+ .touch #speedo{top:calc(max(3.3vh,env(safe-area-inset-top)) + 88px);font-size:clamp(12px,1.45vw,16px)}
+ #timing{top:max(3.3vh,env(safe-area-inset-top))}
 }
 @media(max-height:435px) and (orientation:landscape){
  .box{padding:9px 23px}

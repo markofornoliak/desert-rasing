@@ -27,6 +27,10 @@ The [subsequent capture run](https://github.com/markofornoliak/desert-rasing/act
 
 The browser race suite manually advances deterministic simulation and draws selected frames. The public smoke test uses the normal animation loop. The [screenshots](evidence/) document exactly the tested views. Controls and frames captured in QA mode use one drawing pixel per CSS pixel. Normal play and the public device benchmark respect the selected resolution cap.
 
+### Portrait controls
+
+I compared frames on [a phone viewport](evidence/phone-portrait.jpg) and [a tablet viewport](evidence/tablet-portrait.jpg) after moving the speed display up to clear the rear lamps. In a Linux WebKit 26.0 preview, the 390 × 745 and 1032 × 1264 views both passed center hit tests on all six driving controls. Steering buttons measured 58 × 58 and 107 × 107 CSS pixels respectively. The smaller view's drift and nitro targets measured 58 × 45. The script played three laps with a simulated driver, checking the dry lake, water crossing, pause and results. These are viewport tests with the touch layout forced on.
+
 ## Renderer comparison
 
 The [six matched runs](evidence/paired-runs.json) compare build `1726a73` with `9999a37`. Each ran the same scene sequence in Chromium 143 with ANGLE SwiftShader on Linux, 640 × 360, Medium. Both pages were rebuilt from source. Three pairs were run sequentially, with order reversed for the middle pair. Each scene had two warm-up draws and ten measured draws. Each reported value below is the median of the three run medians.
@@ -66,6 +70,10 @@ The complete timing includes a deliberate one-pixel readback and synchronization
 | 3 | 12,025 | 0.0447 | 0.0951 | 634.2 |
 
 All three runs returned the same finishing times. The automated player finished at 186.458 s with a peak of 164.93 km/h and maximum continuous airtime of 1.058 s. The last rival finished at 200.417 s. The physics results do not predict rendered FPS.
+
+### Digital steering
+
+Run `node evidence/digital-drive.js` to repeat the [keyboard-style trial](evidence/digital-drive.json). A course-aware script updated left, right, throttle, brake and nitro every 50, 100, 150 or 200 ms. Each interval was tested with steering assist on and off. All eight runs finished first in 164.717–166.650 simulated seconds with zero recoveries. Throttle alone with assist enabled took 194.783 seconds, placed fifth and triggered 12 recoveries. This checks the player input model without generated obstacles, human reaction time or rendering. The `hitIncrements` field counts rises in the impact envelope, including landings.
 
 ## Restart and memory test
 
