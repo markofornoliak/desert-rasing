@@ -28,8 +28,12 @@ try{
   check(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,'Touch controls unavailable')
   await inspect('menu')
   check(hit($('#start'))[3],'Start button is obscured')
+  $('#settings').click()
+  $('[data-action="realistic"]').click()
+  $('[data-action="back"]').click()
   $('#start').click()
   game.step(4.5)
+  check(game.state.realistic,'Driving mode did not persist')
   game.frame(0)
   const controls=Array.from(document.querySelectorAll('#touch button'),hit)
   await report('grid',{controls})
@@ -41,9 +45,10 @@ try{
   $('#pause').click()
   check(game.state.frozen,'Pause failed')
   $('[data-action="resume"]').click()
-  game.step(30,true)
+  game.step(44,true)
+  check(game.state.wet,'Expected the ford')
   await inspect('oasis')
-  for(let i=0;i<20&&game.state.mode!=='results';i++){
+  for(let i=0;i<32&&game.state.mode!=='results';i++){
     game.step(10,true)
     await wait(35)
   }

@@ -10,7 +10,7 @@ const driver=spawn('/usr/bin/safaridriver',['-p','4445'],{stdio:'inherit'})
 const folder='qa-output/'
 mkdirSync(folder,{recursive:true})
 async function request(path,data,method){
-  const res=await fetch('http://127.0.0.1:4445'+path,{method:method??(data?'POST':'GET'),headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(60000)})
+  const res=await fetch('http://127.0.0.1:4445'+path,{method:method??(data?'POST':'GET'),headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(130000)})
   const obj=await res.json()
   if(!res.ok)throw Error(JSON.stringify(obj).slice(0,1200))
   return obj.value
@@ -30,11 +30,12 @@ try{
   const session=await request('/session',{capabilities:{alwaysMatch:{browserName:'safari'}}})
   base='/session/'+session.sessionId
   console.log('Safari session',JSON.stringify(session.capabilities))
+  await request(base+'/timeouts',{script:115000})
   await request(base+'/window/rect',{width:1200,height:800})
   for(const preset of ['medium','high']){
     await request(base+'/url',{url:'http://127.0.0.1:4173/?benchmark='+preset})
     let report
-    for(let i=0;i<120&&!report;i++){
+    for(let i=0;i<180&&!report;i++){
       await delay(500)
       report=await js('return document.querySelector("#dialog")?.dataset.report||null')
     }

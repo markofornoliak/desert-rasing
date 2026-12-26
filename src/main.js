@@ -1,6 +1,7 @@
 import './style.css'
 import * as T from 'three'
 import {V,loadDecals} from './mesh.js'
+import {shareAir} from './light.js'
 import {desert} from './desert.js'
 import {vehicle} from './cars.js'
 import {Race,dt} from './race.js'
@@ -65,6 +66,7 @@ async function launch(){
   await pauseFrame()
   const models=race.cars.map(c=>vehicle(scene,c,world.global.strata.value))
   const dust=atmosphere(scene,world),water=surfaces(scene,world,renderer),grade=film(renderer,world)
+  shareAir(scene,world.global)
   $('#progress').value=84
   await document.fonts.ready
   await pauseFrame()
@@ -145,7 +147,7 @@ async function launch(){
   function start(){
     if(contextLost)return
     motor.activate(options.sound)
-    race=new Race();snap();dust.reset();keys.clear()
+    race=new Race(options.realistic);snap();dust.reset();keys.clear()
     wait=4.35;last=0;frozen=false;setMode('intro')
     meter.reset();ui.close();hud(race,wait,0)
   }
@@ -190,7 +192,7 @@ async function launch(){
     $('#load').hidden=false;$('#status').textContent='Restoring graphics'
   })
   canvas.addEventListener('webglcontextrestored',()=>{
-    meter=monitor(renderer);contextLost=false;resizePending=true;last=0
+    world.relief.reset();meter=monitor(renderer);contextLost=false;resizePending=true;last=0
     renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true;shadowTime=-1
     $('#load').hidden=true
   })
@@ -268,6 +270,7 @@ async function launch(){
     const update=menu?.18:parked?.1:quality===0?1/30:0
     renderer.shadowMap.autoUpdate=false
     const dirty=shadowTime<0||time-shadowTime>=update||previousMode!==mode
+    world.relief.update(quality,menu)
     water.update(camera,p,quality,menu)
     if(dirty){renderer.shadowMap.needsUpdate=true;shadowTime=time}
     previousMode=mode
@@ -278,8 +281,19 @@ async function launch(){
   // Manual draws in deterministic QA mode only. No automated driving in regular sessions.
   if(qa)window.qa={get info(){return meter.read()},reset:()=>meter.reset(),get state(){
     const c=race.player
-    return {mode,frozen,wait,d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,
+    return {mode,frozen,realistic:race.realistic,wait,d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,
       audio:motor.ctx?.state,wet:c.wet,quality,lost:contextLost,renderer:gl.getParameter(gl.RENDERER)}
+  },verifyRace:(realistic=false)=>{
+    // Exercise the populated course without touching player input, clocks or records.
+    const sim=new Race(realistic),recoveries=Array(6).fill(0)
+    const reset=sim.recover.bind(sim)
+    sim.recover=c=>{recoveries[c.id]++;reset(c)}
+    let air=0,wet=false
+    while(sim.time<370&&sim.cars.some(c=>!c.finish)){
+      sim.tick(undefined,true)
+      air=Math.max(air,sim.player.air);wet||=sim.player.wet
+    }
+    return {realistic,air,wet,recoveries,results:sim.cars.map(c=>({id:c.id,time:c.finish,gate:c.gate,laps:c.laps.length}))}
   },frame:(delta=0)=>{frame(performance.now(),delta);gl.finish()},
   step:(seconds,auto=false)=>{
     for(let i=0;i<Math.round(seconds*60);i++){
@@ -291,12 +305,12 @@ async function launch(){
   addEventListener('pagehide',e=>{
     if(e.persisted){background();return}
     disposed=true;cancelAnimationFrame(frameId)
-    motor.dispose();meter.dispose();water.dispose();grade.dispose()
+    motor.dispose();meter.dispose();water.dispose();grade.dispose();world.relief.dispose()
     const resources=new Set()
     scene.traverse(m=>{
       if(m.geometry)resources.add(m.geometry)
       if(m.isInstancedMesh)resources.add(m)
-      if(m.material){resources.add(m.material);if(m.material.map)resources.add(m.material.map);if(m.material.userData.letters)resources.add(m.material.userData.letters)}
+      if(m.material){resources.add(m.material);if(m.material.map)resources.add(m.material.map);if(m.material.userData.data?.door)resources.add(m.material.userData.data.door.value);if(m.material.userData.letters)resources.add(m.material.userData.letters)}
     })
     for(const r of resources)r.dispose()
     for(const name of ['strata','playa'])world.global[name].value.dispose()

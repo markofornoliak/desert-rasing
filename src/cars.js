@@ -5,15 +5,27 @@ import {contacts} from './race.js'
 
 const alloy=[.91,.158,0],metal=[.65,.32,0],paint=[.47,.24,0],glass=[.57,.108,0],rubber=[.03,.86,0]
 const chrome=0xefe9d7,iron=0x4c4947,black=0x161415,seal=0x101419,cream=0xffedc4,red=0xe81c08
+const flank=[.47,.24,-1] // Inset the rocker stripes into the body finish.
 const lamp=[.24,.19,1.28]
 function shell(rows){
+  // Corner cutting retains the end caps while smoothing the shoulder line.
+  const blend=(a,b,t)=>a.map((v,k)=>mix(v,b[k],t))
+  const smooth=[rows[0]]
+  for(let i=1;i<rows.length;i++){
+    const a=rows[i-1],b=rows[i]
+    smooth.push(blend(a,b,.19),blend(a,b,.81))
+  }
+  rows=[...smooth,rows.at(-1)]
   const pos=[],idx=[]
   let n
   for(const [z,w,b,t,r=.08] of rows){
     const R=Math.min(r,(t-b)*.47)
     const ring=[[-w+R,b],[w-R,b],[w-R*.24,b+R*.24],[w,b+R],[w,t-R],[w-R*.26,t-R*.22],[w-R,t],[w*.66,t+.023],[0,t+.031],[-w*.66,t+.023],[-w+R,t],[-w+R*.26,t-R*.22],[-w,t-R],[-w,b+R],[-w+R*.24,b+R*.24]]
-    for(const [x,y] of ring)pos.push(x,y,z)
-    n=ring.length
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length]
+      pos.push(...blend(a,b,.13),z,...blend(a,b,.87),z)
+    }
+    n=ring.length*2
   }
   for(let j=0;j<rows.length-1;j++)for(let i=0;i<n;i++){
     const a=j*n+i,b=j*n+(i+1)%n
@@ -25,23 +37,43 @@ function shell(rows){
 }
 function customFinish(map,hero){
   const m=hero?new T.MeshPhysicalMaterial({vertexColors:true,clearcoat:.32,clearcoatRoughness:.18}):new T.MeshStandardMaterial({vertexColors:true})
-  const data={wear:{value:0},brake:{value:0},grit:{value:map}}
+  const data={mud:{value:0},wear:{value:0},brake:{value:0},grit:{value:map},door:{value:decal("num")},numbered:{value:+hero}}
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,data)
     s.vertexShader='attribute vec3 finish; varying vec3 vFinish, localP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFinish=finish;localP=position;')
-    s.fragmentShader='varying vec3 vFinish, localP;uniform float wear,brake;uniform sampler2D grit;\n'+s.fragmentShader
+    s.fragmentShader='varying vec3 vFinish, localP;uniform float wear,brake,mud;uniform sampler2D grit,door;uniform float numbered;\n'+s.fragmentShader
       .replace('#include <roughnessmap_fragment>',`
+        if(vFinish.z<-.5){
+          float y=localP.y;
+          float fw=max(.0005,fwidth(y)*.60);
+          vec4 lines=smoothstep(vec4(-fw),vec4(fw),y-vec4(.64,.704,.73,.756));
+          float edge=1.-smoothstep(.765,.79,abs(localP.z));
+          float side=edge*step(.96,abs(localP.x));
+          float coverage=dot(lines,vec4(1.,-1.,1.,-1.));
+          vec2 uv=vec2(.5+(-localP.z-.051)*sign(localP.x)/.812,.5+(localP.y-.933)/.451);
+          vec4 ink=texture2D(door,uv);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.853,.57),coverage*side);
+          diffuseColor.rgb=mix(diffuseColor.rgb,ink.rgb,numbered*side*ink.a);
+        }
         vec2 uv0=vec2(localP.x+localP.z*.859,localP.y+localP.x*.42);
         vec3 fleck=texture2D(grit,uv0*.71).rgb;
         float scar=texture2D(grit,uv0*vec2(.8,8.4)).b;
         float paintZone=step(.4,vFinish.x)*(1.-step(.55,vFinish.x));
-        float chip=paintZone*smoothstep(.679,.769,fleck.r*.44+scar*.56+.225*max(0.,1.35-localP.y));
+        float chip=(vFinish.z<-.5?.18:1.)*paintZone*smoothstep(.679,.769,fleck.r*.44+scar*.56+.225*max(0.,1.35-localP.y));
         float dust=clamp((1.36-localP.y)*(.151+wear)*(.45+fleck.g)+.064*fleck.b,0.,.72);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.132,.043,.018),chip);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.163,.061),dust*step(vFinish.z,.1));
         float roughnessFactor=clamp(vFinish.y+dust*.42+chip*.35+.058*(fleck.b-.5),.08,1.);
-        totalEmissiveRadiance+=vFinish.z*diffuseColor.rgb*(1.+brake*step(diffuseColor.g,.13)*3.6);
+        float splatter=mud*paintZone*smoothstep(.35,.76,fleck.g*.62+scar*.38)
+            *(1.-smoothstep(.59,1.08+fleck.r*.29,localP.y));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.132,.044,.014)*(.57+fleck.b),splatter);
+        roughnessFactor=mix(roughnessFactor,.24,splatter);
+        totalEmissiveRadiance+=max(vFinish.z,0.)*diffuseColor.rgb*(1.+brake*step(diffuseColor.g,.13)*3.6);
       `)
+      .replace('#include <opaque_fragment>',`
+        float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
+        outgoingLight+=rim*paintZone*vec3(.19,.178,.135)*(1.-dust);
+        #include <opaque_fragment>`)
       .replace('#include <metalnessmap_fragment>','float metalnessFactor=vFinish.x*(1.-dust*.7);')
   }
   m.userData.data=data
@@ -58,12 +90,20 @@ function wheel(detailed){
   axle(black,.292,.195,0,rubber)
   for(const s of [-1,1]){
     axle(0xb28958,.282,.015,s*.196)
-    axle(0x231e1f,.244,.017,s*.203)
+    axle(0x231e1f,.244,.016,s*.201)
+    axle(0x80766a,.203,.005,s*.215,alloy)
+    if(detailed){
+      b.add(new T.TorusGeometry(.23,.009,5,n),chrome,s*.218,0,0,alloy,0,PI/2)
+      for(let j=0;j<16;j++){
+        const a=(j+.5)*PI/8
+        b.tube(black,[s*.22,.18*cos(a),.18*sin(a)],[s*.222,.18*cos(a),.18*sin(a)],.011,.011,rubber,5)
+      }
+    }
     axle(iron,.118,.053,s*.221)
     axle(0x29201e,.079,.03,s*.258)
     for(let i=0;i<(detailed?8:5);i++){
       const a=i*PI*2/(detailed?8:5)
-      b.box(iron,s*.223,.166*cos(a),.166*sin(a),.048,.152,.051,0,metal,a)
+      b.box(iron,s*.237,.166*cos(a),.166*sin(a),.042,.152,.047,0,metal,a)
       if(detailed){
         b.tube(chrome,[s*.25,.097*cos(a),.097*sin(a)],[s*.289,.097*cos(a),.097*sin(a)],.015,.014,alloy,6)
         for(let j=0;j<3;j++){
@@ -86,15 +126,31 @@ function wheel(detailed){
   }
   return b.build()
 }
+// The lower spring perch moves with the hub. Its upper end stays on the chassis.
+function dampers(root){
+  const b=new Batch(),helix=[]
+  for(let i=0;i<=56;i++){
+    const t=i/56,a=t*PI*14
+    helix.push(V(.082*cos(a),.06+.345*t,.082*sin(a)))
+  }
+  b.add(new T.TubeGeometry(new T.CatmullRomCurve3(helix),56,.015,5,false),0xff8b18,0,0,0,metal)
+  b.tube(chrome,[0,0,0],[0,.46,0],.033,.036,alloy,9)
+  for(const y of [.04,.41])b.tube(iron,[0,y,0],[0,y+.031,0],.098,.098,metal,12)
+  const springs=new T.InstancedMesh(b.build(),new T.MeshStandardMaterial({vertexColors:true,metalness:.59,roughness:.27}),4)
+  springs.frustumCulled=false
+  springs.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  root.add(springs)
+  return springs
+}
 function chassis(b,base,hero){
   b.box(iron,0,.564,0,1.55,.32,4,.09,metal)
   b.box(black,0,.49,0,1.12,.2,3.8,0,rubber)
   for(const s of [-1,1]){
     for(const z of [-1.47,1.47]){
-      b.tube(black,[-1.2,.56,z],[1.2,.56,z],.081,.081,metal)
-      b.tube(chrome,[s*.46,.43,z],[s*.95,.99,z-.17],.047,.047,alloy)
-      b.tube(0xff5d1b,[s*.65,.61,z],[s*.90,.91,z-.13],.073,.073,metal)
-      if(hero)for(let k=0;k<8;k++)b.add(new T.TorusGeometry(.098,.014,4,10),0xff8b18,s*(.63+k*.039),.62+k*.044,z-k*.019,metal,0,0,-s*.72)
+      if(s>0)b.tube(black,[-1.2,.56,z],[1.2,.56,z],.081,.081,metal)
+      for(const v of [-1,1])b.tube(iron,[s*.39,.433,z+v*.365],[s*1.019,.431,z],.051,.045,metal,7)
+      b.tube(chrome,[s*.41,.623,z-.212],[s*.971,.73,z],.041,.033,alloy,7)
+      if(!hero)b.tube(0xff7121,[s*.895,.438,z],[s*.752,.953,z],.068,.071,metal)
     }
     b.tube(iron,[s*.99,.47,-.83],[s*.99,.47,.86],.059,.059,metal)
     if(hero||base===1){
@@ -121,11 +177,44 @@ function arches(b,C,id){
     }
   }
 }
+// Tinted front shell. Only the nearest pane writes colour, never depth.
+const windows=new T.MeshStandardMaterial({color:0x5b92a2,roughness:.115,metalness:.37,transparent:true,opacity:.397,depthWrite:false,envMapIntensity:1.55})
+function glaze(group,geo){
+  const window=new T.Mesh(geo,windows)
+  window.receiveShadow=true
+  group.add(window)
+}
+function cabin(b,x,y,z,id){
+  const helmet=[0xff9926,0xc0e2ed,0xffdb94,0xeee7d9,0xc4432b,0xffb232][id]
+  const ball=(c,w,h,l,a,e,f,m)=>{
+    const g=new T.SphereGeometry(1,14,9)
+    b.add(g.scale(w,h,l),c,x+a,y+e,z+f,m)
+  }
+  b.box(0x282624,x,y-.22,z+.175,.411,.54,.138,.062,rubber,-.15)
+  b.box(0x171719,x,y+.002,z+.199,.218,.211,.085,.038,rubber)
+  ball(0x20232b,.23,.228,.151,0,-.268,0,rubber)
+  ball(helmet,.157,.171,.171,0,0,0,[.4,.225,.21])
+  ball(0x102032,.159,.079,.153,0,.009,-.045,glass)
+  b.tube(helmet,[x-.16,y+.065,z-.12],[x+.16,y+.065,z-.12],.013,.013,metal,6)
+  b.add(new T.TorusGeometry(.144,.017,5,16),black,x,y-.161,z-.347,rubber,-.36)
+  b.box(0x252327,0,y-.255,z-.484,id===3?1.26:1.445,.171,.203,.037,rubber)
+  for(const s of [-1,1]){
+    b.tube(0xff5020,[x+s*.099,y-.122,z-.049],[x+s*.092,y-.345,z-.16],.028,.034,rubber,5)
+    b.tube(0x24222a,[x+s*.169,y-.192,z],[x+s*.217,y-.278,z-.177],.065,.047,rubber,6)
+    b.tube(0x353639,[x+s*.217,y-.278,z-.177],[x+s*.139,y-.128,z-.34],.052,.038,rubber,6)
+    ball(helmet,.041,.046,.054,s*.14,-.125,-.349,rubber)
+    ball(0x202027,.018,.052,.054,.15*s,-.028,.013,metal)
+  }
+}
+
 function coupe(b,C,id,group){
   const hero=!id
   // Tapered waist, rolled shoulders and an early fastback roof.
-  b.add(shell([[-2.44,.85,.67,.992],[-2.354,1.028,.60,1.121],[-1.94,1.115,.61,1.174],[-1.53,1.136,.59,1.19],[-.88,1.067,.55,1.163],[.12,1.055,.54,1.143],[.72,1.102,.555,1.185],[1.35,1.153,.59,1.236],[1.97,1.105,.61,1.198],[2.28,1.038,.638,1.164],[2.36,.98,.69,1.11]]),C,0,0,0,paint)
-  b.add(shell([[-1.106,.905,1.134,1.174],[-.536,.807,1.134,1.591],[-.36,.797,1.134,1.657],[.431,.805,1.147,1.638],[.61,.829,1.149,1.593],[1.673,.929,1.15,1.204]]),0x102231,0,0,0,glass)
+  b.add(shell([[-2.44,.85,.67,.992],[-2.354,1.028,.60,1.121],[-1.94,1.115,.61,1.174],[-1.53,1.136,.59,1.19],[-.88,1.067,.55,1.163],[.12,1.055,.54,1.143],[.72,1.102,.555,1.185],[1.35,1.153,.59,1.236],[1.97,1.105,.61,1.198],[2.28,1.038,.638,1.164],[2.36,.98,.69,1.11]]),C,0,0,0,flank)
+  cabin(b,.56,1.427,-.292,id)
+  b.box(0x282124,0,1.195,-.04,1.67,.048,1.55,.02,rubber)
+  b.box(black,-.455,1.285,.095,.46,.427,.186,.063,rubber)
+  glaze(group,shell([[-1.106,.905,1.134,1.174],[-.536,.807,1.134,1.591],[-.36,.797,1.134,1.657],[.431,.805,1.147,1.638],[.61,.829,1.149,1.593],[1.673,.929,1.15,1.204]]))
   b.add(shell([[-.567,.774,1.578,1.646],[-.36,.828,1.611,1.70],[.49,.834,1.598,1.677],[.666,.79,1.554,1.618]]),C,0,0,0,paint)
   for(const s of [-1,1]){
     const x=s*.808
@@ -138,7 +227,6 @@ function coupe(b,C,id,group){
     b.box(C,s*1.194,1.32,-.705,.239,.138,.136,.045,paint)
     b.box(chrome,s*1.196,1.323,-.633,.184,.094,.007,0,alloy)
     b.box(iron,s*1.083,1.051,.473,.034,.045,.244,.011,metal)
-    for(let i=0;i<2;i++)b.box(cream,s*1.074,.678+i*.069,0,.032,i?.024:.071,1.69,0,paint)
     b.box(iron,s*1.081,.549,0,.101,.103,1.66,.018,metal)
     if(hero){
       b.tube(chrome,[s*.925,1.21,.86],[s*.945,1.211,1.975],.027,.023,alloy)
@@ -147,7 +235,6 @@ function coupe(b,C,id,group){
   }
   arches(b,C,id)
   // Recessed rear glass with individually angled slats and three rails.
-  b.box(seal,0,1.442,1.107,1.552,.065,1.317,.026,glass,.355)
   for(let i=0;i<10;i++){
     const t=i/9
     b.box(id?0x323133:0x22252a,0,1.709-t*.442,.532+t*1.176,1.498+t*.16,.034,.144,.012,metal,.085)
@@ -196,26 +283,30 @@ function coupe(b,C,id,group){
 function livery(group){
   const badge=decal('badge')
   quad(group,badge,.492,.235,0,.898,2.472)
-  const num=decal('num')
-  for(const s of [-1,1])quad(group,num,.866,.553,s*1.083,.912,-.051,s*PI/2)
 }
 
 
-function rival(b,C,id){
+function rival(b,C,id,group){
   const redster=id===2,bug=id===3,van=id===4
   b.box(iron,0,.62,0,1.63,.32,4,.041,metal)
   if(redster){
-    const base=new T.SphereGeometry(1,28,15)
-    base.scale(.904,.721,1.782)
-    b.add(base,C,0,1.065,.271,paint)
+    const dome=(start,end)=>new T.SphereGeometry(1,28,12,0,PI*2,start,end-start).scale(.904,.721,1.782).translate(0,1.065,.271)
+    b.add(dome(1.34,PI),C,0,0,0,paint)
+    b.add(dome(0,.676),C,0,0,0,paint)
+    glaze(group,dome(.67,1.35))
+    cabin(b,.266,1.438,-.127,id)
+    for(const s of [-1,1]){
+      b.tube(C,[.487*s,1.614,-.264],[s*.715,1.209,-.747],.05)
+      b.tube(C,[.515*s,1.617,.635],[s*.762,1.222,1.13],.073)
+    }
     b.box(C,0,.91,-1.67,1.287,.63,1.205,.108,paint)
-    b.box(0x151b21,0,1.493,-.429,1.44,.471,.646,.13,glass,.205)
     b.box(black,0,1.306,1.819,.637,.213,.129,0,metal,.36)
     for(let i=0;i<5;i++)b.box(chrome,(i-2)*.107,1.287,1.89,.025,.225,.043,0,alloy,.36)
     b.box(chrome,0,1.116,1.917,1.27,.048,.193,0,metal)
     b.tube(chrome,[-.71,.924,2.1],[.71,.924,2.1],.215,.215,alloy,24)
     for(const s of [-1,1])b.add(new T.TorusGeometry(.221,.031,6,18),iron,s*.46,.924,2.10,metal,0,PI/2)
   }else if(bug){
+    cabin(b,.329,1.49,-.13,id)
     for(const s of [-1,1]){
       const points=[[s*.94,.81,-1.8],[s*.74,1.735,-.26],[s*.74,1.835,.615],[s*.96,.86,1.832],[s*.94,.81,-1.8]]
       for(let i=1;i<points.length;i++)b.tube(black,points[i-1],points[i],.072,.072,metal)
@@ -235,7 +326,8 @@ function rival(b,C,id){
     for(let i=0;i<5;i++)b.box(black,0,.667+i*.078,1.944,.81,.04,.055)
   }else{
     b.box(C,0,.968,0,2.022,.677,4.582,.106,paint)
-    b.box(seal,0,1.539,-.573,1.77,.698,1.595,.117,glass)
+    cabin(b,.421,1.634,-.695,id)
+    glaze(group,shell([[-1.355,.82,1.273,1.88],[-1.198,.871,1.27,1.90],[.164,.875,1.27,1.895],[.202,.86,1.268,1.867]]))
     b.box(C,0,1.937,-.528,1.944,.162,1.63,.048,paint)
     for(const s of [-1,1]){
       b.box(C,s*.922,1.543,-1.31,.127,.876,.156,.036,paint,-.12)
@@ -314,6 +406,7 @@ function pennant(b,root){
   const map=decal('pennant')
   const g=new T.PlaneGeometry(1,1,16,5)
   const m=new T.Mesh(g,new T.MeshBasicMaterial({map,side:T.DoubleSide}))
+  m.material.userData.translucent=.32
   root.add(m);m.frustumCulled=false
   return (time,speed)=>{
     const a=g.attributes.position
@@ -334,7 +427,7 @@ export function vehicle(scene,car,strata){
   root.add(body);scene.add(root)
   chassis(b,id,hero)
   if(id<2)coupe(b,C,id,body)
-  else rival(b,C,id)
+  else rival(b,C,id,body)
   const flag=hero?pennant(b,body):null
   const mesh=b.mesh(body,m)
   const tireMat=new T.MeshStandardMaterial({roughness:.66,metalness:.23,vertexColors:true})
@@ -344,21 +437,59 @@ export function vehicle(scene,car,strata){
   tires.instanceMatrix.setUsage(T.DynamicDrawUsage)
   tires.boundingSphere=new T.Sphere(V(0,.58,0),2.72)
   root.add(tires)
+  const springs=hero?dampers(root):null
   const w=new T.Object3D()
   const shade=quad(scene,contactMap(),3.83,6.37,0,0,0,0,-PI/2)
   shade.material.polygonOffset=true;shade.material.polygonOffsetFactor=-1
   const distant=new Batch()
   if(!hero){
-    distant.box(C,0,.915,0,2.2,.807,4.628,.1)
-    distant.box(0x202126,0,1.444,-.159,1.852,id===4?1.85:.699,2.489,.117)
+    distant.box(C,0,.915,0,id===3?1.55:2.16,id===3?.37:.69,4.53,.1)
+    if(id===2)distant.add(new T.SphereGeometry(1,10,6).scale(.903,.725,1.729),C,0,1.05,.26)
+    else if(id===3){
+      for(const s of [-1,1]){
+        distant.tube(black,[s*.88,1,-1.49],[s*.73,1.83,.57],.082)
+        distant.tube(black,[s*.73,1.83,.57],[-s*.72,.84,1.42],.078)
+      }
+      distant.box(iron,0,1.82,.57,1.57,.14,.16)
+    }else{
+      distant.box(0x202126,0,1.453,-.41,1.78,id===1?.49:.842,id===1?2.36:1.75,.104)
+      distant.box(C,0,id===1?1.63:1.94,-.48,1.85,.133,1.42)
+      if(id===4){
+        distant.box(C,0,1.66,1.02,2.17,1.91,2.7,.1)
+        for(const s of [-1,1]){
+          distant.box(black,s*.512,1.959,2.384,.86,.625,.067)
+          distant.box(iron,s*.882,2.69,1.1,.084,.257,2.62)
+          distant.box(0x9b4726,s*.557,2.819,1.09,.73,.407,1.57)
+          distant.box(iron,s*.572,2.82,1.18,.755,.45,.086)
+        }
+        distant.tube(black,[0,1.34,2.38],[0,1.34,2.7],.52,.52,rubber,12)
+        distant.tube(iron,[0,1.34,2.69],[0,1.34,2.74],.265,.265,metal,10)
+        distant.box(red,.69,1.348,2.485,.471,.677,.318)
+        for(const u of [-.916,-.543])distant.box(iron,u,1.645,2.547,.035,2.154,.039)
+        for(let k=0;k<8;k++)distant.box(iron,-.729,.774+k*.256,2.549,.384,.048,.045)
+      }else if(id===5){
+        distant.box(black,0,1.314,1.246,1.7,.125,1.47)
+        distant.tube(black,[0,1.33,1.42],[0,1.57,1.42],.59,.59,rubber,12)
+        for(let j=-2;j<=2;j++)distant.box(iron,j*.301,2.125,0,.227,.232,.186)
+      }else{
+        distant.box(black,0,.924,2.283,2,.365,.117)
+        distant.box(red,0,.942,2.359,1.76,.115,.041)
+        distant.box(black,0,1.313,2.181,2.214,.073,.239)
+        distant.box(0x1e1e21,0,1.416,1.121,1.635,.121,1.276,0,metal,.355)
+      }
+    }
+    distant.box(chrome,0,.642,2.371,2.064,.154,.206)
+    if(id===2)distant.tube(chrome,[-.69,.921,2.17],[.69,.921,2.17],.228,.228,alloy,10)
+    for(const s of [-1,1])distant.box(0xff3512,s*.79,.927,id===4?2.412:2.297,.333,.106,.12)
     for(const [x,z] of contacts)distant.tube(black,[x*.918,.58,z],[x*1.39,.58,z],.597,.597,undefined,10)
   }
   const lod=hero?null:distant.mesh(root,tireMat,false)
   return {root,shade,update(c,time,d,level,show=true){
     root.visible=show&&d<254;shade.visible=show&&d<85
     if(!root.visible)return
-    const near=hero||d<38+level*14
+    const near=hero||d<[21,30,39,55][level]
     if(lod)lod.visible=!near
+    root.userData.reflect=true
     body.visible=near
     root.position.set(c.x,c.y,c.z)
     root.rotation.set(c.pitch,-c.yaw,c.roll,'YXZ')
@@ -368,18 +499,27 @@ export function vehicle(scene,car,strata){
       shade.rotation.set(c.pitch-PI/2,-c.yaw,0,'YXZ')
       shade.material.opacity=clamp(1-(c.y-elevation(c.x,c.z))*.42)
     }
+    m.userData.data.mud.value=c.mud
     m.userData.data.wear.value=c.dust;m.userData.data.brake.value=c.braking?1:0
     mesh.castShadow=hero||d<16+level*5
     tires.visible=near
     if(near){
-      tires.castShadow=level>1&&(hero||d<15)
+      tires.castShadow=level>1&&(hero||d<12)
       for(let i=0;i<4;i++){
         const [x,z]=contacts[i]
+        if(springs){
+          w.position.set(x*.866,.436+c.wheel[i],z)
+          w.rotation.set(0,0,x*.30)
+          w.scale.y=1-c.wheel[i]/.44;w.updateMatrix()
+          springs.setMatrixAt(i,w.matrix)
+          w.scale.y=1
+        }
         w.position.set(x*1.124,.585+c.wheel[i],z)
         w.rotation.set(c.spin,i<2?-c.steer*.421:0,0,'YXZ')
         w.updateMatrix()
         tires.setMatrixAt(i,w.matrix)
       }
+      if(springs)springs.instanceMatrix.needsUpdate=true
       tires.instanceMatrix.needsUpdate=true
     }
   }}

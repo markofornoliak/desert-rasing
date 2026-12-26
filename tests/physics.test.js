@@ -140,3 +140,45 @@ test('a held empty tank cannot generate free nitro pulses',()=>{
     assert.equal(r.player.boost,false,'flickering the control must also respect minimum charge')
   }
 })
+
+test('Realistic full pedal gives about 0.7 g on clay and loads the front axle',()=>{
+  const r=new Race(true),p=r.player
+  p.v=22
+  for(let i=0;i<120;i++)r.drive(p,{...idle,brake:1})
+  const g=(22-p.v)/9.81
+  assert.ok(g>.67&&g<.73,'g = '+g)
+  assert.ok(p.loadFront>.63&&p.pitch<-.01)
+  assert.equal(new Race().realistic,false)
+})
+test('Realistic clay, sand and water grip differ and airborne tires cannot deliver torque',()=>{
+  const trial=(off,wet,air=false)=>{
+    const r=new Race(true),p=r.player
+    p.loc.side=off?16:0
+    if(wet){p.x=381;p.z=-8;p.loc=project(p.x,p.z);p.d=p.loc.d;p.gate=7}
+    p.numContact=air?0:4
+    r.drive(p,gas)
+    return {grip:p.grip,speed:p.v}
+  }
+  const clay=trial(false,false),sand=trial(true,false),water=trial(false,true)
+  assert.ok(clay.grip>sand.grip&&sand.grip>water.grip)
+  assert.ok(clay.speed>sand.speed&&sand.speed>water.speed)
+  assert.equal(trial(false,false,true).speed,0)
+})
+test('Realistic AI takes all 36 gates, lands, dries out and finishes on its own',()=>{
+  const r=new Race(true),p=r.player
+  let airborne=false,landed=false,muddy=false,dry=false
+  for(let i=0;i<330/dt&&r.cars.some(c=>!c.finish);i++){
+    const vy=p.vy
+    r.tick(idle,true)
+    if(p.air>.28){
+      airborne=true
+      assert.ok(Math.abs((p.vy-vy)/dt+9.81)<1e-6)
+    }
+    if(airborne&&p.numContact===4)landed=true
+    if(p.wet&&p.mud>.5)muddy=true
+    if(muddy&&!p.wet&&p.mud<.15)dry=true
+    assert.ok(r.cars.every(c=>!c.ghost))
+  }
+  assert.ok(airborne&&landed&&muddy&&dry)
+  for(const car of r.cars)assert.ok(car.finish&&car.gate===37&&car.laps.length===3)
+})

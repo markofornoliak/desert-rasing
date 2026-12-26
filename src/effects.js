@@ -8,6 +8,9 @@ const rand=rng(7)
 export function surfaces(scene,world,renderer){
   const mirror=new T.PerspectiveCamera(),target=V(),buf=new T.WebGLRenderTarget(384,216)
   const matrix=new T.Matrix4(),wake=new T.Vector3()
+  const plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4()
+  const hidden=[]
+  let reflectedLevel=-1
   const geo=new T.CircleGeometry(1,64)
   const rx=44,rz=26
   geo.rotateX(-PI/2);geo.scale(rx,1,rz)
@@ -26,7 +29,10 @@ export function surfaces(scene,world,renderer){
     if(!lake.visible||!level||dist>123){
       u.live.value=0;return
     }
-    if(frame++%[1,4,2,1][level]&&u.live.value)return
+    if(reflectedLevel!==level){
+      reflectedLevel=level
+      const w=[0,256,384,512][level];buf.setSize(w,w*9/16)
+    }else if(frame++%[1,4,2,1][level]&&u.live.value)return
     u.live.value=1
     cam.getWorldDirection(target)
     target.y*=-1
@@ -35,10 +41,24 @@ export function surfaces(scene,world,renderer){
     mirror.projectionMatrix.copy(cam.projectionMatrix)
     mirror.updateMatrixWorld()
     matrix.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
-    const candidates=scene.children.filter(m=>m.visible&&!m.isLight&&m!==world.cliffs&&m!==world.sky&&m!==world.props)
+    // Oblique near plane keeps submerged tread from reflecting above the bank.
+    plane.setComponents(0,1,0,-waterY).applyMatrix4(mirror.matrixWorldInverse)
+    clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant)
+    const a=mirror.projectionMatrix.elements
+    q.set((Math.sign(clip.x)+a[8])/a[0],(Math.sign(clip.y)+a[9])/a[5],-1,(1+a[10])/a[14])
+    clip.multiplyScalar(2/clip.dot(q))
+    a[2]=clip.x;a[6]=clip.y;a[10]=clip.z+1;a[14]=clip.w
+    mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert()
+    hidden.length=0
+    for(const m of scene.children){
+      if(!m.visible||m.isLight||m===world.cliffs||m===world.sky||m===world.props)continue
+      if(m.userData.reflect&&m.position.distanceToSquared(lake.position)<5600)continue
+      hidden.push(m)
+    }
+    for(const m of world.clusters)if(m.visible&&(m.userData.fine||m.userData.type<4||m.userData.type>5))hidden.push(m)
     const sh=renderer.shadowMap.autoUpdate,needs=renderer.shadowMap.needsUpdate
     renderer.shadowMap.needsUpdate=false
-    candidates.forEach(m=>m.visible=false)
+    hidden.forEach(m=>m.visible=false)
     renderer.shadowMap.autoUpdate=false
     try{
       renderer.setRenderTarget(buf)
@@ -46,7 +66,7 @@ export function surfaces(scene,world,renderer){
     }finally{
       renderer.setRenderTarget(null)
       renderer.shadowMap.autoUpdate=sh;renderer.shadowMap.needsUpdate=needs
-      candidates.forEach(m=>m.visible=true)
+      hidden.forEach(m=>m.visible=true)
     }
   }}
 }
@@ -66,10 +86,10 @@ export function atmosphere(scene,world){
   const plumes=new T.Mesh(geo,new T.ShaderMaterial({uniforms:world.global,transparent:true,depthWrite:false,
     vertexShader:`
     attribute vec4 iPos,iState;
-    varying vec2 fogUV;varying vec4 state;varying float sun;
+    varying vec2 fogUV;varying vec4 state;varying float sun;varying vec3 plume;
     uniform vec3 sunlight;
     void main(){
-      fogUV=uv;state=iState;
+      fogUV=uv;state=iState;plume=iPos.xyz;
       vec4 v=viewMatrix*vec4(iPos.xyz,1.);
       v.xy+=position.xy*iPos.w*vec2(1.25,1.);
       sun=max(0.,dot(sunlight,normalize(iPos.xyz-cameraPosition)));
@@ -77,8 +97,9 @@ export function atmosphere(scene,world){
       gl_Position=projectionMatrix*v;
     }`,
     fragmentShader:`
+    #include <basin_light>
     uniform sampler2D strata;uniform float time,quality;
-    varying vec2 fogUV;varying vec4 state;varying float sun;
+    varying vec2 fogUV;varying vec4 state;varying float sun;varying vec3 plume;
     void main(){
       vec2 p=fogUV*2.-1.;
       vec2 tex=p*.31+state.z+vec2(0.,-time*.041-state.w*.14);
@@ -88,9 +109,11 @@ export function atmosphere(scene,world){
       vec3 c=mix(vec3(.47,.158,.037),vec3(1.53,.61,.189),.4+.22*p.y+.4*n.g+.25*sun);
       if(state.y==1.)c=vec3(.69,1.22,1.44);
       if(state.y==2.)c=vec3(.21,.081,.017);
+      if(state.y==5.)c=vec3(.63,1.62,1.93);
+      if(state.y==6.)c=vec3(.206,.074,.026);
       if(state.y==3.)c=vec3(.13,1.55,3.5);
       if(state.y==4.)c=vec3(1.72,.87,.325);
-      gl_FragColor=vec4(c,state.x*den*den*(.61+.62*n.b));
+      gl_FragColor=vec4(desertAir(c*(skyFlux+sunFlux*vec3(.45,.76,1.38)),plume),state.x*den*den*(.61+.62*n.b));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
@@ -98,6 +121,19 @@ export function atmosphere(scene,world){
   plumes.frustumCulled=false;plumes.renderOrder=5;scene.add(plumes)
   const stamp=decal('stamp')
   const marks=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:stamp,transparent:true,opacity:.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),512)
+  // Transverse profiles suggest the ridge of displaced soil and a recessed tread.
+  const groove=new T.InstancedBufferAttribute(new Float32Array(512),1).setUsage(T.DynamicDrawUsage)
+  marks.geometry.setAttribute('groove',groove)
+  marks.material.onBeforeCompile=s=>{
+    s.vertexShader='attribute float groove; varying float rut;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n rut=groove;')
+    s.fragmentShader='varying float rut;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      float edge=abs(vMapUv.x-.5);
+      float shoulder=smoothstep(.342,.441,edge);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.612,.221,.067),shoulder*(1.-rut*.57));
+      diffuseColor.a*=mix(.96,1.85,rut)*(1.-smoothstep(.452,.5,edge));
+    `)
+  }
   marks.instanceMatrix.setUsage(T.DynamicDrawUsage)
   marks.frustumCulled=false;marks.count=0;scene.add(marks)
   const pen=new T.Object3D(),last=Array.from({length:6},()=>V(0,-99,0))
@@ -115,6 +151,10 @@ export function atmosphere(scene,world){
           const t=rand()*.65+.64
           const drift=c.drift?1.32:1
           spawn(c.wet?1:0,u,y,w,sx*s*1.44+1.1,(c.wet?2.82:1.04)*t,sz*s*2.35,(id?.92:.57)*t*drift,c.wet?.65:1.37*t,(id?.39:.188)*drift*(c.wet?1.5:1))
+          if(level>0&&c.wet){
+            const wisp=rand(),mud=wisp<.28
+            spawn(mud?6:5,u,y,w,sx*s*(2.5+wisp)+sz*-1,1.6+wisp*3.86,sz*s*3+sx*2,.056+.091*rand(),.39+wisp*.32,.83)
+          }
           if(!id&&level>0){
             if(rand()<.51)spawn(c.wet?1:2,u,y,w,s*rand()*3,rand()*4,-sx*1.4,.046+rand()*.058,.47,.97)
             if(c.boost)spawn(3,x+s*.544*sx-1.04*sz,y+.197,z+s*.544*sz+1.04*sx,-sz*6,0,sx*6,.345,.128,1)
@@ -125,10 +165,14 @@ export function atmosphere(scene,world){
         const angle=Math.atan2(x-p.x,p.z-z)
         const y=elevation(x,z)
         for(const s of [-1,1]){
-          pen.position.set((x+p.x)*.5+s*sx*1.084,(y+p.y)*.5+.033,(z+p.z)*.5+s*sz*1.084)
+          const X=(x+p.x)*.5+s*sx*1.084,Z=(z+p.z)*.5+s*sz*1.084
+          pen.position.set(X,elevation(X,Z)+.047,Z)
           pen.rotation.set(-PI/2+Math.atan2(y-p.y,dist),-angle,0,'YXZ')
-          pen.scale.set(c.drift||c.braking?.455:.326,dist+.071,1);pen.updateMatrix()
-          marks.setMatrixAt(markIndex++%512,pen.matrix)
+          pen.scale.set(c.drift||c.braking?.495:.407,dist+.071,1);pen.updateMatrix()
+          const slot=markIndex++%512
+          marks.setMatrixAt(slot,pen.matrix)
+          groove.setX(slot,clamp(c.mud+(c.off?.21:0)+(c.braking||c.drift?.45:0)))
+          groove.needsUpdate=true
         }
         marks.count=Math.min(512,markIndex);marks.instanceMatrix.needsUpdate=true
       }
@@ -157,7 +201,7 @@ export function atmosphere(scene,world){
       p.life-=dt
       const t=1-p.life/p.max
       p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt
-      if(p.kind===1||p.kind===2)p.vy-=dt*9.5
+      if(p.kind===1||p.kind===2||p.kind>4)p.vy-=dt*9.5
       const size=p.kind===0?p.r*(1.+t*4.84):p.kind===1?p.r*(1+t):p.r
       a.setXYZW(count,p.x,p.y,p.z,size)
       b.setXYZW(count,clamp(1-t)*p.alpha*(p.kind===4?smooth(0,.35,t):1),p.kind,p.seed,t)
@@ -169,6 +213,9 @@ export function atmosphere(scene,world){
 export function film(renderer,world){
   const hdr=!!renderer.extensions.has('EXT_color_buffer_float')
   const buf=new T.WebGLRenderTarget(2,2,{type:hdr?T.HalfFloatType:T.UnsignedByteType})
+  const gl=renderer.getContext()
+  const supported=gl.getInternalformatParameter(gl.RENDERBUFFER,hdr?gl.RGBA16F:gl.RGBA8,gl.SAMPLES)
+  const msaa=supported?.find(n=>n<=4)??0
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,1)
   const u={...world.global,frame:{value:buf.texture},pixel:{value:new T.Vector2()},speed:{value:0},glow:{value:V()}}
   const mat=new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,
@@ -176,7 +223,9 @@ export function film(renderer,world){
   const m=new T.Mesh(new T.PlaneGeometry(2,2),mat);scene.add(m)
   return {dispose(){buf.dispose();m.geometry.dispose();mat.dispose()},render(s,c,p,quality){
     const w=renderer.domElement.width,h=renderer.domElement.height
-    if(quality===0){renderer.render(s,c);return}
+    const samples=quality===3?msaa:0
+    if(buf.samples!==samples){buf.dispose();buf.samples=samples}
+    if(quality===0){if(buf.width>2)buf.setSize(2,2);renderer.render(s,c);return}
     buf.setSize(w,h)
     u.pixel.value.set(1/w,1/h);u.speed.value=clamp((abs(p.v)-28)/44)+(p.boost?.24:0)
     c.updateMatrixWorld()

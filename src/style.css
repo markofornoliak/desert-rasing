@@ -163,3 +163,14 @@ h2{font:400 italic clamp(26px,5.4vh,48px)/1.12 Anton;margin:0 0 .45em;letter-spa
 .testing #touch,.testing .rightTools,.testing #timer,.testing #stats{display:none!important}
 .testing #timing{padding:.52em 1.1em;background:#21150fc9;letter-spacing:.07em;color:var(--cream)}
 .testing #timing small{color:var(--cyan)}
+.box .modeChoice{min-width:112px;min-height:36px;background:var(--orange,#ff571f);font-style:italic;letter-spacing:.04em}
+.modeChoice::after{content:" ⇄";font:700 .95em system-ui}
+.modeChoice::after{margin-left:7px}
+@media(min-width:640px) and (max-height:520px){
+ .box:has(.modeChoice){width:min(88vw,682px)}
+ #dialog:has(.modeChoice){display:grid;grid-template-columns:1fr 1fr;column-gap:5%;align-items:center}
+ #dialog:has(.modeChoice) .levels,#dialog:has(.modeChoice) .primary{grid-column:1/-1}
+ #dialog:has(.modeChoice) .levels{margin:5px 0}
+ #dialog:has(.modeChoice) button.option,#dialog:has(.modeChoice) .levels button{min-height:40px}
+ #dialog:has(.modeChoice) button.option:not(.modeChoice){min-width:66px}
+}

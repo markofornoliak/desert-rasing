@@ -24,7 +24,7 @@ export function read(name,fallback){
 }
 const coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 export const options={sound:read('sound',true),level:read('level',coarse?1:2),auto:read('auto',true),
-  stats:read('stats',false),assist:read('assist',true),shake:read('shake',!matchMedia('(prefers-reduced-motion: reduce)').matches)}
+  realistic:read('realistic',false),stats:read('stats',false),assist:read('assist',true),shake:read('shake',!matchMedia('(prefers-reduced-motion: reduce)').matches)}
 export function input(actions){
   document.body.classList.toggle('touch',coarse)
   const pressed=new Set(),pointers=new Map(),bound={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',KeyA:'left',ArrowLeft:'left',ArrowRight:'right',KeyD:'right',Space:'drift',ShiftRight:'boost',ShiftLeft:'boost',KeyN:'boost'}
@@ -139,16 +139,19 @@ export function panels(actions){
   function settings(){
     const row=(name,key)=>'<div class="row">'+name+button(options[key]?'On':'Off',key,'option '+(options[key]?'active':''))+'</div>'
     const levels=['Low','Medium','High','Ultra'].map((l,i)=>button(l,'level'+i,!options.auto&&options.level===i?'active':'')).join('')
-    show('Settings',row('Auto graphics','auto')+'<div class="levels">'+levels+'</div>'+row('Steering assist','assist')+row('Camera shake','shake')+row('Audio','sound')+row('Performance display','stats')+button('Done','back','primary'))
+    const model=options.realistic?'Realistic':'Arcade'
+    const drive='<div class="row">'+(actions.paused()?'Next race':'Driving mode')+button(model,'realistic','option modeChoice active')+'</div>'
+    show('Settings',drive+row('Auto graphics','auto')+'<div class="levels">'+levels+'</div>'+row('Steering assist','assist')+row('Camera shake','shake')+row('Audio','sound')+row('Performance display','stats')+button('Done','back','primary'))
   }
   function controls(){
     show('Controls',[['Steer','← →   /   A D'],['Accelerate','↑   /   W'],['Brake & reverse','↓   /   S'],['Drift','Space + steer'],['Nitro','Shift   /   N'],['Recover','R'],['Pause','Esc   /   P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+'<p class="sub">Hold the right pedal to accelerate. Steer between the flags, drift to refill nitro and hold Nitro to boost on touchscreens. Teal posts mark shortcuts. Tap ↻ to recover.</p>'+button('Back','back','primary'))
   }
   function results(r){
-    const c=r.player,record=read('best',Infinity)
-    if(c.finish<record)store('best',c.finish)
+    const key=r.realistic?'bestRealistic':'best'
+    const c=r.player,record=read(key,Infinity)
+    if(c.finish<record)store(key,c.finish)
     const ranking=r.cars.slice().sort((a,b)=>a.position-b.position)
-    show(c.position===1?'Victory':'Finish   '+c.position+' / 6','<div class="row">Race time<span class="best">'+clock(c.finish)+(c.finish<record?' · New best':'')+'</span></div>'+
+    show(c.position===1?'Victory':'Finish   '+c.position+' / 6','<div class="row">'+(r.realistic?'Realistic':'Arcade')+' time<span class="best">'+clock(c.finish)+(c.finish<record?' · New best':'')+'</span></div>'+
       ranking.map(q=>'<div class="split '+(!q.id?'best':'')+'">'+q.position+'  /  '+q.t.name+'<span>'+(q.finish?clock(q.finish):'Racing')+'</span></div>').join('')+
       '<p class="sub">'+c.laps.map((v,i)=>'L'+(i+1)+'  '+clock(v)).join('  ·  ')+'</p>'+button('Race again','start','primary')+button('Main menu','home'))
   }

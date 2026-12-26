@@ -3,6 +3,11 @@ uniform vec2 pixel;
 uniform vec3 glow;
 uniform float time,quality,speed;
 varying vec2 coord;
+// Contrast in display-like space keeps bright edges from dominating the search.
+float edgeLuma(vec3 c){
+  float y=dot(c,vec3(.2126,.7152,.0722));
+  return sqrt(y/(1.+y));
+}
 void main(){
   vec2 p=coord,offset=p-.5;
   float heat=texture2D(strata,p*vec2(2.,.94)-time*.107).b;
@@ -12,9 +17,21 @@ void main(){
   vec3 b=texture2D(frame,p+pixel*vec2(-.81,.81)).rgb;
   vec3 c=texture2D(frame,p+pixel*vec2(.81,-.81)).rgb;
   vec3 d=texture2D(frame,p-pixel*.81).rgb;
-  vec3 around=(a+b+c+d)*.25;
-  float edge=smoothstep(.03,.47,length(center-around));
-  vec3 col=mix(center,around,.44*edge);
+  float nw=edgeLuma(b),ne=edgeLuma(a),sw=edgeLuma(d),se=edgeLuma(c);
+  float mid=edgeLuma(center),lo=min(mid,min(min(nw,ne),min(sw,se))),hi=max(mid,max(max(nw,ne),max(sw,se)));
+  vec3 col=center;
+  if(hi-lo>max(.024,hi*.088)){
+    // Trace the edge tangent, rejecting long samples outside its luminance range.
+    vec2 dir=vec2(sw+se-nw-ne,nw+sw-ne-se);
+    float reduce=max(.0078,(nw+ne+sw+se)*.03125);
+    dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+reduce),-6.,6.)*pixel;
+    vec3 shortTap=.5*(texture2D(frame,p-dir/6.).rgb+texture2D(frame,p+dir/6.).rgb);
+    vec3 longTap=.5*shortTap+.25*(texture2D(frame,p-dir*.5).rgb+texture2D(frame,p+dir*.5).rgb);
+    float l=edgeLuma(longTap);
+    col=mix(center,l<lo||l>hi?shortTap:longTap,.89);
+    float thin=smoothstep(.09,.32,abs(mid-.25*(nw+ne+sw+se)));
+    col=mix(col,(a+b+c+d)*.25,.18*thin);
+  }
   if(quality>1.5){
     vec2 k=pixel*4.+abs(offset)*speed*.014;
     vec3 wide=texture2D(frame,p+k).rgb+texture2D(frame,p-k).rgb+

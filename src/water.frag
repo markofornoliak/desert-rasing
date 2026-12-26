@@ -1,6 +1,7 @@
 uniform mat4 ref;
 uniform sampler2D mirror,strata,playa;
-uniform vec3 sunlight,wake;
+#include <basin_light>
+uniform vec3 wake;
 uniform float time,live;
 varying vec3 p;
 varying vec4 at;
@@ -12,15 +13,16 @@ void main(){
   wave+=sin(r*6.-time*11.)*exp(-r*.31)*min(wake.z*.034,1.);
   vec3 n=normalize(vec3(wave.x*.19,1.,wave.y*.19));
   vec3 eye=normalize(cameraPosition-p);
-  float fresnel=.16+.72*pow(1.-max(0.,dot(n,eye)),4.);
-  vec3 sky=vec3(.42,.79,.87);
-  if(live>.5)sky=texture2D(mirror,at.xy/at.w*.5+.5+wave*.022).rgb;
+  float fresnel=.02037+.97963*pow(1.-clamp(dot(n,eye),0.,1.),5.);
+  vec3 sky=skyFlux*vec3(.94,1.88,2.38);
+  if(live>.5)sky=texture2D(mirror,at.xy/at.w*.5+.5+wave*.012).rgb;
   vec3 refracted=refract(-eye,n,.751);
   float clay=texture2D(playa,(q+refracted.xz*depth*.51+wave*.23)*.116).b;
-  float caustic=pow(1.-abs(sin(wave.x*4.+wave.y*3.)),5.);
-  vec3 under=mix(vec3(.68,.34,.118)*clay,vec3(.023,.266,.223),smoothstep(0.,.42,depth))*(1.+caustic*.71);
+  vec3 under=mix(vec3(.53,.29,.118)*clay,vec3(.019,.244,.202),smoothstep(0.,.42,depth));
+  float absorption=.26+.15*smoothstep(0.,.32,depth);
+  float alpha=mix(absorption,1.,fresnel);
   float spec=pow(max(0.,dot(n,normalize(sunlight+eye))),86.);
-  gl_FragColor=vec4(mix(under,sky,fresnel)+spec*vec3(4.,2.,.84),smoothstep(0.,.058,depth)*.91);
+  gl_FragColor=vec4(desertAir(mix(under,sky,fresnel/alpha)+spec*sunFlux*2.7,p),smoothstep(0.,.058,depth)*alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }

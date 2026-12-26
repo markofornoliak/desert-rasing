@@ -1,15 +1,15 @@
 varying vec3 ray;
 uniform sampler2D strata;
-uniform vec3 sunlight;
+#include <basin_light>
 uniform float time;
 void main(){
   vec3 r=normalize(ray);
   float h=max(r.y,.0), mu=max(dot(r,sunlight),0.);
   float halo=pow(mu,7.);
   float fall=1.-exp(-h*7.);
-  vec3 col=mix(vec3(1.32,.68,.338),vec3(.048,.265,.53),fall);
+  vec3 col=mix(skyHorizon(mu),vec3(.048,.265,.53),fall);
   col=mix(col,vec3(.056,.196,.39),smoothstep(.06,.40,h)*.82);
-  col+=halo*vec3(.74,.38,.077)*(1.-fall*.59);
+  col+=halo*sunFlux*vec3(.18,.16,.07)*(1.-fall*.59);
   vec2 p=r.xz/(h+.03)*.115;
   p+=time*vec2(.00085,.00011);
   vec3 n1=texture2D(strata,p*vec2(.55,1.4)).rgb;
@@ -19,7 +19,7 @@ void main(){
   col=mix(col,cloud,wisps*smoothstep(.026,.11,h)*.86);
   float radius=length(r-sunlight);
   col+=vec3(1.,.55,.18)*(.009/(radius*radius+.001));
-  col+=vec3(12.,9.,6.)*(1.-smoothstep(.031,.033,radius));
+  col+=sunFlux*10.*(1.-smoothstep(.031,.033,radius));
   gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

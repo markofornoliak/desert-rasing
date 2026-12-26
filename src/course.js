@@ -75,9 +75,31 @@ export function elevation(x,z){
 }
 export const gates=Array.from({length:gateCount},(_,i)=>sample(i*length/gateCount))
 export const obstacles=[]
-export function obstacle(x,z,r,h=3){obstacles.push({x,z,r,h})}
-export function nearestBarrier(x,z){
-  for(const p of obstacles)if(abs(p.x-x)<p.r+1&&abs(p.z-z)<p.r+1&&hypot(p.x-x,p.z-z)<p.r+1)return p
+// Store each collider in every grid cell touched by its Minkowski-expanded
+// footprint. Only one bucket is read per wheelbase, AI or camera probe.
+const bins=new Map(),bin=(u,v)=>u*4096+v
+export function obstacle(x,z,r,h=3){
+  const p={x,z,r,h,index:obstacles.length}
+  obstacles.push(p)
+  for(let i=Math.floor((x-r-1.6)/12);i<=Math.floor((x+r+1.6)/12);i++)
+    for(let j=Math.floor((z-r-1.6)/12);j<=Math.floor((z+r+1.6)/12);j++){
+      const tag=bin(i,j)
+      if(!bins.has(tag))bins.set(tag,[])
+      bins.get(tag).push(p)
+    }
+}
+export function nearestBarrier(x,z,r=1){
+  const bucket=bins.get(bin(Math.floor(x/12),Math.floor(z/12)))
+  if(!bucket)return
+  let best,deep=0
+  for(const p of bucket){
+    if(obstacles[p.index]!==p)continue
+    const a=p.x-x,b=p.z-z,t=p.r+r
+    if(a*a+b*b>=t*t)continue
+    const depth=t-sqrt(a*a+b*b)
+    if(depth>deep){best=p;deep=depth}
+  }
+  return best
 }
 export const profiles=[
   {name:'You',paint:0x11cec2,speed:57,pace:1,lane:0},

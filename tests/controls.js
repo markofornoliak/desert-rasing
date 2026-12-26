@@ -111,6 +111,27 @@ try{
     await render()
     assert.equal((await state()).quality,q)
   }
+  await page.setViewportSize({width:844,height:390})
+  await tap('#settings')
+  await act('realistic');await act('level1');await shot('handling')
+  await act('back')
+  await tap('#start');await step(5,true)
+  assert.ok((await state()).realistic)
+  await step(47,true);await render()
+  assert.ok((await state()).wet)
+  await shot('realistic')
+  await step(280,true);await render()
+  assert.equal((await state()).mode,'results')
+  assert.equal((await state()).laps.length,3)
+  assert.ok(await page.evaluate(()=>localStorage.getItem('dr.bestRealistic')&&localStorage.getItem('dr.best')))
+  await act('home')
+  for(const realistic of [false,true]){
+    const lap=await page.evaluate(flag=>window.qa.verifyRace(flag),realistic)
+    console.log('COURSE',JSON.stringify(lap))
+    assert.ok(lap.wet&&lap.air>.3)
+    assert.ok(lap.results.every(c=>c.laps===3&&c.gate===37&&c.time>0))
+    assert.ok(lap.recoveries.every(n=>n===0))
+  }
   await tap('#start');await step(5,true)
   const supported=await page.evaluate(()=>window.qa.lose())
   if(supported){
