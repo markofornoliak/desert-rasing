@@ -33,5 +33,6 @@
 - Compared countdown renders after a start-grid timing regression. Reused the shadow texture while parked and verified that full moving geometry returns after launch. See [the comparison](BENCHMARKS.md#parked-shadow-follow-up).
 - Added a [device benchmark](https://markofornoliak.github.io/desert-rasing/?benchmark=medium) covering three parts of the race and an optional JSON export.
 - Published a relative-path Vite build on GitHub Pages. Added separate workflows for Linux browsers, macOS Safari and iOS Simulator. Added direct WebGL capture and control hit tests after the hosted Safari viewport capture returned a flat background.
+- Added an in-page Safari simulator test after WebDriver failed to connect. Start Safari before opening the test page and retry a timed-out launch while the local HTTP server continues to serve requests.
 
 See [benchmarks](BENCHMARKS.md) for results, [limitations](KNOWN_ISSUES.md) for open issues and [next work](IMPROVEMENTS.md) for the next iteration.
