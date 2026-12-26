@@ -1,0 +1,39 @@
+name: iOS Simulator verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ios.yml', 'tests/ios.js']
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Test Safari in an Xcode simulator
+        run: |
+          sudo -n /usr/bin/safaridriver --enable
+          xcrun simctl list runtimes
+          node tests/ios.js ${{ matrix.device }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: mobile-${{ matrix.device }}
+          path: qa-output/
+          retention-days: 7
+          if-no-files-found: warn

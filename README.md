@@ -1,29 +1,36 @@
-# Dust Rush
+# Dust Rush · Redrock Basin
 
-A three-lap off-road race through Redrock Basin. The 2.007 km circuit takes a turquoise fastback and five rival vehicles from the dry lake bed over a sand jump, through sandstone cliffs and across a shallow oasis. The game runs entirely in the browser.
+**[Play in your browser](https://markofornoliak.github.io/desert-rasing/)** · [Source ZIP](https://github.com/markofornoliak/desert-rasing/archive/refs/heads/main.zip) · [Device benchmark](https://markofornoliak.github.io/desert-rasing/?benchmark=medium)
 
-[Open the GitHub Pages build once deployed](https://markofornoliak.github.io/desert-rasing/)
+![The turquoise fastback at sunset, captured in the game](evidence/menu.jpg)
 
-## Driving
+Take car 07 through three laps of a 2.007 km desert circuit. Race five rivals from the cracked lake bed, over two jumps, below a sandstone arch and through a shallow oasis. Teal posts mark two narrower lines inside bends. All six cars use the same fixed-step simulation. Fastest race time and settings stay in your browser.
 
-Use landscape mode on a phone. Choose Start Race to activate audio. Hold the tall orange pedal to accelerate and tap either arrow to steer. Hold the short pedal to brake, then reverse. Use Drift with steering to slide and replenish nitro. Hold Nitro and the accelerator together to boost. Follow the orange flags. Use the circular arrow to recover on the track. Steering assist can be disabled in Settings.
+## Drive
 
-| Action | Keyboard |
-|---|---|
-| Accelerate and brake or reverse | W / S or ↑ / ↓ |
-| Steer | A / D or ← / → |
-| Drift | Space |
-| Nitro | Shift or N |
-| Recover | R |
-| Pause or resume | Escape or P |
+Open the play link in a WebGL 2 browser. Turn a phone sideways and tap **Start Race** to activate sound. Hold the orange pedal through the countdown. Steer between the flags, ease off before a sharp bend and use Drift with steering to slide and replenish nitro. The water slows the car, so save a boost for the exit.
 
-## Publishing to GitHub Pages
+| Action | Touch | Keyboard |
+|---|---|---|
+| Accelerate | Tall orange pedal | W or ↑ |
+| Brake or reverse | Short pedal | S or ↓ |
+| Steer | Left and right arrows | A and D or ← and → |
+| Drift | Drift and steer | Space and steer |
+| Boost | Hold Nitro, which includes throttle | Shift or N with throttle |
+| Recover on course | Circular arrow | R |
+| Pause or resume | Pause and Resume | Escape or P |
 
-In [Settings → Pages](https://github.com/markofornoliak/desert-rasing/settings/pages), set **Build and deployment → Source** to **GitHub Actions**. The workflow in `.github/workflows/pages.yml` runs tests, builds the game with Vite and deploys only `dist/`. A push to `main` triggers deployment. To publish manually, open [Actions](https://github.com/markofornoliak/desert-rasing/actions/workflows/pages.yml), choose **Run workflow** and select **main**. Check the deployment URL after the deploy job succeeds. The repository and the playable URL are different.
+![Touch layout at the starting line](evidence/grid.jpg)
 
-## Local development
+The gear icon opens steering assist, audio, shake, performance and graphics controls. Auto starts at Medium for a coarse pointer and High for a fine pointer. It adapts resolution first when the graphics load is high. Selecting Low, Medium, High or Ultra fixes the preset. The performance display shows recent frame timing. A dash means that GPU timing is unavailable.
 
-Use Node.js 24 and npm. No server, npm packages, accounts or downloads beyond the game assets are needed on the player's device.
+## Measure this device
+
+Choose [Low](https://markofornoliak.github.io/desert-rasing/?benchmark=low), [Medium](https://markofornoliak.github.io/desert-rasing/?benchmark=medium), [High](https://markofornoliak.github.io/desert-rasing/?benchmark=high) or [Ultra](https://markofornoliak.github.io/desert-rasing/?benchmark=ultra). Keep the tab visible and the device in one orientation. The test drives through the dry lake, jump and oasis using the selected preset and the normal pixel budget. It displays average frame rate and p95 frame time. **Save JSON** exports the local measurements. The test sends no telemetry and leaves your race record and preferences alone.
+
+## Develop
+
+Use Node.js 24 and npm in a working copy. Players only need a browser.
 
 ```sh
 npm ci
@@ -31,13 +38,29 @@ npm test
 npm run dev
 ```
 
-- `npm run build` generates the material maps, bundles the game and writes a static site to `dist/`. The base path is relative.
-- `npm run preview` serves the production output locally.
-- `npm run bench` runs three deterministic CPU races, excluding rendering.
-- For render checks, start the dev server, run `npx playwright install chromium`, then `node tests/visual.js` in another shell. Set `URL` to test a different local server. Set `CHROMIUM` to an installed executable if needed. Screenshots go to `qa-output/`.
+For a production build and local preview, run the following in the project directory.
 
-## Code and assets
+```sh
+npm run build
+npm run preview -- --host 127.0.0.1
+```
 
-The course, racers, environment, decals, particles and engine effects are generated from source. `tools/surfaces.js` bakes packed normal, clay and noise textures from deterministic inputs before development and production builds. Fonts and Three.js are bundled locally. Audio uses Web Audio with no recorded samples. The renderer requires WebGL 2. The optional performance overlay shows frame intervals, CPU submission time, GPU time when available, and render resolution.
+The Vite build targets modern Safari and uses relative asset paths. The two compressed material maps are generated before dev and build. `dist/` contains the complete static site. Serve it over HTTP or HTTPS. Directly opening the source HTML as a file will skip the build and module server.
 
-See [benchmarks](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md), [development priorities](IMPROVEMENTS.md) and [change log](CHANGELOG.md).
+| Source | Purpose |
+|---|---|
+| `src/course.js`, `src/race.js` | Course geometry, gates, shortcuts, vehicle dynamics, AI, recovery and standings |
+| `src/cars.js`, `src/mesh.js` | Procedural car bodies, wheels, fittings, material layers and batching |
+| `src/desert.js`, `src/effects.js`, `src/*.vert`, `src/*.frag` | Terrain, sky, scenery, planar water, trails, dust and color processing |
+| `src/main.js`, `src/measure.js`, `src/tour.js` | State, camera, fixed simulation clock, graphics settings, frame monitor and benchmark |
+| `src/ui.js`, `src/style.css`, `src/audio.js` | HUD, touch and keyboard input, menus and original Web Audio effects |
+| `tools/surfaces.js` | Seeded noise, cracked clay, packed normal and height textures |
+| `tests/`, `evidence/` | Checks, benchmarks, screenshots and recorded measurements |
+
+Three.js, simplex-noise, Anton, Barlow and Barlow Condensed are bundled from locked npm packages. Geometry, decals, sky lighting and sounds are generated in code. The running game uses no CDN, remote game engine or backend.
+
+## Deploy
+
+The live project uses [GitHub Pages](https://markofornoliak.github.io/desert-rasing/). The [Pages workflow](.github/workflows/pages.yml) installs locked packages, runs the Node tests, builds with Vite and deploys only `dist/` on a push to `main`. To redeploy the same branch, select **Run workflow** in [Actions](https://github.com/markofornoliak/desert-rasing/actions/workflows/pages.yml). A fork needs **Settings → Pages → Build and deployment → Source → GitHub Actions**. The build also works under a different repository subdirectory.
+
+The [browser checks](.github/workflows/browser.yml) and [macOS Safari check](.github/workflows/safari.yml) run independently of deployment on relevant code changes. The [iOS Simulator workflow](.github/workflows/ios.yml) can be started from Actions and runs when that test changes. See [measurements and reproduction steps](BENCHMARKS.md), [known limitations](KNOWN_ISSUES.md), [priorities](IMPROVEMENTS.md) and [change log](CHANGELOG.md).
