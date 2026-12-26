@@ -1,0 +1,32 @@
+# Next development pass
+
+Updated 26 December 2026. Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
+
+## Priorities
+
+1. **Verify sustained Safari frame pacing.** This remains the largest gap. Run [Medium](https://markofornoliak.github.io/desert-rasing/?benchmark=medium) and [High](https://markofornoliak.github.io/desert-rasing/?benchmark=high) on an iPhone 15 Pro Max, a less powerful iPhone, an iPad and a Mac where available. Record OS, browser, viewport and thermal state separately from the exported JSON. Repeat cold and after 20 minutes of racing. Check average FPS, p95, frame spikes, resolution changes, context restoration, background audio and safe areas with browser bars visible.
+2. **Reduce expensive frames without hiding the pack.** Compare the moving shadow map, alpha overdraw during acceleration and mirror updates during the ford using the same car positions. Measure GPU time where exposed. If the ford dominates, test clipping the mirror frustum and updating it from camera movement. Inspect fine edge detail, the sun glint and dust readability before accepting any new preset.
+3. **Explain retained heap growth.** Extend the 18-restart check with a continuously rendered session. Compare retained allocations after garbage collection, Web Audio nodes, material variants and active render targets. Include orientation changes and repeat quality switches. Report memory in bytes as well as geometry and texture counts.
+4. **Tune driving with human input.** Compare times and recovery counts with steering assist on and off. Check the first landing, both shortcut entries and tight wet turns with keyboard and thumbs. Assess whether steering release gives enough countersteer. Add a recorded-input regression test for any handling change.
+5. **Raise visual fidelity.** Vary mesa silhouettes and erosion scale, improve contact at dune edges, vary cacti and shrub clusters, reduce distant detail changes and inspect shadow stability under steering. Add a measured test of compressed GPU textures. Retain the current crack pattern and color as the comparison case.
+6. **Expand collision and sound detail.** Match visible dunes and arch shoulders to collision height, evaluate oriented vehicle contacts and introduce more variation in opponent approach lines. Listen for gear-change artifacts and compare water, engine and gravel levels on phone speakers.
+
+## Visual and gameplay review
+
+The requested 9.5/10 standard is an artistic goal. The notes below describe visible results and missing evidence for each category. No numerical ratings are inferred from screenshots.
+
+| Category | Observed result | Next check |
+|---|---|---|
+| Visual realism | [Revised menu](evidence/menu.jpg) exposes the sun and canyon pass hidden in the [early view](evidence/menu-before.jpg). The scene retains visible stylization. | Inspect close rock silhouettes and texture scale. |
+| Lighting | [Dust](evidence/dust.jpg) is backlit and distant ridges lose contrast. | Follow contact shadows under hard braking and cresting. |
+| Vehicle detail | [Grid](evidence/grid.jpg) shows the flag, chrome, taillights and horizontal louvers. | Inspect edge shimmer and changes in rival detail as the gap opens. |
+| Environment | [Arch](evidence/arch.jpg), [jump](evidence/jump.jpg) and [oasis](evidence/oasis.jpg) give the lap distinct landmarks. | Compare the return half with the more heavily staged opening. |
+| Driving | All six finish in the solver. Both alternate paths and later-lap steering are covered. | Compare human line choice and recovery frequency. |
+| Camera | The car stays low in the frame and the road is visible across the jump. | Measure camera clipping and settling time after repeated collisions. |
+| Interface | [Settings](evidence/settings.jpg) and [results](evidence/results.jpg) fit the tested landscape phone viewport. | Check very short landscape heights with expanded browser chrome. |
+| Mobile usability | [Portrait](evidence/portrait.jpg) and landscape were exercised. Touch injection covered steering and nitro together. | Test thumb reach, accidental touches and rotation on physical devices. |
+| Performance | The first grid pass fell from 163 to 119 calls and moving dust from 154 to 112. A separate [countdown test](BENCHMARKS.md#parked-shadow-follow-up) isolated parked shadows. | Verify thermal stability and the device frame budgets. |
+
+## Repeat each cycle
+
+Capture the same camera times and presets before and after a change. Inspect both images and logs. Build and run the game, execute tests, investigate failures, revise the weakest area and measure again. Keep the current visuals available for comparison. Update the four project logs and preserve any unresolved limitations.

@@ -348,6 +348,267 @@
           ]
         }
       ]
+    },
+    "benchmarkAdded": {
+      "model": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "level": 1,
+      "snaps": [
+        {
+          "mode": "menu",
+          "completeMs": 267,
+          "completeP95": 387.7,
+          "frames": 9,
+          "ms": 213.8,
+          "p95": 344.3,
+          "cpu": 2.2,
+          "gpu": 204.09,
+          "gpuSamples": 9,
+          "heap": 31894337,
+          "draw": {
+            "frame": 47,
+            "calls": 27,
+            "triangles": 142792,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 39,
+            "textures": 13
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        },
+        {
+          "mode": "grid",
+          "completeMs": 430,
+          "completeP95": 523.4,
+          "frames": 9,
+          "ms": 431.8,
+          "p95": 523.8,
+          "cpu": 5.2,
+          "gpu": 394.16,
+          "gpuSamples": 9,
+          "heap": 29968482,
+          "draw": {
+            "frame": 71,
+            "calls": 119,
+            "triangles": 389942,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 124,
+            "textures": 15
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        },
+        {
+          "mode": "dust",
+          "completeMs": 418.1,
+          "completeP95": 484.9,
+          "frames": 9,
+          "ms": 417.2,
+          "p95": 456.7,
+          "cpu": 5.2,
+          "gpu": 386.05,
+          "gpuSamples": 9,
+          "heap": 41461575,
+          "draw": {
+            "frame": 95,
+            "calls": 112,
+            "triangles": 393772,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 124,
+            "textures": 15
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        }
+      ]
+    },
+    "afterViewportFix": {
+      "model": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "level": 1,
+      "snaps": [
+        {
+          "mode": "menu",
+          "completeMs": 359.7,
+          "completeP95": 514.3,
+          "frames": 9,
+          "ms": 362.5,
+          "p95": 520.2,
+          "cpu": 2.1,
+          "gpu": 344.71,
+          "gpuSamples": 9,
+          "heap": 33672661,
+          "draw": {
+            "frame": 47,
+            "calls": 27,
+            "triangles": 142792,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 39,
+            "textures": 13
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        },
+        {
+          "mode": "grid",
+          "completeMs": 409.8,
+          "completeP95": 816.1,
+          "frames": 9,
+          "ms": 410.7,
+          "p95": 816.6,
+          "cpu": 4.3,
+          "gpu": 380.39,
+          "gpuSamples": 9,
+          "heap": 43060766,
+          "draw": {
+            "frame": 71,
+            "calls": 119,
+            "triangles": 389942,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 124,
+            "textures": 15
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        },
+        {
+          "mode": "dust",
+          "completeMs": 475.4,
+          "completeP95": 555.9,
+          "frames": 9,
+          "ms": 478.3,
+          "p95": 556.5,
+          "cpu": 2.9,
+          "gpu": 438.75,
+          "gpuSamples": 9,
+          "heap": 32952191,
+          "draw": {
+            "frame": 95,
+            "calls": 112,
+            "triangles": 393772,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 124,
+            "textures": 15
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        }
+      ]
+    },
+    "afterShadowReuse": {
+      "model": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "level": 1,
+      "snaps": [
+        {
+          "mode": "menu",
+          "completeMs": 288.3,
+          "completeP95": 365.7,
+          "frames": 9,
+          "ms": 289.2,
+          "p95": 369.2,
+          "cpu": 1.9,
+          "gpu": 275.64,
+          "gpuSamples": 9,
+          "heap": 33723135,
+          "draw": {
+            "frame": 47,
+            "calls": 27,
+            "triangles": 142792,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 39,
+            "textures": 13
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        },
+        {
+          "mode": "grid",
+          "completeMs": 499.4,
+          "completeP95": 896,
+          "frames": 9,
+          "ms": 504.8,
+          "p95": 898.2,
+          "cpu": 6.3,
+          "gpu": 475.84,
+          "gpuSamples": 9,
+          "heap": 29008868,
+          "draw": {
+            "frame": 71,
+            "calls": 111,
+            "triangles": 332946,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 124,
+            "textures": 15
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        },
+        {
+          "mode": "dust",
+          "completeMs": 568.1,
+          "completeP95": 672.5,
+          "frames": 9,
+          "ms": 558,
+          "p95": 672.3,
+          "cpu": 3.1,
+          "gpu": 532.85,
+          "gpuSamples": 9,
+          "heap": 34155329,
+          "draw": {
+            "frame": 95,
+            "calls": 112,
+            "triangles": 393772,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 124,
+            "textures": 15
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        }
+      ]
     }
   },
   "cpu": [
@@ -621,6 +882,260 @@
     {
       "cycle": 6,
       "usedSize": 8232348,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    }
+  ],
+  "longRestartTest": [
+    {
+      "cycle": 1,
+      "usedSize": 7978088,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 2,
+      "usedSize": 8101860,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 3,
+      "usedSize": 8154360,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 4,
+      "usedSize": 8175908,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 5,
+      "usedSize": 8209144,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 6,
+      "usedSize": 8231152,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 7,
+      "usedSize": 8266944,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 8,
+      "usedSize": 8280860,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 9,
+      "usedSize": 8299708,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 10,
+      "usedSize": 8328956,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 11,
+      "usedSize": 8331536,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 12,
+      "usedSize": 8340280,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 13,
+      "usedSize": 8340148,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 14,
+      "usedSize": 8348020,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 15,
+      "usedSize": 8404284,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 16,
+      "usedSize": 8451044,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 17,
+      "usedSize": 8515500,
+      "backingStorageSize": 20384004,
+      "mem": {
+        "geometries": 210,
+        "textures": 16
+      },
+      "laps": [
+        64.6249999999975,
+        60.983333333381864,
+        60.84999999994872
+      ]
+    },
+    {
+      "cycle": 18,
+      "usedSize": 8515296,
       "backingStorageSize": 20384004,
       "mem": {
         "geometries": 210,

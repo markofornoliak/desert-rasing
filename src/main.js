@@ -249,7 +249,10 @@ async function launch(){
     if(!menu)hud(race,wait,time)
     motor.update(p,!menu&&mode!=='results')
     renderer.info.reset()
-    const update=menu?.18:quality===0?1/30:0
+    // During the camera fly-in only the sun moves relative to the parked
+    // shadow casters. Refresh immediately on launch, recovery or movement.
+    const parked=mode==='intro'||mode==='race'&&race.cars.every(c=>abs(c.v)<.05&&abs(c.vy)<.15&&!c.ghost)
+    const update=menu?.18:parked?.1:quality===0?1/30:0
     renderer.shadowMap.autoUpdate=false
     const dirty=shadowTime<0||time-shadowTime>=update||previousMode!==mode
     water.update(camera,p,quality,menu)

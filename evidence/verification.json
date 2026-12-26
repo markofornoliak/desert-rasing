@@ -1,0 +1,146 @@
+{
+  "safariDriver": {
+    "id": 51866532759,
+    "browser": "Safari 27.2 · macOS 26.7.3",
+    "width": 1200,
+    "height": 748,
+    "state": {
+      "quality": 2,
+      "position": 6,
+      "renderer": "WebKit WebGL",
+      "steer": -0.1020475875000154,
+      "audio": "running",
+      "laps": [],
+      "mode": "race",
+      "frozen": false,
+      "d": -26.57808218422656,
+      "drift": false,
+      "ghost": 0,
+      "wet": false,
+      "lost": false,
+      "boost": false,
+      "wait": -1.1499999999999908,
+      "v": 11.122791302179035
+    },
+    "info": {
+      "frames": 59,
+      "p95": 31,
+      "cpu": 2,
+      "gpu": null,
+      "heap": null,
+      "ms": 17,
+      "pixels": [
+        1200,
+        748
+      ],
+      "draw": {
+        "points": 0,
+        "frame": 145,
+        "calls": 129,
+        "lines": 0,
+        "triangles": 473684
+      },
+      "mem": {
+        "geometries": 136,
+        "textures": 15
+      },
+      "gpuSamples": 0
+    }
+  },
+  "linuxCI": {
+    "id": 51924994987,
+    "browser": "Playwright WebKit 26.0 Linux",
+    "preset": "Medium",
+    "viewport": [
+      720,
+      360
+    ],
+    "devicePixelRatio": 1,
+    "scenes": [
+      {
+        "name": "Dry lake",
+        "elapsedMs": 2545,
+        "sampleFrames": 35,
+        "fps": 13.8,
+        "frames": 35,
+        "ms": 73,
+        "p95": 83,
+        "cpu": 58,
+        "gpu": null,
+        "gpuSamples": 0,
+        "heap": null,
+        "draw": {
+          "frame": 101,
+          "calls": 100,
+          "triangles": 338262,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 143,
+          "textures": 15
+        },
+        "pixels": [
+          720,
+          360
+        ]
+      },
+      {
+        "name": "Jump",
+        "elapsedMs": 2528,
+        "sampleFrames": 36,
+        "fps": 14.2,
+        "frames": 36,
+        "ms": 68,
+        "p95": 78,
+        "cpu": 54,
+        "gpu": null,
+        "gpuSamples": 0,
+        "heap": null,
+        "draw": {
+          "frame": 189,
+          "calls": 92,
+          "triangles": 295820,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 146,
+          "textures": 15
+        },
+        "pixels": [
+          720,
+          360
+        ]
+      },
+      {
+        "name": "Oasis",
+        "elapsedMs": 2559,
+        "sampleFrames": 37,
+        "fps": 14.5,
+        "frames": 37,
+        "ms": 66,
+        "p95": 85,
+        "cpu": 52,
+        "gpu": null,
+        "gpuSamples": 0,
+        "heap": null,
+        "draw": {
+          "frame": 288,
+          "calls": 100,
+          "triangles": 336380,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 218,
+          "textures": 16
+        },
+        "pixels": [
+          720,
+          360
+        ]
+      }
+    ]
+  }
+}
