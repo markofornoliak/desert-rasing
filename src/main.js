@@ -10,7 +10,8 @@ import {surfaces,atmosphere,film} from './effects.js'
 import {Motor} from './audio.js'
 import {$,input,hud,options,panels} from './ui.js'
 
-const qa=new URLSearchParams(location.search).has('qa')
+const params=new URLSearchParams(location.search)
+const qa=params.has('qa'),benchmark=!qa&&params.has('benchmark')
 const canvas=$('#view')
 const pauseFrame=()=>new Promise(r=>requestAnimationFrame(r))
 const preset=['Low','Medium','High','Ultra']
@@ -65,6 +66,10 @@ async function launch(){
     renderer.shadowMap.needsUpdate=true
     shadowTime=-1
     resizePending=true;quick=slow=0;meter.reset()
+  }
+  if(benchmark){
+    const fixed=preset.findIndex(name=>name.toLowerCase()===params.get('benchmark').toLowerCase())
+    quality=fixed<0?choose():fixed
   }
   selectQuality(quality)
   const focus=V(),target=V(),eye=V()
@@ -140,13 +145,14 @@ async function launch(){
     motor.activate(options.sound)
   }
   function pause(){
-    if(frozen||mode==='menu'||mode==='results')return
+    if(benchmark||frozen||mode==='menu'||mode==='results')return
     keys.clear();frozen=true;motor.activate(false);ui.paused()
   }
   function recover(){
-    if(mode==='race'&&!frozen){race.recover();snap()}
+    if(!benchmark&&mode==='race'&&!frozen){race.recover();snap()}
   }
   function escape(){
+    if(benchmark)return
     if(ui.visible()){
       if(ui.submenu())ui.back()
       else if(frozen){ui.close();resume()}
@@ -197,7 +203,7 @@ async function launch(){
     }
   }
   function readStats(){
-    if(!(options.stats||options.auto&&!qa)||time<nextRead||frozen)return
+    if(benchmark||!(options.stats||options.auto&&!qa)||time<nextRead||frozen)return
     const m=meter.read()
     nextRead=time+.88
     if(!m.ms)return
@@ -222,14 +228,14 @@ async function launch(){
   }
   function frame(now,forced){
     if(disposed)return
-    if(!qa)frameId=requestAnimationFrame(frame)
+    if(!qa&&!benchmark)frameId=requestAnimationFrame(frame)
     if(contextLost||document.hidden&&!qa)return
     if((frozen||mode==='results')&&!resizePending&&!qa)return
     meter.begin(now)
     if(resizePending||qa&&canvas.clientWidth/canvas.clientHeight!==camera.aspect)resize()
     const delta=frozen?0:forced??(last?Math.min(.1,(now-last)/1000):0)
     last=now;time+=delta
-    simulate(delta)
+    simulate(delta,benchmark)
     const menu=mode==='menu'
     const p=menu?demo:race.player
     focus.set(p.x,p.y,p.z)
@@ -280,8 +286,32 @@ async function launch(){
     for(const name of ['strata','playa'])world.global[name].value.dispose()
     scene.environment.dispose();world.light.shadow.dispose();renderer.dispose()
   })
-  frame(performance.now())
-  $('#start').disabled=false
-  $('#load').hidden=true
+  if(benchmark){
+    const {measureTour}=await import('./tour.js')
+    document.body.classList.add('testing')
+    $('#load').hidden=true
+    await measureTour({
+      preset:preset[quality],
+      prepare(seconds){
+        race=new Race();snap();dust.reset();setMode('race')
+        wait=-1;last=0;frozen=false
+        for(let i=0;i<Math.round(seconds*60);i++){
+          time+=1/60;simulate(1/60,true)
+          pose(false,race.player,1/60)
+          dust.update(race.cars,race.player,time,1/60,quality,false)
+        }
+      },
+      reset:()=>meter.reset(),read:()=>meter.read(),
+      draw:(now)=>{
+        if(disposed||document.hidden||contextLost||frozen)return false
+        frame(now)
+        return true
+      }
+    })
+  }else{
+    frame(performance.now())
+    $('#start').disabled=false
+    $('#load').hidden=true
+  }
 }
 launch().catch(error=>{console.error(error);$('#status').textContent='Could not load. Check WebGL 2 and reload. '+error.message})

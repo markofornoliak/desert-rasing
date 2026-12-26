@@ -29,6 +29,6 @@ jobs:
         if: always()
         with:
           name: safari-frames
-          path: qa-output/*.png
+          path: qa-output/
           retention-days: 7
           if-no-files-found: warn

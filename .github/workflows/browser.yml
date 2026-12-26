@@ -36,6 +36,7 @@ jobs:
           node tests/controls.js
           WEBKIT=1 node tests/controls.js
           WEBKIT=1 DRIVE=1 TOUCH=1 W=844 H=390 node tests/visual.js
+          WEBKIT=1 node tests/tour.js
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

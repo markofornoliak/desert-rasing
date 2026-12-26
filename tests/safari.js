@@ -16,7 +16,28 @@ async function request(path,data,method){
 }
 let base
 const js=(script,...args)=>request(base+'/execute/sync',{script,args})
-async function capture(name){
+async function capture(name,canvas=true){
+  // Capture the WebGL drawing buffer before the compositor clears it. Some
+  // WebDriver snapshots omit accelerated layers. Keep the viewport shot too.
+  if(canvas){
+    const sample=await js(`
+      const c=document.querySelector('#view'),gl=c.getContext('webgl2')
+      window.qa.frame(0)
+      const pixel=new Uint8Array(4),colors=new Set()
+      for(let j=1;j<8;j++)for(let i=1;i<12;i++){
+        gl.readPixels(Math.floor(c.width*i/12),Math.floor(c.height*j/8),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+        colors.add(pixel.join(','))
+      }
+      const target=document.querySelector(document.body.dataset.mode==='menu'?'#start':'#pause')
+      const r=target.getBoundingClientRect()
+      const hit=target.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+      return {data:c.toDataURL('image/jpeg',.94),colors:colors.size,hit}
+    `)
+    console.log('Raster',name,sample.colors,'distinct samples, hit test',sample.hit)
+    writeFileSync(folder+name+'-canvas.jpg',Buffer.from(sample.data.split(',')[1],'base64'))
+    assert.ok(sample.hit&&sample.colors>12,'Expected visible controls and varied rendered pixels')
+  }
+  await delay(350)
   const image=await request(base+'/screenshot')
   writeFileSync(folder+name+'.png',Buffer.from(image,'base64'))
 }
@@ -60,6 +81,25 @@ try{
   await capture('safari-racing')
   await js('document.querySelector("#pause").click()')
   assert.ok(await js('return window.qa.state.frozen'))
+  await js('document.querySelector(\'[data-action="resume"]\').click();window.qa.step(204,true);window.qa.frame()')
+  const result=await js('return window.qa.state')
+  console.log('Safari finish',JSON.stringify(result))
+  assert.equal(result.laps.length,3)
+  assert.equal(result.mode,'results')
+  for(const preset of ['medium','high']){
+    await request(base+'/url',{url:'http://127.0.0.1:4173/?benchmark='+preset})
+    let report
+    for(let i=0;i<120&&!report;i++){
+      await delay(500)
+      report=await js('return document.querySelector("#dialog")?.dataset.report||null')
+    }
+    assert.ok(report,'Missing benchmark report')
+    const decoded=JSON.parse(report)
+    console.log('Safari benchmark',report)
+    assert.ok(decoded.scenes.every(s=>s.fps>0&&s.draw.calls>5&&s.elapsedMs>=2500))
+    writeFileSync(folder+'safari-'+preset+'.json',report)
+    await capture('safari-'+preset,false)
+  }
   console.log('Safari checks passed')
 }finally{
   if(base)await request(base,undefined,'DELETE').catch(()=>{})
