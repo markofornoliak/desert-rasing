@@ -34,5 +34,17 @@ export async function captureBuffer(js,path){
   }
   writeFileSync(path,jpeg.encode({width,height,data},94).data)
   console.log('Distinct 12-bit samples',colors.size)
+  // The Mac test has a fixed camera and viewport. A varied frame can still
+  // have a black pennant when Safari fails to transfer canvas textures.
+  if(path.endsWith('safari-grid-canvas.jpg')&&Math.abs(width/height-1.6)<.06){
+    let orange=0,total=0
+    for(let y=Math.round(.406*height);y<.452*height;y++)for(let x=Math.round(.264*width);x<.33*width;x++){
+      const i=4*(y*width+x)
+      if(data[i]>190&&data[i+1]>45&&data[i+1]<150&&data[i+2]<65)orange++
+      total++
+    }
+    console.log('Pennant orange pixels',orange,total)
+    assert.ok(orange>total*.25,'Missing or black pennant texture')
+  }
   assert.ok(hit&&colors.size>12,'Expected visible controls and varied rendered pixels')
 }

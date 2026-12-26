@@ -15,7 +15,7 @@ function place(c,d,offset){
 export class Race{
   constructor(){
     this.cars=profiles.map((t,id)=>{
-      const c={id,t,lane:lanes[id],gate:1,nitro:1,dust:0,rpm:900,gear:1,laps:[],last:0,finish:0,ghost:0,
+      const c={id,t,lane:lanes[id],gate:1,nitro:1,nitroLock:false,dust:0,rpm:900,gear:1,laps:[],last:0,finish:0,ghost:0,
         pass:0,braking:false,position:6-id,score:spots[id]}
       place(c,spots[id],lanes[id])
       return c
@@ -65,8 +65,12 @@ export class Race{
     const hand=k.drift&&speed>7&&contact>.1
     c.steer=mix(c.steer,k.turn,min(1,dt*(c.id?10:7.8)))
     c.drift=!!hand&&(abs(c.steer)>.1||abs(c.sideSpeed)>1)
-    c.boost=!!(k.nitro&&c.nitro>0&&k.gas&&v>0&&!k.brake)
-    c.nitro=clamp(c.nitro+dt*(c.boost?-.245:c.drift?.14:.019))
+    // Require a fresh press after running dry. Without the latch, one tick
+    // of regeneration bought a full tick of boost at half the physics rate.
+    const spend=dt*.245
+    c.nitroLock=!!(k.nitro&&(c.nitroLock||c.nitro<(c.boost?spend:.03)))
+    c.boost=!!(k.nitro&&!c.nitroLock&&k.gas&&v>0&&!k.brake)
+    c.nitro=clamp(c.nitro+(c.boost?-spend:dt*(c.drift?.14:.019)))
     c.dust=clamp(c.dust+dt*(c.wet?-.25:speed*.00018))
     c.gear=1+[13,23,33,43,54].filter(x=>speed>x).length
     const low=[0,0,13,23,33,43,54][c.gear]

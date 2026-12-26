@@ -1,17 +1,18 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {createNoise2D} from 'simplex-noise'
-import {V,raw,color,Batch,canvasMap,quad} from './mesh.js'
+import {V,raw,color,Batch,decal,quad} from './mesh.js'
 import {rng,PI,min,max,sin,cos,hypot,abs,smooth,clamp,sample,project,elevation,basin,length,obstacle,line,shortcut,gates,cutAt,branches} from './course.js'
 import vert from './desert.vert?raw'
 import frag from './desert.frag?raw'
 import skyFrag from './sky.frag?raw'
 
-const rand=rng(30749),noise=createNoise2D(rng(19))
+// Preserve the course seed after the 240 random draws now baked into the sky map.
+const rand=rng(2572944781),noise=createNoise2D(rng(19))
 const dice=(a,b)=>a+rand()*(b-a)
 const up=V(0,1,0)
 const tau=2*PI
-export async function desert(scene,renderer){
+export async function desert(scene,renderer,decalsReady){
   const loader=new T.TextureLoader()
   const [strata,playa]=await Promise.all(['strata','playa'].map(name=>loader.loadAsync('./'+name+'.jpg')))
   for(const m of [playa,strata]){
@@ -36,16 +37,8 @@ export async function desert(scene,renderer){
   light.shadow.mapSize.set(1536,1536)
   scene.add(light,light.target,new T.HemisphereLight(0xfff4e3,0xe29b6d,1.58))
   scene.fog=new T.FogExp2(0xf4ad71,.0055)
-  const dome=canvasMap(1024,512,(c,w,h)=>{
-    const g=c.createLinearGradient(0,0,0,h)
-    for(const [a,b] of [[0,'#1b528f'],[.32,'#85b9da'],[.44,'#ffecce'],[.49,'#fff5dc'],[.505,'#5e2718'],[.55,'#c76634'],[.78,'#f8ac52'],[1,'#77442f']])g.addColorStop(a,b)
-    c.fillStyle=g;c.fillRect(0,0,w,h)
-    for(let i=0;i<60;i++){
-      const l=dice(2,38)
-      c.fillStyle=rand()<.4?'#592b23':'#aa5331';c.fillRect(dice(0,w),h*.51-l,dice(5,70),l)
-    }
-    c.fillStyle='white';c.fillRect(0,203,w,11);c.fillRect(490,90,220,89)
-  })
+  await decalsReady
+  const dome=decal('dome')
   dome.mapping=T.EquirectangularReflectionMapping
   scene.environment=dome;scene.environmentIntensity=1.04
   const ground=new T.Group(),cliffs=new T.Group(),props=new T.Group()
@@ -59,7 +52,7 @@ export async function desert(scene,renderer){
   const clusters=scatter(props)
   arch(cliffs,rockMat)
   const banners=markers(props),frustum=new T.Frustum(),clip=new T.Matrix4(),bounds=new T.Sphere()
-  return {global,light,sky,ground,cliffs,props,clusters,
+  return {global,light,sky,ground,cliffs,props,clusters,frustum,
     update(cam,p,t,level,menu){
       vista.visible=menu;cliffs.visible=props.visible=!menu
       global.time.value=t;global.quality.value=level
@@ -344,15 +337,7 @@ function scatter(group){
 function markers(group){
   const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   const b=new Batch(),flags=[]
-  const sign=canvasMap(256,512,c=>{
-    c.fillStyle='#ff4e19';c.fillRect(0,0,256,512)
-    c.fillStyle='#fff5d5'
-    for(let j=0;j<3;j++){
-      const y=j*105+175
-      c.beginPath();c.moveTo(20,y);c.lineTo(128,y-74);c.lineTo(236,y);c.lineTo(236,y+64);c.lineTo(128,y-10);c.lineTo(20,y+64);c.fill()
-    }
-    c.fillStyle='#291a15';c.fillRect(0,0,256,36);c.fillRect(0,470,256,42)
-  })
+  const sign=decal('sign')
   for(let i=0;i<gates.length;i++)for(const s of [-1,1]){
     const p=sample(i*length/gates.length,s*11.8),{x,z}=p,y=elevation(x,z)
     b.tube(0x3e2d24,[x,y-.45,z],[x,y+5.8,z],.091)
@@ -382,15 +367,7 @@ function markers(group){
     }
   }
   b.mesh(group,m)
-  const start=canvasMap(2048,160,(c,w,h)=>{
-    c.fillStyle='#201d19';c.fillRect(0,0,w,h)
-    c.font='italic 900 126px sans-serif';c.textAlign='center';c.fillStyle='#ffefcf';c.fillText('DUST',w/2-195,128)
-    c.fillStyle='#ff5825';c.fillText('RUSH',w/2+195,128)
-    for(let i=0;i<16;i++)for(let j=0;j<4;j++){
-      c.fillStyle=(i+j)%2?'#f7e8d1':'#201d19'
-      c.fillRect(i*40,j*40,40,40);c.fillRect(w-640+i*40,j*40,40,40)
-    }
-  })
+  const start=decal('start')
   quad(group,start,23.7,1.83,0,6.52,0,-gates[0].theta)
   return flags
 }

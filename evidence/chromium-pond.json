@@ -1,0 +1,920 @@
+[
+  {
+    "t": 35.7,
+    "prior": {
+      "times": [
+        562.9,
+        872,
+        871,
+        514.8,
+        1141.7,
+        438.5,
+        693.4,
+        632
+      ],
+      "calls": [
+        99,
+        99,
+        139,
+        99,
+        99,
+        99,
+        139,
+        99
+      ],
+      "tris": [
+        346788,
+        346788,
+        505270,
+        346788,
+        346788,
+        346788,
+        505270,
+        346788
+      ],
+      "info": {
+        "frames": 7,
+        "ms": 694.5,
+        "p95": 1142.7,
+        "cpu": 4.9,
+        "gpu": 688.63,
+        "gpuSamples": 7,
+        "heap": 41222914,
+        "draw": {
+          "frame": 46,
+          "calls": 99,
+          "triangles": 346788,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 118,
+          "textures": 15
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "mode": "race",
+        "frozen": false,
+        "wait": -36.6999999999992,
+        "d": 1074.3400815255723,
+        "v": 29.27240720514669,
+        "laps": [],
+        "position": 5,
+        "boost": false,
+        "steer": -0.4717549841737214,
+        "drift": false,
+        "ghost": 0,
+        "audio": "running",
+        "wet": false,
+        "quality": 1,
+        "lost": false,
+        "renderer": "WebKit WebGL"
+      }
+    },
+    "current": {
+      "times": [
+        514.8,
+        565.3,
+        423,
+        451.7,
+        490.7,
+        386.4,
+        428.8,
+        469.4
+      ],
+      "calls": [
+        98,
+        98,
+        98,
+        98,
+        98,
+        98,
+        98,
+        98
+      ],
+      "tris": [
+        346724,
+        346724,
+        346724,
+        346724,
+        346724,
+        346724,
+        346724,
+        346724
+      ],
+      "info": {
+        "frames": 7,
+        "ms": 452.2,
+        "p95": 566,
+        "cpu": 5,
+        "gpu": 440.21,
+        "gpuSamples": 7,
+        "heap": 37221931,
+        "draw": {
+          "frame": 43,
+          "calls": 98,
+          "triangles": 346724,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 117,
+          "textures": 14
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "mode": "race",
+        "frozen": false,
+        "wait": -36.6999999999992,
+        "d": 1074.3400815255723,
+        "v": 29.27240720514669,
+        "laps": [],
+        "position": 5,
+        "boost": false,
+        "steer": -0.4717549841737214,
+        "drift": false,
+        "ghost": 0,
+        "audio": "running",
+        "wet": false,
+        "quality": 1,
+        "lost": false,
+        "renderer": "WebKit WebGL"
+      }
+    },
+    "changedPixels": 0,
+    "maxChange": 0
+  },
+  {
+    "t": 36.1,
+    "current": {
+      "times": [
+        515.6,
+        604.5,
+        713.5,
+        449.1,
+        420,
+        371.7,
+        338,
+        400.8
+      ],
+      "calls": [
+        92,
+        92,
+        92,
+        92,
+        92,
+        92,
+        92,
+        92
+      ],
+      "tris": [
+        313230,
+        313230,
+        313230,
+        313230,
+        313230,
+        313230,
+        313230,
+        313230
+      ],
+      "info": {
+        "frames": 7,
+        "ms": 449.8,
+        "p95": 714.2,
+        "cpu": 4.3,
+        "gpu": 422.83,
+        "gpuSamples": 7,
+        "heap": 33084345,
+        "draw": {
+          "frame": 65,
+          "calls": 92,
+          "triangles": 313230,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 123,
+          "textures": 14
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "mode": "race",
+        "frozen": false,
+        "wait": -37.09999999999918,
+        "d": 1085.5521154282196,
+        "v": 27.86389048563178,
+        "laps": [],
+        "position": 5,
+        "boost": false,
+        "steer": -0.7430396906081488,
+        "drift": false,
+        "ghost": 0,
+        "audio": "running",
+        "wet": false,
+        "quality": 1,
+        "lost": false,
+        "renderer": "WebKit WebGL"
+      }
+    },
+    "prior": {
+      "times": [
+        357.9,
+        389.3,
+        300.8,
+        253.2,
+        261.3,
+        258.9,
+        300.4,
+        632.5
+      ],
+      "calls": [
+        92,
+        92,
+        92,
+        132,
+        92,
+        92,
+        92,
+        132
+      ],
+      "tris": [
+        313230,
+        313230,
+        313230,
+        453972,
+        313230,
+        313230,
+        313230,
+        453972
+      ],
+      "info": {
+        "frames": 7,
+        "ms": 300.9,
+        "p95": 393,
+        "cpu": 4.8,
+        "gpu": 286.17,
+        "gpuSamples": 7,
+        "heap": 28881115,
+        "draw": {
+          "frame": 71,
+          "calls": 132,
+          "triangles": 453972,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 124,
+          "textures": 15
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "mode": "race",
+        "frozen": false,
+        "wait": -37.09999999999918,
+        "d": 1085.5521154282196,
+        "v": 27.86389048563178,
+        "laps": [],
+        "position": 5,
+        "boost": false,
+        "steer": -0.7430396906081488,
+        "drift": false,
+        "ghost": 0,
+        "audio": "running",
+        "wet": false,
+        "quality": 1,
+        "lost": false,
+        "renderer": "WebKit WebGL"
+      }
+    },
+    "changedPixels": 0,
+    "maxChange": 0
+  },
+  {
+    "t": 36.5,
+    "prior": {
+      "times": [
+        586.5,
+        367.8,
+        287.2,
+        317.7,
+        383.9,
+        555.7,
+        520.1,
+        442.3
+      ],
+      "calls": [
+        119,
+        85,
+        85,
+        85,
+        119,
+        85,
+        85,
+        85
+      ],
+      "tris": [
+        406512,
+        289174,
+        289174,
+        289174,
+        406512,
+        289174,
+        289174,
+        289174
+      ],
+      "info": {
+        "frames": 7,
+        "ms": 384.4,
+        "p95": 588.7,
+        "cpu": 3.4,
+        "gpu": 368.98,
+        "gpuSamples": 7,
+        "heap": 31742991,
+        "draw": {
+          "frame": 95,
+          "calls": 85,
+          "triangles": 289174,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 128,
+          "textures": 15
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "mode": "race",
+        "frozen": false,
+        "wait": -37.499999999999154,
+        "d": 1097.0506199958668,
+        "v": 29.300984837267965,
+        "laps": [],
+        "position": 5,
+        "boost": false,
+        "steer": 0.3409875168585614,
+        "drift": false,
+        "ghost": 0,
+        "audio": "running",
+        "wet": false,
+        "quality": 1,
+        "lost": false,
+        "renderer": "WebKit WebGL"
+      }
+    },
+    "current": {
+      "times": [
+        312.1,
+        423.1,
+        716,
+        582.4,
+        522.2,
+        535.4,
+        390.5,
+        501.3
+      ],
+      "calls": [
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85
+      ],
+      "tris": [
+        289174,
+        289174,
+        289174,
+        289174,
+        289174,
+        289174,
+        289174,
+        289174
+      ],
+      "info": {
+        "frames": 7,
+        "ms": 536,
+        "p95": 718,
+        "cpu": 3.3,
+        "gpu": 455.51,
+        "gpuSamples": 7,
+        "heap": 28705616,
+        "draw": {
+          "frame": 87,
+          "calls": 85,
+          "triangles": 289174,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 127,
+          "textures": 14
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "mode": "race",
+        "frozen": false,
+        "wait": -37.499999999999154,
+        "d": 1097.0506199958668,
+        "v": 29.300984837267965,
+        "laps": [],
+        "position": 5,
+        "boost": false,
+        "steer": 0.3409875168585614,
+        "drift": false,
+        "ghost": 0,
+        "audio": "running",
+        "wet": false,
+        "quality": 1,
+        "lost": false,
+        "renderer": "WebKit WebGL"
+      }
+    },
+    "changedPixels": 0,
+    "maxChange": 0
+  },
+  {
+    "t": 36.9,
+    "current": {
+      "times": [
+        237.7,
+        266.3,
+        287.2,
+        276.7,
+        349.6,
+        469.7,
+        182.8,
+        196.4
+      ],
+      "calls": [
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85
+      ],
+      "tris": [
+        289878,
+        289878,
+        289878,
+        289878,
+        289878,
+        289878,
+        289878,
+        289878
+      ],
+      "info": {
+        "frames": 7,
+        "ms": 277.6,
+        "p95": 470.2,
+        "cpu": 2.5,
+        "gpu": 265.19,
+        "gpuSamples": 7,
+        "heap": 31591791,
+        "draw": {
+          "frame": 109,
+          "calls": 85,
+          "triangles": 289878,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 127,
+          "textures": 14
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "mode": "race",
+        "frozen": false,
+        "wait": -37.89999999999913,
+        "d": 1109.0511949628012,
+        "v": 30.515833109127094,
+        "laps": [],
+        "position": 5,
+        "boost": false,
+        "steer": -0.3876381893225979,
+        "drift": false,
+        "ghost": 0,
+        "audio": "running",
+        "wet": false,
+        "quality": 1,
+        "lost": false,
+        "renderer": "WebKit WebGL"
+      }
+    },
+    "prior": {
+      "times": [
+        186.3,
+        225.3,
+        281,
+        214.1,
+        195,
+        331.8,
+        221.4,
+        208.2
+      ],
+      "calls": [
+        85,
+        121,
+        85,
+        85,
+        85,
+        121,
+        85,
+        85
+      ],
+      "tris": [
+        289878,
+        408192,
+        289878,
+        289878,
+        289878,
+        408192,
+        289878,
+        289878
+      ],
+      "info": {
+        "frames": 7,
+        "ms": 223.3,
+        "p95": 332.2,
+        "cpu": 2.7,
+        "gpu": 217.24,
+        "gpuSamples": 7,
+        "heap": 36214856,
+        "draw": {
+          "frame": 120,
+          "calls": 85,
+          "triangles": 289878,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 128,
+          "textures": 15
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "mode": "race",
+        "frozen": false,
+        "wait": -37.89999999999913,
+        "d": 1109.0511949628012,
+        "v": 30.515833109127094,
+        "laps": [],
+        "position": 5,
+        "boost": false,
+        "steer": -0.3876381893225979,
+        "drift": false,
+        "ghost": 0,
+        "audio": "running",
+        "wet": false,
+        "quality": 1,
+        "lost": false,
+        "renderer": "WebKit WebGL"
+      }
+    },
+    "changedPixels": 0,
+    "maxChange": 0
+  },
+  {
+    "t": 37.2,
+    "prior": {
+      "times": [
+        215.1,
+        251.5,
+        457.4,
+        548.1,
+        338,
+        300.2,
+        380.8,
+        244.7
+      ],
+      "calls": [
+        80,
+        80,
+        114,
+        80,
+        80,
+        80,
+        114,
+        80
+      ],
+      "tris": [
+        252586,
+        252586,
+        368556,
+        252586,
+        252586,
+        252586,
+        368556,
+        252586
+      ],
+      "info": {
+        "frames": 7,
+        "ms": 338.5,
+        "p95": 551.7,
+        "cpu": 4.7,
+        "gpu": 324.51,
+        "gpuSamples": 7,
+        "heap": 38150732,
+        "draw": {
+          "frame": 145,
+          "calls": 80,
+          "triangles": 252586,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 129,
+          "textures": 15
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "mode": "race",
+        "frozen": false,
+        "wait": -38.199999999999115,
+        "d": 1118.1893071729273,
+        "v": 30.5097316940029,
+        "laps": [],
+        "position": 5,
+        "boost": false,
+        "steer": -0.7702730979620795,
+        "drift": false,
+        "ghost": 0,
+        "audio": "running",
+        "wet": false,
+        "quality": 1,
+        "lost": false,
+        "renderer": "WebKit WebGL"
+      }
+    },
+    "current": {
+      "times": [
+        340.7,
+        252.2,
+        244.6,
+        272.6,
+        238.5,
+        285.5,
+        281.5,
+        184.2
+      ],
+      "calls": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "tris": [
+        252586,
+        252586,
+        252586,
+        252586,
+        252586,
+        252586,
+        252586,
+        252586
+      ],
+      "info": {
+        "frames": 7,
+        "ms": 273.8,
+        "p95": 341.4,
+        "cpu": 4.6,
+        "gpu": 253.31,
+        "gpuSamples": 7,
+        "heap": 34701075,
+        "draw": {
+          "frame": 131,
+          "calls": 80,
+          "triangles": 252586,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 128,
+          "textures": 14
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "mode": "race",
+        "frozen": false,
+        "wait": -38.199999999999115,
+        "d": 1118.1893071729273,
+        "v": 30.5097316940029,
+        "laps": [],
+        "position": 5,
+        "boost": false,
+        "steer": -0.7702730979620795,
+        "drift": false,
+        "ghost": 0,
+        "audio": "running",
+        "wet": false,
+        "quality": 1,
+        "lost": false,
+        "renderer": "WebKit WebGL"
+      }
+    },
+    "changedPixels": 0,
+    "maxChange": 0
+  },
+  {
+    "t": 37.5,
+    "current": {
+      "times": [
+        838.8,
+        693.4,
+        340.8,
+        299.4,
+        361.8,
+        407,
+        308.3,
+        474
+      ],
+      "calls": [
+        78,
+        78,
+        78,
+        78,
+        78,
+        78,
+        78,
+        78
+      ],
+      "tris": [
+        240854,
+        240854,
+        240854,
+        240854,
+        240854,
+        240854,
+        240854,
+        240854
+      ],
+      "info": {
+        "frames": 7,
+        "ms": 362.2,
+        "p95": 841.3,
+        "cpu": 3,
+        "gpu": 337.99,
+        "gpuSamples": 7,
+        "heap": 29660603,
+        "draw": {
+          "frame": 153,
+          "calls": 78,
+          "triangles": 240854,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 130,
+          "textures": 14
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "mode": "race",
+        "frozen": false,
+        "wait": -38.4999999999991,
+        "d": 1127.6437350583842,
+        "v": 32.26131744060801,
+        "laps": [],
+        "position": 5,
+        "boost": false,
+        "steer": -0.5455809419912894,
+        "drift": false,
+        "ghost": 0,
+        "audio": "running",
+        "wet": false,
+        "quality": 1,
+        "lost": false,
+        "renderer": "WebKit WebGL"
+      }
+    },
+    "prior": {
+      "times": [
+        242.4,
+        266.6,
+        309.7,
+        345,
+        261.5,
+        249,
+        219.7,
+        284.8
+      ],
+      "calls": [
+        78,
+        78,
+        78,
+        112,
+        78,
+        78,
+        78,
+        112
+      ],
+      "tris": [
+        240854,
+        240854,
+        240854,
+        350694,
+        240854,
+        240854,
+        240854,
+        350694
+      ],
+      "info": {
+        "frames": 7,
+        "ms": 262,
+        "p95": 346,
+        "cpu": 3.1,
+        "gpu": 252.09,
+        "gpuSamples": 7,
+        "heap": 33832531,
+        "draw": {
+          "frame": 170,
+          "calls": 112,
+          "triangles": 350694,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 132,
+          "textures": 15
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "mode": "race",
+        "frozen": false,
+        "wait": -38.4999999999991,
+        "d": 1127.6437350583842,
+        "v": 32.26131744060801,
+        "laps": [],
+        "position": 5,
+        "boost": false,
+        "steer": -0.5455809419912894,
+        "drift": false,
+        "ghost": 0,
+        "audio": "running",
+        "wet": false,
+        "quality": 1,
+        "lost": false,
+        "renderer": "WebKit WebGL"
+      }
+    },
+    "changedPixels": 0,
+    "maxChange": 0
+  }
+]

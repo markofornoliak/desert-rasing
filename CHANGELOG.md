@@ -24,15 +24,22 @@
 
 - Moved speed, boost and gear information above the car in portrait mode. Scaled up tablet steering, pedals and start controls. Checked that every driving button can be reached at its center in two portrait viewports.
 - Added [nine scripted digital control trials](BENCHMARKS.md#digital-steering) for the player car with and without steering assistance. Each steering interval completed all three laps.
+- Fixed a boost exploit that fired on alternate ticks when the gauge was empty. The car now requires a fresh press after recharging. Checked acceleration against a throttle-only control and repeated the digital steering trials.
 
 ### Rendering and verification passes
 
 - Replaced broad scenery submission with distance and view filtering of instances. Reduced redundant shadow work and off-screen flags, kept the detailed close cars, and batched four rotating wheels per car. Stitched different terrain grid resolutions along shared edges.
 - Preserved shared vertices in geometry batches. Added a comparison of indexed and expanded geometry to verify positions and normals.
-- Added resource-count and heap checks across restarts. Added frame, CPU submission and optional GPU timers. A reset discards outstanding queries so that an earlier scene cannot contaminate the next measurement.
+- Added resource-count and heap checks across restarts. Extended the check to 60 races and grouped the heap data to distinguish V8 code growth from retained scene objects. Added frame, CPU submission and optional GPU timers. A reset discards outstanding queries so that an earlier scene cannot contaminate the next measurement.
 - Compared countdown renders after a start-grid timing regression. Reused the shadow texture while parked and verified that full moving geometry returns after launch. See [the comparison](BENCHMARKS.md#parked-shadow-follow-up).
+- Removed off-screen reflection work after the water crossing. Tested and discarded additional terrain checks after mixed timings. See [the visibility tests](BENCHMARKS.md#visibility-and-water-reflections).
 - Added a [device benchmark](https://markofornoliak.github.io/desert-rasing/?benchmark=medium) covering three parts of the race and an optional JSON export.
 - Published a relative-path Vite build on GitHub Pages. Added separate workflows for Linux browsers, macOS Safari and iOS Simulator. Added direct WebGL capture and control hit tests after the hosted Safari viewport capture returned a flat background.
 - Added an in-page Safari simulator test after WebDriver failed to connect. Start Safari before opening the test page and retry a timed-out launch while the local HTTP server continues to serve requests.
+
+### Safari artwork
+
+- Found missing decals, a black flag and a dark reflection map in hosted Safari captures. Baked the vehicle, gate, shadow, reflection and title artwork into local PNG data. Added a Mac screenshot check for the orange pennant and a vector minimap that updates six markers.
+- Added a retry when Safari returns a WebGL context without valid attributes during rapid page changes. Release graphics resources on permanent navigation away from the page.
 
 See [benchmarks](BENCHMARKS.md) for results, [limitations](KNOWN_ISSUES.md) for open issues and [next work](IMPROVEMENTS.md) for the next iteration.

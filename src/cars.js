@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {V,raw,color,Batch,canvasMap,quad} from './mesh.js'
+import {V,raw,color,Batch,decal,quad} from './mesh.js'
 import {sin,cos,PI,clamp,mix,abs,rng,elevation} from './course.js'
 import {contacts} from './race.js'
 
@@ -194,18 +194,9 @@ function coupe(b,C,id,group){
   if(hero)livery(group)
 }
 function livery(group){
-  const badge=canvasMap(512,244,(c,w,h)=>{
-    c.fillStyle='#242123';c.fillRect(0,0,w,h);c.lineWidth=12;c.strokeStyle='#e7d2a3';c.strokeRect(8,8,496,228)
-    c.fillStyle='#fbcb78';c.textAlign='center';c.font='bold 34px sans-serif';c.fillText('A R I Z O N A',256,56)
-    c.font='900 151px sans-serif';c.fillStyle='#fff2ca';c.fillText('DR 07',256,196)
-  })
+  const badge=decal('badge')
   quad(group,badge,.492,.235,0,.898,2.472)
-  const num=canvasMap(512,344,(c,w,h)=>{
-    c.textAlign='center';c.translate(256,0);c.transform(1,0,-.18,1,29,0)
-    c.font='900 298px sans-serif';c.fillStyle='#113837';c.fillText('07',0,302)
-    c.fillStyle='#fff2cf';c.fillText('07',-10,291)
-    c.fillRect(-238,74,60,29);c.fillRect(-241,118,39,22)
-  })
+  const num=decal('num')
   for(const s of [-1,1])quad(group,num,.866,.553,s*1.083,.912,-.051,s*PI/2)
 }
 
@@ -302,19 +293,7 @@ function rival(b,C,id){
 }
 
 function raisedLetters(material){
-  const map=canvasMap(512,512,c=>{
-    c.translate(256,256);c.fillStyle='#ffedcd'
-    for(const text of ['D U N E   S P O R T','R A L L Y   M / T']){
-      c.save();c.font='900 30px Barlow, sans-serif';c.textAlign='center'
-      c.rotate(-(text.length-1)*.046)
-      for(const ch of text){c.fillText(ch,0,-184);c.rotate(.092)}
-      c.restore();c.rotate(PI)
-    }
-    for(let i=0;i<2;i++){
-      c.rotate(PI)
-      for(let j=0;j<3;j++)c.fillRect(184,-22+j*15,18,8)
-    }
-  })
+  const map=decal('letters')
   material.userData.letters=map
   material.onBeforeCompile=s=>{
     s.uniforms.stencil={value:map}
@@ -332,12 +311,7 @@ let shadowTexture
 function pennant(b,root){
   b.tube(black,[-.968,1.052,1.884],[-1.001,2.797,2.011],.021,.009)
   b.tube(iron,[-.968,1.052,1.884],[-.968,1.433,1.921],.051,.032,metal)
-  const map=canvasMap(384,168,(c,w,h)=>{
-    c.fillStyle='#ff5a14';c.fillRect(0,0,w,h)
-    c.fillStyle='#ffe7ac'
-    for(let i=0;i<4;i++)for(let j=0;j<6;j++)if((i+j)%2===0)c.fillRect(259+i*28,j*28,28,28)
-    c.fillStyle='#431f13';c.font='italic 900 127px sans-serif';c.fillText('07',45,132)
-  })
+  const map=decal('pennant')
   const g=new T.PlaneGeometry(1,1,16,5)
   const m=new T.Mesh(g,new T.MeshBasicMaterial({map,side:T.DoubleSide}))
   root.add(m);m.frustumCulled=false
@@ -352,12 +326,7 @@ function pennant(b,root){
   }
 }
 function contactMap(){
-  return shadowTexture??=canvasMap(128,256,(c,w,h)=>{
-    c.scale(1,2)
-    const g=c.createRadialGradient(64,64,5,64,64,64)
-    g.addColorStop(0,'rgba(9,3,1,.95)');g.addColorStop(.59,'rgba(9,3,1,.81)');g.addColorStop(.84,'rgba(15,4,0,.38)');g.addColorStop(1,'rgba(20,6,0,0)')
-    c.fillStyle=g;c.fillRect(0,0,w,h)
-  })
+  return shadowTexture??=decal('contact')
 }
 export function vehicle(scene,car,strata){
   const id=car.id,hero=id===0,C=car.t.paint

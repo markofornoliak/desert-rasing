@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {V,canvasMap} from './mesh.js'
+import {V,decal,seesPond} from './mesh.js'
 import {sin,cos,rng,clamp,abs,hypot,elevation,waterY,PI,smooth} from './course.js'
 import waterShader from './water.frag?raw'
 import finish from './finish.frag?raw'
@@ -9,7 +9,8 @@ export function surfaces(scene,world,renderer){
   const mirror=new T.PerspectiveCamera(),target=V(),buf=new T.WebGLRenderTarget(384,216)
   const matrix=new T.Matrix4(),wake=new T.Vector3()
   const geo=new T.CircleGeometry(1,64)
-  geo.rotateX(-PI/2);geo.scale(44,1,26)
+  const rx=44,rz=26
+  geo.rotateX(-PI/2);geo.scale(rx,1,rz)
   const u={...world.global,mirror:{value:buf.texture},ref:{value:matrix},wake:{value:wake},live:{value:0}}
   const lake=new T.Mesh(geo,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
     vertexShader:`varying vec3 p;varying vec4 at;uniform mat4 ref;
@@ -20,7 +21,7 @@ export function surfaces(scene,world,renderer){
   let frame=0
   return {dispose(){buf.dispose()},update(cam,car,level,menu){
     const dist=hypot(car.x-381,car.z+8)
-    lake.visible=!menu&&dist<210
+    lake.visible=!menu&&dist<210&&seesPond(world.frustum,lake.position,rx,rz)
     wake.set(car.x,car.z,abs(car.v))
     if(!lake.visible||!level||dist>123){
       u.live.value=0;return
@@ -39,9 +40,14 @@ export function surfaces(scene,world,renderer){
     renderer.shadowMap.needsUpdate=false
     candidates.forEach(m=>m.visible=false)
     renderer.shadowMap.autoUpdate=false
-    renderer.setRenderTarget(buf);renderer.render(scene,mirror);renderer.setRenderTarget(null)
-    renderer.shadowMap.autoUpdate=sh;renderer.shadowMap.needsUpdate=needs
-    candidates.forEach(m=>m.visible=true)
+    try{
+      renderer.setRenderTarget(buf)
+      renderer.render(scene,mirror)
+    }finally{
+      renderer.setRenderTarget(null)
+      renderer.shadowMap.autoUpdate=sh;renderer.shadowMap.needsUpdate=needs
+      candidates.forEach(m=>m.visible=true)
+    }
   }}
 }
 
@@ -90,13 +96,7 @@ export function atmosphere(scene,world){
     }`
   }))
   plumes.frustumCulled=false;plumes.renderOrder=5;scene.add(plumes)
-  const stamp=canvasMap(64,128,c=>{
-    c.fillStyle='#281209'
-    c.globalAlpha=.41;c.fillRect(0,0,64,128);c.globalAlpha=.84
-    for(let i=0;i<8;i++){
-      c.fillRect(0,i*16,31,11);c.fillRect(34,i*16+6,30,10)
-    }
-  })
+  const stamp=decal('stamp')
   const marks=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:stamp,transparent:true,opacity:.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),512)
   marks.instanceMatrix.setUsage(T.DynamicDrawUsage)
   marks.frustumCulled=false;marks.count=0;scene.add(marks)

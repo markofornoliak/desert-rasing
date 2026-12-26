@@ -1,6 +1,6 @@
 import './style.css'
 import * as T from 'three'
-import {V} from './mesh.js'
+import {V,loadDecals} from './mesh.js'
 import {desert} from './desert.js'
 import {vehicle} from './cars.js'
 import {Race,dt} from './race.js'
@@ -12,12 +12,25 @@ import {$,input,hud,options,panels} from './ui.js'
 
 const params=new URLSearchParams(location.search)
 const qa=params.has('qa'),benchmark=!qa&&params.has('benchmark')
-const canvas=$('#view')
+let canvas=$('#view')
 const pauseFrame=()=>new Promise(r=>requestAnimationFrame(r))
 const preset=['Low','Medium','High','Ultra']
 const choose=()=>matchMedia('(pointer:coarse)').matches?1:2
 async function launch(){
-  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
+  // A GPU process may still be releasing an old context after navigation.
+  // Three needs valid attributes during construction, even when getContext
+  // has returned an object. Leave the loading screen up during a retry.
+  let gl
+  for(const ms of [0,350,1200,2400]){
+    if(ms){
+      await new Promise(resolve=>setTimeout(resolve,ms))
+      const next=canvas.cloneNode(false)
+      canvas.replaceWith(next);canvas=next
+    }
+    gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
+    if(gl&&!gl.isContextLost()&&gl.getContextAttributes())break
+    gl=null
+  }
   if(!gl)throw Error('WebGL 2 is unavailable.')
   const renderer=new T.WebGLRenderer({canvas,context:gl})
   renderer.info.autoReset=false
@@ -47,7 +60,7 @@ async function launch(){
   window.visualViewport?.addEventListener('resize',queueResize)
   $('#progress').value=26
   await pauseFrame()
-  const world=await desert(scene,renderer)
+  const world=await desert(scene,renderer,loadDecals())
   $('#progress').value=65
   await pauseFrame()
   const models=race.cars.map(c=>vehicle(scene,c,world.global.strata.value))
@@ -288,6 +301,7 @@ async function launch(){
     for(const r of resources)r.dispose()
     for(const name of ['strata','playa'])world.global[name].value.dispose()
     scene.environment.dispose();world.light.shadow.dispose();renderer.dispose()
+    renderer.forceContextLoss()
   })
   if(benchmark){
     const {measureTour}=await import('./tour.js')

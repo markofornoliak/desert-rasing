@@ -1,4 +1,3 @@
-import {rng} from './course.js'
 export const $=s=>document.querySelector(s)
 const icons={
   sound:'<path d="M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8m3-11q7 7 0 14"/>',
@@ -16,19 +15,6 @@ const icons={
 }
 export const svg=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="fill:none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=svg(el.dataset.icon)+el.innerHTML
-const r=rng(14),grain=document.createElement('canvas')
-grain.width=540;grain.height=410
-const g=grain.getContext('2d')
-g.fillRect(0,0,540,410);g.globalCompositeOperation='destination-out'
-for(let i=0;i<9800;i++){
-  const n=r()**5*3
-  g.globalAlpha=r()*.89
-  const x=r()*540,y=r()*410
-  g.fillRect(x,y,1+r()*n*1.52,1+n)
-  if(i%121===0)g.fillRect(x,y,11+r()*20,1)
-}
-document.documentElement.style.setProperty('--grain','url('+grain.toDataURL()+')')
-
 import {line,abs,sample,steering,branches,cutAt,branchDistance} from './course.js'
 export function store(name,v){
   try{localStorage.setItem('dr.'+name,JSON.stringify(v))}catch{}
@@ -84,25 +70,26 @@ export function input(actions){
 export function clock(t){
   return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+String(Math.floor(t*1000)%1000).padStart(3,'0')
 }
-const background=document.createElement('canvas')
-background.width=background.height=370
-const diagram=background.getContext('2d')
+// Keep the circuit static and move just six SVG markers per HUD refresh.
+const map=$('#map')
 const tx=x=>185+(x-225)*.5,tz=z=>185+(z+21)*.5
-diagram.beginPath()
-for(const p of line)diagram.lineTo(tx(p.x),tz(p.z))
-diagram.closePath()
-diagram.strokeStyle='#281812a3';diagram.lineWidth=20;diagram.stroke()
-diagram.strokeStyle='#fff5e0dc';diagram.lineWidth=9;diagram.stroke()
+const coord=p=>tx(p.x).toFixed(2)+' '+tz(p.z).toFixed(2)
+const route='M'+line.map(coord).join('L')+'Z'
+let drawing='<path fill="none" stroke="#281812" stroke-opacity=".64" stroke-width="20" d="'+route+'"/>'+
+  '<path fill="none" stroke="#fff5e0" stroke-opacity=".86" stroke-width="9" d="'+route+'"/>'
 for(const [start,end] of branches){
-  diagram.beginPath()
-  for(let d=start;d<end;d+=3){
-    const p=sample(d,cutAt(d))
-    diagram.lineTo(tx(p.x),tz(p.z))
-  }
-  diagram.strokeStyle='#50ffe3';diagram.lineWidth=4;diagram.stroke()
+  const cut=[]
+  for(let d=start;d<end;d+=3)cut.push(coord(sample(d,cutAt(d))))
+  drawing+='<path fill="none" stroke="#50ffe3" stroke-width="4" d="M'+cut.join('L')+'"/>'
 }
-diagram.fillStyle='#ff5b1d';diagram.fillRect(tx(0)-15,tz(0)-6,30,12)
-const map=$('#map').getContext('2d'),speed=$('#speed'),pos=$('#pos'),gear=$('#gear'),lap=$('#lap'),clockEl=$('#timer'),count=$('#count')
+drawing+='<rect fill="#ff5b1d" x="'+(tx(0)-15)+'" y="'+(tz(0)-6)+'" width="30" height="12"/>'
+for(let i=5;i>=0;i--){
+  const mark=i?'<circle r="8" fill="#ff7029"/>':'<path d="M0 -21L15 14L0 8L-15 14Z" fill="#4cffe8"/>'
+  drawing+='<g stroke="#2c170e" stroke-width="4">'+mark+'</g>'
+}
+map.innerHTML=drawing
+const markers=Array.from(map.querySelectorAll('g')).reverse()
+const speed=$('#speed'),pos=$('#pos'),gear=$('#gear'),lap=$('#lap'),clockEl=$('#timer'),count=$('#count')
 let prev='',updateAt=-1
 function write(el,s){if(el.textContent!==String(s))el.textContent=s}
 export function hud(race,wait,t){
@@ -122,19 +109,13 @@ export function hud(race,wait,t){
     write(clockEl,clock(race.time))
     write($('#bestlap'),c.laps.length?'BEST  '+clock(Math.min(...c.laps)):'')
     const last=c.laps.length&&race.time-c.last<2.1
-    write($('#toast'),wait>-.73?'':c.wrong>.6?'Wrong way':c.ghost>0?'Recovered':last?'Lap '+c.laps.length+'   '+clock(c.laps.at(-1)):c.air>.22?'Airborne':c.drift?'Drift  +  Nitro':c.off?'Off track':c.loc.side>11&&branchDistance(c.loc)<5.5?'Shortcut':'')
+    write($('#toast'),wait>-.73?'':c.wrong>.6?'Wrong way':c.ghost>0?'Recovered':last?'Lap '+c.laps.length+'   '+clock(c.laps.at(-1)):c.air>.22?'Airborne':c.drift?'Drift  +  Nitro':c.nitroLock?(c.nitro<.03?'Recharging':'Release Nitro'):c.off?'Off track':c.loc.side>11&&branchDistance(c.loc)<5.5?'Shortcut':'')
     const bar=$('#revs i')
     bar.style.transform='scaleX('+c.rpm/8000+')';bar.style.background=c.rpm>6550?'#ff5922':''
     $('#tank i').style.transform='scaleX('+c.nitro+')'
-    map.clearRect(0,0,370,370);map.drawImage(background,0,0)
-    for(let i=5;i>=0;i--){
-      const v=race.cars[i]
-      map.save();map.translate(tx(v.x),tz(v.z));map.rotate(v.yaw)
-      map.beginPath()
-      if(i)map.arc(0,0,8,0,Math.PI*2)
-      else{map.moveTo(0,-21);map.lineTo(15,14);map.lineTo(0,8);map.lineTo(-15,14);map.closePath()}
-      map.lineWidth=4;map.strokeStyle='#2c170e';map.stroke();map.fillStyle=i?'#ff7029':'#4cffe8';map.fill()
-      map.restore()
+    for(const v of race.cars){
+      const xy='translate('+coord(v)+')'
+      markers[v.id].setAttribute('transform',v.id?xy:xy+' rotate('+(v.yaw*180/Math.PI).toFixed(2)+')')
     }
   }
 }

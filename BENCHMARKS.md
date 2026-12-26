@@ -19,7 +19,7 @@ The [subsequent capture run](https://github.com/markofornoliak/desert-rasing/act
 
 | Test | Result |
 |---|---|
-| Node regression suite | 11 of 11 passed. Covers geometry equivalence, course projection, reverse and throttle, drift grip, boost, recovery, collisions, ordered gates, water, jumps, deterministic results, shortcuts and steering assist. |
+| Node regression suite | 13 of 13 passed. Covers water visibility, empty nitro, geometry equivalence, course projection, reverse and throttle, drift grip, boost, recovery, collisions, ordered gates, water, jumps, deterministic results, shortcuts and steering assist. |
 | [Linux browser CI](https://github.com/markofornoliak/desert-rasing/actions/runs/51927037734) | Playwright Chromium 145.0.7632.6 and WebKit 26.0 both passed the control and race suite. Forced WebGL context loss and restore passed on both. |
 | Local Chromium 143 and WebKit 26.0 | A simulated driver completed all three laps on the generated course, finishing fifth in about 186.5 simulated seconds. Keyboard acceleration, braking logic, drift, recovery, pause, blur, resume, replay, presets and layout changes were covered. Chromium injected two- and three-contact touch sequences. WebKit exercised taps and keyboard input. |
 | [WebKit benchmark in Linux CI](evidence/verification.json) | With software rendering at 720 × 360 Medium, the dry lake averaged 13.8 FPS, the jump 14.2 and the oasis 14.5. The corresponding p95 intervals were 83, 78 and 85 ms. This environment missed all frame-rate targets. |
@@ -59,6 +59,16 @@ Two segments improved. One slowed down. Median CPU submission across segments fe
 
 The complete timing includes a deliberate one-pixel readback and synchronization. It bounds software rendering cost and introduces a stall absent from normal gameplay. CPU time is the JavaScript work up to render submission. GL queries are asynchronous and measure the software graphics path here. They cannot establish utilization on a physical GPU. The profiler selects the upper middle sample for an even count. With ten samples p95 is the maximum. [Raw iterations](evidence/measurements.json) include earlier single runs, whose timing should be interpreted with the same caution.
 
+### Visibility and water reflections
+
+[Replay comparison](tests/visibility.js) uses two isolated builds in one browser process at Medium, 640 × 360. Each pair visits the same fixed simulation time. The order alternates and both sides warm up twice at each camera position. The timed loop waits for one pixel to finish. A separate read compares every RGB pixel after the timing window.
+
+I first tested tighter bounding boxes for all terrain and cliff tiles plus a visibility test for the oval water surface. All 16 images matched in each browser. [WebKit](evidence/webkit-visibility.json) improved slightly, from 80 to 79 ms overall, with eight samples per scene. [SwiftShader](evidence/chromium-visibility.json) went from 302.8 to 352.6 ms overall, with four samples per scene. There were large swings even at points with the same draw count. The additional tile checks usually culled little geometry, so the final build retains only the test for skipping the invisible mirror.
+
+The [revised WebKit run](evidence/webkit-pond.json) again matched every pixel at 16 positions against `94d98c1`. Median complete time across 128 draws stayed at 102 ms. Across the 48 dry-to-wet and exit draws from 31.2 to 37.2 seconds, median time changed from 105 to 102 ms, and total time increased from 5,662 to 5,903 ms. Skipping the off-screen mirror saved 148 draws and 513,424 submitted triangles. The benefit in submitted work is clear. Timing on the shared Linux host remains variable.
+
+To reproduce the last comparison, serve `94d98c1` on port 4174 and this build on port 4173. Run `WEBKIT=1 N=8 node tests/visibility.js`. For six views at the exit run `EXIT=1 N=8 node tests/visibility.js` in Chromium.
+
 ## Physics
 
 `npm run bench` on an AMD EPYC 9V74 x64 host using Node v24.24.0 warmed up for 10 simulated seconds, then drove six cars to completion three times. Each timed sample comprises two 1/120 s ticks for all active vehicles. This excludes drawing, audio, browser overhead and obstacles registered by the scenery builder.
@@ -75,6 +85,10 @@ All three runs returned the same finishing times. The automated player finished 
 
 Run `node evidence/digital-drive.js` to repeat the [keyboard-style trial](evidence/digital-drive.json). A course-aware script updated left, right, throttle, brake and nitro every 50, 100, 150 or 200 ms. Each interval was tested with steering assist on and off. All eight runs finished first in 164.717–166.650 simulated seconds with zero recoveries. Throttle alone with assist enabled took 194.783 seconds, placed fifth and triggered 12 recoveries. This checks the player input model without generated obstacles, human reaction time or rendering. The `hitIncrements` field counts rises in the impact envelope, including landings.
 
+### Empty nitro regression
+
+The control case starts at 16 m/s on the grid with no charge. Before the fix, holding throttle and boost for 240 ticks produced 120 boost pulses. At the two-second mark it reached 127.077 km/h compared with 92.959 km/h on throttle alone. Each regeneration tick had paid for an entire boost tick. The corrected car matched the throttle-only car at every tick and ended at 92.959 km/h with 3.8% charge. A fresh press above 3% charge works again. The [regression test](tests/physics.test.js) covers both a held button and rapid tapping. The digital steering trial produced identical results after this change.
+
 ## Restart and memory test
 
 Chromium at 480 × 270 Medium ran six races, then an independent 18-race pass. Each cycle sampled seven race states and returned to the menu. It forced garbage collection before querying the heap. This accelerates simulated time and leaves most frames undrawn.
@@ -86,7 +100,20 @@ Chromium at 480 × 270 Medium ran six races, then an independent 18-race pass. E
 | V8 backing storage, bytes | 20,384,004 | 20,384,004 |
 | V8 used heap, bytes | 7,978,088 | 8,515,296 |
 
-The 537,208-byte increase needs a longer retention study. The stable resource counts measure allocation counts, not total resident or GPU memory. Full samples are in [measurements.json](evidence/measurements.json).
+The 537,208-byte increase motivated a longer retention study. Full samples are in [measurements.json](evidence/measurements.json).
+
+### Sixty-race heap follow-up
+
+A [60-race repeat](evidence/retention.json) on build `94d98c1` added V8 heap snapshots at cycles 2, 18, 40 and 60. The script collects garbage before recording used heap. The snapshot groups objects by type and sums their shallow sizes. It saves only aggregate counts.
+
+| Race | Used heap in bytes | Code in bytes | Audio buffer sources | Audio filters |
+|---|---:|---:|---:|---:|
+| 2 | 8,104,240 | 3,060,172 | 6 | 6 |
+| 18 | 8,503,672 | 3,441,592 | 6 | 6 |
+| 40 | 8,645,020 | 3,572,652 | 6 | 6 |
+| 60 | 8,660,264 | 3,586,260 | 6 | 6 |
+
+From race 2 to 60, used heap rose by 556,024 bytes. The dominant snapshot change was 526,088 bytes in the V8 code category. The two measurements use different accounting, so this is evidence consistent with engine warm-up. Between races 40 and 60, the net increase was 15,244 bytes. All 60 cycles had 210 tracked geometries, 16 textures, one document, 207 DOM nodes and 73 event listeners. Backing storage at all four snapshots was 20,387,930 bytes. A browser process and its GPU allocations can use additional memory. A continuously rendered physical device test remains open.
 
 ## Reproduce
 
@@ -110,7 +137,7 @@ WEBKIT=1 node tests/controls.js
 DRIVE=1 W=1280 H=720 OUTPUT=qa-output/desktop/ node tests/visual.js
 WEBKIT=1 DRIVE=1 TOUCH=1 W=844 H=390 OUTPUT=qa-output/phone/ node tests/visual.js
 N=10 LEVEL=1 node tests/profile.js
-N=18 node tests/soak.js
+N=60 CENSUS=2,18,40,60 node tests/soak.js
 WEBKIT=1 node tests/live.js
 WEBKIT=1 node tests/tour.js
 ```

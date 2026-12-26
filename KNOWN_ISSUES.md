@@ -6,7 +6,7 @@ Updated 26 December 2026. See [measurements](BENCHMARKS.md) for environments and
 
 - There is no sustained physical iPhone or iPad measurement yet. Hosted hardware and virtual displays do not establish thermal behavior, GPU memory limits or the requested 30, 45 and 60 FPS tiers. WebGL 2 is required. A device without it gets a load error.
 - A browser may withhold WebGL timer queries or JavaScript heap measurements. The overlay displays a dash for unavailable GPU time. Missing values in the export are null. A timer query is elapsed GPU work, not GPU utilization.
-- The 18-race accelerated test showed stable object counts and buffer backing size. Retained heap rose by about 0.54 MB. More continuous rendering and memory profiling are needed to distinguish runtime warm-up from retained game data.
+- An accelerated 60-race check found stable geometry, texture, document, audio source and event listener counts. The largest heap change was in V8 code and growth slowed after warm-up. This test draws selected frames and cannot establish sustained memory use on Safari.
 - The first race and a change of preset can pause while the driver compiles material variants. Simulation time advances by at most 100 ms per frame to bound catch-up. Severe frame stalls therefore slow the race clock.
 - Switching tabs pauses the race. A WebGL context reset can be recovered when the browser restores the context. A full browser process eviction loses the current race. Local bests depend on available browser storage.
 - The first hosted macOS WebDriver run reported successful draws but produced flat viewport captures. The updated check samples visible WebGL pixels and checks the target under the center of the start and pause buttons. A canvas image alone excludes the HTML interface.

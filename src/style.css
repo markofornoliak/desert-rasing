@@ -72,7 +72,7 @@ progress::-webkit-progress-value{background:var(--accent)}
 #timing{left:50%;text-align:center;transform:translateX(-50%)}
 #timing span{font:700 calc(var(--hfont)*.67) 'Barlow Condensed';font-variant-numeric:tabular-nums}
 #timing small{display:block;letter-spacing:.09em}
-#map{position:absolute;bottom:var(--b);left:var(--l);width:min(17vw,24vh);filter:drop-shadow(0 1px 5px #311000c2)}
+#map{position:absolute;height:auto;aspect-ratio:1;bottom:var(--b);left:var(--l);width:min(17vw,24vh);filter:drop-shadow(0 1px 5px #311000c2)}
 #speedo{position:absolute;right:var(--r);bottom:var(--b);min-width:12em;text-align:right;transform:skewX(-7deg)}
 #speed{font-size:calc(var(--hfont)*1.32);letter-spacing:-.025em}
 #speedo em{font:700 1.08em 'Barlow Condensed';margin-left:.5em}

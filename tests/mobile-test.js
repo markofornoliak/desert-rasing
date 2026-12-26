@@ -37,6 +37,7 @@ try{
   game.step(3,true)
   await inspect('dust')
   check(game.state.v>0,'Expected acceleration')
+  check(document.querySelectorAll('#map g[transform]').length===6,'Missing driver markers')
   $('#pause').click()
   check(game.state.frozen,'Pause failed')
   $('[data-action="resume"]').click()

@@ -3,21 +3,39 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 export const V=(...a)=>new T.Vector3(...a)
 export const color=x=>new T.Color(x)
-export function canvasMap(w,h,draw){
-  const c=document.createElement('canvas')
-  c.width=w;c.height=h
-  draw(c.getContext('2d'),w,h)
-  const map=new T.CanvasTexture(c)
-  map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=4
-  return map
+// Decode bundled images directly. This avoids canvas-to-texture transfer on
+// Safari and keeps the plate, pennant and gate lettering identical across OSes.
+const maps={}
+export async function loadDecals(){
+  const {default:assets}=await import('./decals.json')
+  document.documentElement.style.setProperty('--grain','url('+assets.grain+')')
+  const loader=new T.TextureLoader()
+  await Promise.all(Object.entries(assets).map(async([name,src])=>{
+    if(name==='grain')return
+    const map=await loader.loadAsync(src)
+    map.colorSpace=T.SRGBColorSpace
+    map.anisotropy=4
+    maps[name]=map
+  }))
 }
+export const decal=name=>maps[name]
 export function quad(group,map,w,h,x,y,z,ry=0,rx=0){
   const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,alphaTest:.02,depthWrite:false,side:T.DoubleSide}))
   // A single flat card has no overlapping front and rear surfaces.
   m.material.forceSinglePass=true
   m.position.set(x,y,z);m.rotation.set(rx,ry,0,'YXZ');group.add(m)
   return m
+}
+// The maximum signed distance of a flat ellipse from a frustum plane is
+// the distance of its center plus the support radius along that plane normal.
+export function seesPond(frustum,center,rx,rz){
+  for(const plane of frustum.planes){
+    const d=plane.distanceToPoint(center)+.025
+    if(d>=0)continue
+    const a=rx*plane.normal.x,b=rz*plane.normal.z
+    if(d*d>a*a+b*b)return false
+  }
+  return true
 }
 export function raw(pos,index,detail){
   const g=new T.BufferGeometry()

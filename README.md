@@ -8,7 +8,7 @@ Take car 07 through three laps of a 2.007 km desert circuit. Race five rivals fr
 
 ## Drive
 
-Open the play link in a WebGL 2 browser. Turn a phone sideways and tap **Start Race** to activate sound. Hold the orange pedal through the countdown. Steer between the flags, ease off before a sharp bend and use Drift with steering to slide and replenish nitro. The water slows the car, so save a boost for the exit.
+Open the play link in a WebGL 2 browser. Turn a phone sideways and tap **Start Race** to activate sound. Hold the orange pedal through the countdown. Steer between the flags, ease off before a sharp bend and use Drift with steering to slide and replenish nitro. The water slows the car, so save a boost for the exit. When nitro runs dry, release the button and let the gauge refill before pressing again.
 
 | Action | Touch | Keyboard |
 |---|---|---|
@@ -45,7 +45,7 @@ npm run build
 npm run preview -- --host 127.0.0.1
 ```
 
-The Vite build targets modern Safari and uses relative asset paths. The two compressed material maps are generated before dev and build. `dist/` contains the complete static site. Serve it over HTTP or HTTPS. Directly opening the source HTML as a file will skip the build and module server.
+The Vite build targets modern Safari and uses relative asset paths. The two compressed material maps are generated before dev and build. Vehicle decals, lighting map, signs and the type mask ship as pre-baked PNG data in `src/decals.json`. To regenerate that file after art changes, run `npx playwright install --with-deps webkit` and `npm run art`. The standard build needs no browser installation. `dist/` contains the complete static site. Serve it over HTTP or HTTPS. Directly opening the source HTML as a file will skip the build and module server.
 
 | Source | Purpose |
 |---|---|
@@ -54,6 +54,7 @@ The Vite build targets modern Safari and uses relative asset paths. The two comp
 | `src/desert.js`, `src/effects.js`, `src/*.vert`, `src/*.frag` | Terrain, sky, scenery, planar water, trails, dust and color processing |
 | `src/main.js`, `src/measure.js`, `src/tour.js` | State, camera, fixed simulation clock, graphics settings, frame monitor and benchmark |
 | `src/ui.js`, `src/style.css`, `src/audio.js` | HUD, touch and keyboard input, menus and original Web Audio effects |
+| `tools/bake-art.js`, `src/decals.json` | Artwork generator and its bundled images |
 | `tools/surfaces.js` | Seeded noise, cracked clay, packed normal and height textures |
 | `tests/`, `evidence/` | Checks, benchmarks, screenshots and recorded measurements |
 

@@ -116,3 +116,27 @@ test('shortcut steering targets repeat on all laps',()=>{
     }
   }
 })
+
+test('a held empty tank cannot generate free nitro pulses',()=>{
+  const r=new Race(),control=new Race()
+  for(const a of [r,control]){
+    a.player.v=16
+    a.player.nitro=0
+  }
+  const boost={...gas,nitro:true}
+  for(let i=0;i<240;i++){
+    r.tick(boost);control.tick(gas)
+    assert.equal(r.player.boost,false)
+    assert.equal(r.player.v,control.player.v)
+  }
+  assert.ok(r.player.nitro>.03)
+  r.tick(gas)
+  r.tick(boost)
+  assert.ok(r.player.boost)
+  advance(r,.3,boost)
+  assert.equal(r.player.boost,false)
+  for(let i=0;i<80;i++){
+    r.tick(i%2?boost:gas)
+    assert.equal(r.player.boost,false,'flickering the control must also respect minimum charge')
+  }
+})
