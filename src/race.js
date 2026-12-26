@@ -103,18 +103,18 @@ export class Race{
     if(this.realistic){
       c.yaw=angle(c.yaw+tireStep(c,k,dt,torque,hand))
     }else{
-    let force=(k.gas*(v<-.3?16:12.9*torque*(1-.007*speed))-(k.brake*(v>.35?21:6))+(c.boost?17:0))
-    if(hand)force-=Math.sign(v)*4.6
-    const drag=(c.off?.007:.0023)+(c.wet?.011:0)
-    c.v=clamp(v+dt*(contact*force*traction-v*speed*drag-.018*v-Math.sin(c.pitch)*8.8),-10,74)
-    if(!k.gas&&!k.brake)c.v=Math.sign(c.v)*max(0,abs(c.v)-dt*2)
-    c.ax=mix(c.ax,(c.v-v)/dt,.047)
-    const yawRate=min(1.65,2.4/(1+.032*speed))*clamp(speed/6)*Math.sign(v)
-    c.omega=mix(c.omega,c.steer*yawRate*(hand?1.38:1)*(.72+.28*traction)*contact,dt*(hand?6:9))
-    const turn=c.omega*dt
-    c.yaw=angle(c.yaw+turn)
-    c.sideSpeed=(c.sideSpeed-turn*c.v)*Math.exp(-dt*(hand?2.45:9.5)*traction*contact)
-    c.v+=c.sideSpeed*turn*.62
+      let force=(k.gas*(v<-.3?16:12.9*torque*(1-.007*speed))-(k.brake*(v>.35?21:6))+(c.boost?17:0))
+      if(hand)force-=Math.sign(v)*4.6
+      const drag=(c.off?.007:.0023)+(c.wet?.011:0)
+      c.v=clamp(v+dt*(contact*force*traction-v*speed*drag-.018*v-Math.sin(c.pitch)*8.8),-10,74)
+      if(!k.gas&&!k.brake)c.v=Math.sign(c.v)*max(0,abs(c.v)-dt*2)
+      c.ax=mix(c.ax,(c.v-v)/dt,.047)
+      const yawRate=min(1.65,2.4/(1+.032*speed))*clamp(speed/6)*Math.sign(v)
+      c.omega=mix(c.omega,c.steer*yawRate*(hand?1.38:1)*(.72+.28*traction)*contact,dt*(hand?6:9))
+      const turn=c.omega*dt
+      c.yaw=angle(c.yaw+turn)
+      c.sideSpeed=(c.sideSpeed-turn*c.v)*Math.exp(-dt*(hand?2.45:9.5)*traction*contact)
+      c.v+=c.sideSpeed*turn*.62
     }
     const s=sin(c.yaw),a=cos(c.yaw)
     c.x+=(c.v*s+c.sideSpeed*a)*dt

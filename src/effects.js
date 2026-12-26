@@ -9,7 +9,7 @@ export function surfaces(scene,world,renderer){
   const mirror=new T.PerspectiveCamera(),target=V(),buf=new T.WebGLRenderTarget(384,216)
   const matrix=new T.Matrix4(),wake=new T.Vector3()
   const plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4()
-  const hidden=[]
+  const hidden=[],simplified=[]
   let reflectedLevel=-1
   const geo=new T.CircleGeometry(1,64)
   const rx=44,rz=26
@@ -22,7 +22,7 @@ export function surfaces(scene,world,renderer){
   }))
   lake.position.set(381,waterY,-8);scene.add(lake)
   let frame=0
-  return {dispose(){buf.dispose()},update(cam,car,level,menu){
+  return {reset(){buf.dispose();u.live.value=0;reflectedLevel=-1},dispose(){buf.dispose()},update(cam,car,level,menu){
     const dist=hypot(car.x-381,car.z+8)
     lake.visible=!menu&&dist<210&&seesPond(world.frustum,lake.position,rx,rz)
     wake.set(car.x,car.z,abs(car.v))
@@ -49,16 +49,20 @@ export function surfaces(scene,world,renderer){
     clip.multiplyScalar(2/clip.dot(q))
     a[2]=clip.x;a[6]=clip.y;a[10]=clip.z+1;a[14]=clip.w
     mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert()
-    hidden.length=0
+    hidden.length=simplified.length=0
     for(const m of scene.children){
       if(!m.visible||m.isLight||m===world.cliffs||m===world.sky||m===world.props)continue
-      if(m.userData.reflect&&m.position.distanceToSquared(lake.position)<5600)continue
+      if(m.userData.reflect&&m.position.distanceToSquared(lake.position)<5600){
+        if(level<3&&m.userData.full&&m.userData.reflectDistant&&m.position.distanceToSquared(cam.position)>144)simplified.push(m)
+        continue
+      }
       hidden.push(m)
     }
     for(const m of world.clusters)if(m.visible&&(m.userData.fine||m.userData.type<4||m.userData.type>5))hidden.push(m)
     const sh=renderer.shadowMap.autoUpdate,needs=renderer.shadowMap.needsUpdate
     renderer.shadowMap.needsUpdate=false
     hidden.forEach(m=>m.visible=false)
+    simplified.forEach(m=>m.userData.reflectDistant(true))
     renderer.shadowMap.autoUpdate=false
     try{
       renderer.setRenderTarget(buf)
@@ -67,6 +71,7 @@ export function surfaces(scene,world,renderer){
       renderer.setRenderTarget(null)
       renderer.shadowMap.autoUpdate=sh;renderer.shadowMap.needsUpdate=needs
       hidden.forEach(m=>m.visible=true)
+      simplified.forEach(m=>m.userData.reflectDistant(false))
     }
   }}
 }
@@ -221,7 +226,7 @@ export function film(renderer,world){
   const mat=new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,
     vertexShader:'varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:finish})
   const m=new T.Mesh(new T.PlaneGeometry(2,2),mat);scene.add(m)
-  return {dispose(){buf.dispose();m.geometry.dispose();mat.dispose()},render(s,c,p,quality){
+  return {reset(){buf.dispose()},dispose(){buf.dispose();m.geometry.dispose();mat.dispose()},render(s,c,p,quality){
     const w=renderer.domElement.width,h=renderer.domElement.height
     const samples=quality===3?msaa:0
     if(buf.samples!==samples){buf.dispose();buf.samples=samples}

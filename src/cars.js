@@ -57,9 +57,10 @@ function customFinish(map,hero){
         }
         vec2 uv0=vec2(localP.x+localP.z*.859,localP.y+localP.x*.42);
         vec3 fleck=texture2D(grit,uv0*.71).rgb;
-        float scar=texture2D(grit,uv0*vec2(.8,8.4)).b;
+        vec2 streak=vec2(uv0.x*.83,uv0.y*3.1+localP.z*.64);
+        float scar=texture2D(grit,streak).b;
         float paintZone=step(.4,vFinish.x)*(1.-step(.55,vFinish.x));
-        float chip=(vFinish.z<-.5?.18:1.)*paintZone*smoothstep(.679,.769,fleck.r*.44+scar*.56+.225*max(0.,1.35-localP.y));
+        float chip=(vFinish.z<-.5?.18:.79)*paintZone*smoothstep(.699,.815,fleck.r*.55+scar*.45+.177*max(0.,1.35-localP.y));
         float dust=clamp((1.36-localP.y)*(.151+wear)*(.45+fleck.g)+.064*fleck.b,0.,.72);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.132,.043,.018),chip);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.163,.061),dust*step(vFinish.z,.1));
@@ -194,8 +195,22 @@ function cabin(b,x,y,z,id){
   b.box(0x171719,x,y+.002,z+.199,.218,.211,.085,.038,rubber)
   ball(0x20232b,.23,.228,.151,0,-.268,0,rubber)
   ball(helmet,.157,.171,.171,0,0,0,[.4,.225,.21])
-  ball(0x102032,.159,.079,.153,0,.009,-.045,glass)
-  b.tube(helmet,[x-.16,y+.065,z-.12],[x+.16,y+.065,z-.12],.013,.013,metal,6)
+  // Three concentric helmet panels wrap the tinted visor up to the pivots.
+  const band=(shade,rise,extent,radius,finish)=>{
+    const g=new T.SphereGeometry(1,18,4,PI-.06,PI+.12,rise,extent)
+    g.scale(radius,radius*1.086,radius*1.16)
+    b.add(g,shade,x,y,z,finish)
+  }
+  band(0x261d1e,1.08,.847,.162,rubber)
+  band(0x14293c,1.145,.72,.166,glass)
+  band(0xdac597,1.156,.042,.168,alloy)
+  band(0x783c21,2.067,.099,.163,rubber)
+  b.add(new T.TorusGeometry(.117,.012,5,14),0x241e1b,x,y-.115,z,rubber,PI/2)
+  for(const s of [-1,1]){
+    b.tube(0x2a2928,[s*.153+x,y-.018,z+.007],[s*.17+x,y-.018,z+.007],.041,.039,rubber,12)
+    b.tube(chrome,[s*.17+x,y-.018,z+.007],[s*.175+x,y-.018,z+.007],.016,.016,alloy,8)
+    b.tube(0x242225,[s*.145+x,y-.071,z+.039],[s*.143+x,y-.084,z-.056],.009,.008,rubber,6)
+  }
   b.add(new T.TorusGeometry(.144,.017,5,16),black,x,y-.161,z-.347,rubber,-.36)
   b.box(0x252327,0,y-.255,z-.484,id===3?1.26:1.445,.171,.203,.037,rubber)
   for(const s of [-1,1]){
@@ -203,7 +218,6 @@ function cabin(b,x,y,z,id){
     b.tube(0x24222a,[x+s*.169,y-.192,z],[x+s*.217,y-.278,z-.177],.065,.047,rubber,6)
     b.tube(0x353639,[x+s*.217,y-.278,z-.177],[x+s*.139,y-.128,z-.34],.052,.038,rubber,6)
     ball(helmet,.041,.046,.054,s*.14,-.125,-.349,rubber)
-    ball(0x202027,.018,.052,.054,.15*s,-.028,.013,metal)
   }
 }
 
@@ -213,6 +227,11 @@ function coupe(b,C,id,group){
   b.add(shell([[-2.44,.85,.67,.992],[-2.354,1.028,.60,1.121],[-1.94,1.115,.61,1.174],[-1.53,1.136,.59,1.19],[-.88,1.067,.55,1.163],[.12,1.055,.54,1.143],[.72,1.102,.555,1.185],[1.35,1.153,.59,1.236],[1.97,1.105,.61,1.198],[2.28,1.038,.638,1.164],[2.36,.98,.69,1.11]]),C,0,0,0,flank)
   cabin(b,.56,1.427,-.292,id)
   b.box(0x282124,0,1.195,-.04,1.67,.048,1.55,.02,rubber)
+  for(const s of [-1,1]){
+    b.tube(0x252326,[s*.681,1.171,.322],[-s*.577,1.568,.325],.024,.024,metal,7)
+    b.tube(0x211c1b,[s*.739,1.49,.429],[s*.648,1.198,.927],.043,.056,rubber)
+    b.tube(0x352c2a,[s*.747,1.156,-.781],[s*.734,1.594,-.534],.031,.025,rubber)
+  }
   b.box(black,-.455,1.285,.095,.46,.427,.186,.063,rubber)
   glaze(group,shell([[-1.106,.905,1.134,1.174],[-.536,.807,1.134,1.591],[-.36,.797,1.134,1.657],[.431,.805,1.147,1.638],[.61,.829,1.149,1.593],[1.673,.929,1.15,1.204]]))
   b.add(shell([[-.567,.774,1.578,1.646],[-.36,.828,1.611,1.70],[.49,.834,1.598,1.677],[.666,.79,1.554,1.618]]),C,0,0,0,paint)
@@ -484,12 +503,20 @@ export function vehicle(scene,car,strata){
     for(const [x,z] of contacts)distant.tube(black,[x*.918,.58,z],[x*1.39,.58,z],.597,.597,undefined,10)
   }
   const lod=hero?null:distant.mesh(root,tireMat,false)
+  root.userData.reflect=true
+  if(lod)root.userData.reflectDistant=enabled=>{
+    body.visible=tires.visible=!enabled
+    lod.visible=enabled
+  }
+  // Draw the opaque car before the ground material. Covered pixels can fail
+  // early depth testing instead of running the terrain shader behind it.
+  mesh.renderOrder=tires.renderOrder=-2
   return {root,shade,update(c,time,d,level,show=true){
     root.visible=show&&d<254;shade.visible=show&&d<85
     if(!root.visible)return
     const near=hero||d<[21,30,39,55][level]
     if(lod)lod.visible=!near
-    root.userData.reflect=true
+    root.userData.full=near
     body.visible=near
     root.position.set(c.x,c.y,c.z)
     root.rotation.set(c.pitch,-c.yaw,c.roll,'YXZ')

@@ -29,15 +29,18 @@ try{
    await page.screenshot({path:dst+'/settings.jpg',quality:95})
    await page.click('[data-action="back"]')
  }
- const times={menu:-1,grid:0,dust:3,jump:6.75,wash:10.1,arch:13.9,approach:31.2,oasis:33,ford:34.46,dry:36.1,tail:53}
+ const times={cabin:-1,side:-1,mirror:33,menu:-1,grid:0,dust:3,jump:6.75,wash:10.1,arch:13.9,approach:31.2,oasis:33,ford:34.46,dry:36.1,tail:53}
  let at=-1
  for(const name of scenes){
   const t=times[name]??Number(name)
   assert.ok(t>=at)
-  const data=await page.evaluate(async({t,at,n})=>{
+  const pose={cabin:[3.95,1.53,-.42,1.05,27],side:[6.5,1.58,1.04,1.21,32],mirror:[7.4,1.38,4.7,.64,28]}[name]
+  const data=await page.evaluate(async({t,at,n,pose})=>{
    const q=window.qa
    if(at===-1&&t>=0){document.querySelector('#start').click();q.setGrid()}
    if(t>0)q.step(t-Math.max(at,0),true)
+   if(q.inspect)q.inspect(pose)
+   for(const selector of ['#hud','#menu','#shade'])document.querySelector(selector).style.visibility=pose?'hidden':''
    const canvas=document.querySelector('#view'),gl=canvas.getContext('webgl2')
    const one=new Uint8Array(4)
    const complete=[]
@@ -50,7 +53,7 @@ try{
     if(j>=0)complete.push(+(performance.now()-before).toFixed(2))
    }
    return {complete,state:q.state,...q.info}
-  },{t,at,n:+env.N||3})
+  },{t,at,n:+env.N||3,pose})
   assert.equal(data.state.lost,false)
   await page.screenshot({path:dst+'/'+name+'.jpg',quality:95,animations:'disabled'})
   at=t;results[name]=data

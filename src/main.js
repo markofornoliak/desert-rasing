@@ -93,10 +93,16 @@ async function launch(){
     const p=race.player
     heading=p.yaw;travel=p.y;boom=6.55;look=0;fov=55;ySpeed=0;acc=0
   }
+  let inspection
   function pose(menu,p,delta){
     const ar=camera.aspect
     camera.clearViewOffset()
-    if(menu){
+    if(qa&&inspection){
+      const [x,y,z,lookY,angle]=inspection,s=sin(p.yaw),c=cos(p.yaw)
+      camera.position.set(p.x+x*c-z*s,p.y+y,p.z+x*s+z*c)
+      camera.lookAt(p.x,p.y+lookY,p.z)
+      camera.fov=angle
+    }else if(menu){
       const theta=.737+sin(time*.135)*.069
       const R=ar<1?8.35:7.58
       eye.set(p.x+sin(theta)*R,p.y+1.91+.117*cos(time*.175),p.z+cos(theta)*R)
@@ -189,10 +195,14 @@ async function launch(){
   })
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();contextLost=true;background()
+    // Detach target listeners while the old context is still lost. On restore
+    // Three.js constructs new GL state, which cannot delete the old handles.
+    world.relief.reset();water.reset();grade.reset()
+    world.light.shadow.map?.dispose();world.light.shadow.map=null
     $('#load').hidden=false;$('#status').textContent='Restoring graphics'
   })
   canvas.addEventListener('webglcontextrestored',()=>{
-    world.relief.reset();meter=monitor(renderer);contextLost=false;resizePending=true;last=0
+    meter=monitor(renderer);contextLost=false;resizePending=true;last=0
     renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true;shadowTime=-1
     $('#load').hidden=true
   })
@@ -283,7 +293,7 @@ async function launch(){
     const c=race.player
     return {mode,frozen,realistic:race.realistic,wait,d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,
       audio:motor.ctx?.state,wet:c.wet,quality,lost:contextLost,renderer:gl.getParameter(gl.RENDERER)}
-  },verifyRace:(realistic=false)=>{
+  },inspect:pose=>{inspection=pose},verifyRace:(realistic=false)=>{
     // Exercise the populated course without touching player input, clocks or records.
     const sim=new Race(realistic),recoveries=Array(6).fill(0)
     const reset=sim.recover.bind(sim)

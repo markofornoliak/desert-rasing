@@ -138,6 +138,9 @@ try{
     await page.waitForFunction(()=>window.qa.state.frozen&&!window.qa.state.lost,undefined,{timeout:15000})
     await act('resume');await render()
     assert.equal((await state()).mode,'race')
+    await page.evaluate(()=>window.qa.quality(0));await render()
+    await page.evaluate(()=>window.qa.quality(1));await render()
+    await shot('restored')
   }
   console.log('CONTEXT RECOVERY',supported)
   assert.deepEqual(err,[])
