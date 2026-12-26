@@ -1,8 +1,9 @@
 // Run on a clean macOS CI runner with Xcode. Restrict WebDriver to the
 // selected Simulator UDID so an attached personal device can never be chosen.
+import {captureBuffer} from './capture.js'
 import {spawn,execFileSync} from 'node:child_process'
 import {preview} from 'vite'
-import {mkdirSync,writeFileSync} from 'node:fs'
+import {mkdirSync} from 'node:fs'
 import {setTimeout as delay} from 'node:timers/promises'
 import assert from 'node:assert/strict'
 const kind=process.argv[2]
@@ -32,12 +33,10 @@ const tap=async selector=>{
   await request(base+'/element/'+Object.values(e)[0]+'/click',{})
 }
 async function capture(stage){
-  const pic=await js('window.qa.frame(0);return document.querySelector("#view").toDataURL("image/jpeg",.92)')
-  const data=Buffer.from(pic.split(',')[1],'base64')
-  writeFileSync(dir+kind+'-'+stage+'-canvas.jpg',data)
+  await captureBuffer(js,dir+kind+'-'+stage+'-canvas.jpg')
   await delay(500)
   sim('io',id,'screenshot',dir+kind+'-'+stage+'.png')
-  assert.ok(data.length>9000,'Small WebGL canvas. Inspect the screenshot.')
+
 }
 try{
   for(let i=0;i<30;i++){

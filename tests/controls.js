@@ -1,3 +1,4 @@
+import {captureBuffer} from './capture.js'
 import {chromium,webkit} from 'playwright'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -22,6 +23,7 @@ try{
   await page.goto((process.env.URL||'http://127.0.0.1:4173/')+'?qa')
   await page.waitForSelector('#start:enabled',{timeout:45000}).catch(async e=>{console.log(await page.locator('#status').textContent());throw e})
   console.log('READY',browser.version(),await state())
+  await captureBuffer(script=>page.evaluate('(()=>{'+script+'})()'),output+'buffer.jpg')
   await tap('#settings')
   await shot('settings')
   await act('level0');assert.equal((await state()).quality,0)

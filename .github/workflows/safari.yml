@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['src/**', 'tools/**', 'index.html', 'package*.json', 'tests/safari.js', '.github/workflows/safari.yml']
+    paths: ['src/**', 'tools/**', 'index.html', 'package*.json', 'tests/safari.js', 'tests/capture.js', '.github/workflows/safari.yml']
 permissions:
   contents: read
 
