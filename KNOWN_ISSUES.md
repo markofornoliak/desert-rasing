@@ -1,6 +1,6 @@
 # Known issues and limits
 
-Updated for the V8 and race changes. See [measurements](BENCHMARKS.md) for environments and sample sizes.
+Updated for Ultra sunset. See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
 ## Performance and devices
 
@@ -11,7 +11,14 @@ Updated for the V8 and race changes. See [measurements](BENCHMARKS.md) for envir
 - Switching tabs pauses the race. A WebGL context reset can be recovered when the browser restores the context. A full browser process eviction loses the current race. Local bests depend on available browser storage.
 - The first hosted macOS WebDriver run reported successful draws but produced flat viewport captures. The updated check samples visible WebGL pixels and checks the target under the center of the start and pause buttons. A canvas image alone excludes the HTML interface.
 
-## Rendering
+## Ultra sunset
+
+- The compressed download is much smaller than the working set. Fifteen decoded 2048² RGBA8 textures with full mip chains alone would take about 320 MiB, before render targets, the panorama, browser copies or geometry. This is a storage estimate. Test GPU memory and sustained pacing on target devices before recommending Ultra on mobile.
+- Compiling the first Ultra frame and building the HDR environment can stall. On slow systems dynamic resolution reduces pixel work but leaves the detailed geometry intact. The optional profile and QA modes deliberately keep resolution fixed.
+- The [photo comparison](evidence/ultra/README.md) identifies repeated silhouettes, simplified sky scattering and cleaner ground cover. Local rock reflections on paint are approximated by the rotated sky and ground bounce. The planar water mirror omits particles. The wake follows the player. Motion blur follows the camera and can miss independently moving opponents.
+- The added small rubble is decorative. Reset and collisions follow the same course as the other presets. New wear uses the existing dust and mud levels and does not simulate individual droplets remaining on a panel.
+
+## Original presets
 
 - The look is stylized. Cliffs use procedural strata. Some far ridges, rock clusters and cacti repeat, and distant car detail changes at a distance threshold. The dust uses lit, pooled billboards, so overlapping plumes can look flat or obscure a competitor.
 - Height fog, atmospheric color and a small set of screen samples approximate volumetric light. Shadows combine a moving directional map, contact cards and painted shading under the arch. The sun can cause visible aliasing on fine railings and tire lettering.

@@ -1,6 +1,63 @@
 # Measured results
 
-26 December 2026 · Dust Rush on [GitHub Pages](https://markofornoliak.github.io/desert-rasing/)
+[Published game](https://markofornoliak.github.io/desert-rasing/) · The Ultra changes below were tested on the review branch.
+
+## Ultra sunset
+
+Compared `116384d` on main with the Ultra renderer in `77bfb59`. Linux x86-64, Node 24.22.3, Chromium 156.0.8078.79, Playwright 1.58.2 and ANGLE Vulkan SwiftShader. The container has two CPUs worth of quota. All times below are **software rasterization**. These runs give no evidence of real GPU throughput or thermal stability.
+
+[High and Ultra camera pairs](evidence/ultra/README.md) · [Raw profiles](evidence/ultra/profile.json) · [Matrices and downloads](evidence/ultra/captures.json) · [Asset sources and license](ULTRA.md)
+
+### Frame cost
+
+The production builds used the same `tests/profile.js` scene sequence, 640 × 360, two warm-up draws and five timed draws per scene. Each timed draw ends with a one-pixel readback. The dust scene also advances one 60 Hz replay step. Frame time here means the median elapsed time to submit and finish a draw. The in-game monitor separately recorded CPU submission, animation intervals, WebGL timer queries, JS heap and renderer counts. The Timer column measures elapsed WebGL work on the software backend. Five draws are a short diagnostic sample. The raw p95 here is the maximum of five.
+
+| Preset and scene | Main ms | Branch ms | Branch p95 ms | Interval ms | CPU ms | Timer ms | Calls | Triangles | JS heap MiB | Geometries / textures |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| High menu | 1094.1 | 791.6 | 920.4 | 812.1 | 2.5 | 788.2 | 27 | 139,210 | 42.11 | 39 / 13 |
+| High grid | 1164.3 | 1097.6 | 1366.7 | 1113.1 | 6.5 | 1096 | 125 | 344,296 | 47.28 | 172 / 17 |
+| High dust | 2101.7 | 1594.4 | 1777.8 | 1595.1 | 6.8 | 1582.16 | 127 | 498,734 | 44.76 | 172 / 17 |
+| Ultra menu | 2028.8 | 2802.5 | 3319.3 | 2900 | 6.1 | 2885.69 | 36 | 269,574 | 79.93 | 51 / 32 |
+| Ultra grid | 2383.8 | 5453.6 | 6112 | 5512.9 | 8.2 | 5496.87 | 122 | 922,742 | 90.81 | 181 / 36 |
+| Ultra dust | 2901.6 | 5860.6 | 6367.6 | 6122.6 | 10.4 | 6001.42 | 126 | 1,148,642 | 82.65 | 181 / 36 |
+
+The moving dust scene submitted 1,148,642 triangles on Ultra, up from 505,896 on main. Its median frame time doubled. High submitted exactly the previous triangle and draw counts in these scenes. Its timing differences illustrate the variability of these short software runs. None of these frame rates is playable here.
+
+The separate `npm run bench` physics test completed three races. The median wall time per pair of 120 Hz ticks ranged from 0.060 to 0.063 ms, with p95 between 0.117 and 0.181 ms.
+
+### Network and memory
+
+On a local static server without content compression the new material library and panorama occupy **41,178,377 bytes**. The production Ultra chunk adds **32,906 bytes**. The extra browser transfer was **41,211,283 bytes** in response bodies, excluding headers. All files in the static build total **43,145,132 bytes**, including unused font formats and the optional benchmark. Vite warned about the 510.69 kB shared engine chunk, which was 505.12 kB on main. The screenshots in this repository stay outside the deployed game. The test recorded zero Ultra requests on Low, Medium or High before selecting Ultra.
+
+The DevTools heap value excludes native decoded images and GPU allocations. See [memory caveats](KNOWN_ISSUES.md#ultra-sunset). No hardware VRAM or sustained FPS numbers were measured.
+
+### What was verified
+
+- Matched start-grid canvas hashes for Low, Medium and High against main at 512 × 288. After rendering Ultra the High hash matched again. The ten larger pairs compare camera matrices, course distance, wet state and canvas size. They are direct canvas captures. The HTML HUD is excluded. The High images were retained across a final Ultra-only horizon fix.
+- One Ultra title frame at 3840 × 2160 with a successful canvas readback on SwiftShader. Resized to 480 × 270, simulated context loss, restored Ultra and rendered without a WebGL error. This was a render-size and recovery check on the initial camera build. It did not test sustained 4K motion. Node tests cover the automatic scaling thresholds.
+- All 27 Node tests, the physics benchmark and the production build passed. The isolated Chromium controls run covered steering and nitro by simulated touch, keyboard drift, pause, recovery, restart, three laps in both modes, the crossing, preset swaps, portrait, landscape, tablet layouts and context restoration. The separate populated-course simulations completed with zero recoveries for all six cars in both modes. The Node suite covers both alternate lines. A prior concurrent screenshot run timed out on a settings tap. The unmodified controls test passed when run alone.
+- Physical GPUs, touch devices, real Safari, hardware 4K frame pacing and sustained heat or battery behavior remain unverified. The Playwright WebKit runtime lacked required system libraries on this host.
+
+### Reproduce
+
+Serve the production builds from the project directory on local ports 4173 (current) and 4174 (main). With a Playwright Chromium install, omit the executable override.
+
+```sh
+npm ci
+npm test
+npm run bench
+npm run build
+# Start npm run preview in a separate terminal.
+export CHROMIUM=/usr/bin/chromium
+PRIOR=http://127.0.0.1:4174/ node tests/ultra.js
+node tests/controls.js
+N=5 LEVEL=3 node tests/profile.js
+N=5 LEVEL=2 node tests/profile.js
+URL=http://127.0.0.1:4174/ N=5 LEVEL=3 node tests/profile.js
+URL=http://127.0.0.1:4174/ N=5 LEVEL=2 node tests/profile.js
+```
+
+The remaining sections report measurements on older versions.
 
 ## V8 and race update
 

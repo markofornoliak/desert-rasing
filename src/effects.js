@@ -3,6 +3,8 @@ import {V,decal,seesPond} from './mesh.js'
 import {sin,cos,rng,clamp,abs,hypot,elevation,waterY,PI,smooth} from './course.js'
 import waterShader from './water.frag?raw'
 import finish from './finish.frag?raw'
+import aa from './aa.glsl?raw'
+T.ShaderChunk.basin_aa=aa
 
 const rand=rng(7)
 export function surfaces(scene,world,renderer){
@@ -22,7 +24,7 @@ export function surfaces(scene,world,renderer){
   }))
   lake.position.set(381,waterY,-8);scene.add(lake)
   let frame=0
-  return {reset(){buf.dispose();u.live.value=0;reflectedLevel=-1},dispose(){buf.dispose()},update(cam,car,level,menu){
+  return {lake,reset(){buf.dispose();u.live.value=0;reflectedLevel=-1},dispose(){buf.dispose()},update(cam,car,level,menu){
     const dist=hypot(car.x-381,car.z+8)
     lake.visible=!menu&&dist<210&&seesPond(world.frustum,lake.position,rx,rz)
     wake.set(car.x,car.z,abs(car.v))
@@ -40,7 +42,9 @@ export function surfaces(scene,world,renderer){
     matrix.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
     if(reflectedLevel!==level){
       reflectedLevel=level
-      const w=[192,320,384,512][level];buf.setSize(w,w*9/16)
+      const w=[192,320,384,896][level]
+      buf.texture.type=level===3&&renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
+      buf.setSize(w,w*9/16)
     }else if(frame++%[4,4,2,1][level]&&u.live.value&&lastEye.distanceToSquared(cam.position)<81)return
     lastEye.copy(cam.position)
     u.live.value=1
@@ -54,7 +58,7 @@ export function surfaces(scene,world,renderer){
     mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert()
     hidden.length=simplified.length=0
     for(const m of scene.children){
-      if(!m.visible||m.isLight||m===world.sky||level&&(m===world.cliffs||m===world.props))continue
+      if(!m.visible||m.isLight||m===world.sky||level&&(m===world.cliffs||m===world.props||level===3&&m===world.ground))continue
       if(m.userData.reflect&&m.position.distanceToSquared(lake.position)<5600){
         if(level<3&&m.userData.full&&m.userData.reflectDistant&&(!level||m.position.distanceToSquared(cam.position)>144))simplified.push(m)
         continue
@@ -129,7 +133,15 @@ export function atmosphere(scene,world){
         c=mix(vec3(.025,.013,.012),vec3(1.9,1.6,1.3),smoothstep(.28,.92,sin(angle)));
         den=1.;
       }
-      gl_FragColor=vec4(desertAir(c*(skyFlux+sunFlux*vec3(.45,.76,1.38)),plume),state.x*den*den*(.61+.62*n.b));
+      vec3 lit=c*(skyFlux+sunFlux*vec3(.45,.76,1.38));
+      if(quality>2.5){
+        float direct=cliffLight(plume);
+        vec3 scattering=skyFlux+direct*sunFlux*(.15+.52*pow(sun,6.));
+        if(state.y==0.||state.y==4.)lit=vec3(.69,.46,.31)*scattering*(.67+.56*n.g);
+        if(state.y==1.||state.y==5.)lit=vec3(.52,.63,.74)*(skyFlux+direct*sunFlux*.14);
+        if(state.y==6.)lit=vec3(.061,.039,.028)*scattering;
+      }
+      gl_FragColor=vec4(desertAir(lit,plume),state.x*den*den*(.61+.62*n.b));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
@@ -142,11 +154,12 @@ export function atmosphere(scene,world){
   marks.geometry.setAttribute('groove',groove)
   marks.material.onBeforeCompile=s=>{
     s.vertexShader='attribute float groove; varying float rut;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n rut=groove;')
-    s.fragmentShader='varying float rut;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+    s.fragmentShader='uniform float quality;varying float rut;\n'+s.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       float edge=abs(vMapUv.x-.5);
       float shoulder=smoothstep(.342,.441,edge);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.612,.221,.067),shoulder*(1.-rut*.57));
+      if(quality>2.5)diffuseColor.rgb*=vec3(.29,.32,.39);
       diffuseColor.a*=mix(.96,1.85,rut)*(1.-smoothstep(.452,.5,edge));
     `)
   }
@@ -170,14 +183,14 @@ export function atmosphere(scene,world){
       }
     }
     if(v>2&&c.air<.01){
-      buildup[id]+=dt*(level+2)*(id===0?8:4.7)*clamp(v/18,.19,1)
+      buildup[id]+=dt*(level===3&&!c.wet?2.36:level+2)*(id===0?8:4.7)*clamp(v/18,.19,1)
       while(buildup[id]>=1){
         buildup[id]--
         for(const s of [-1,1]){
           const u=x+sx*s*1.13,w=z+sz*s*1.13,y=c.y+.22
           const t=rand()*.65+.64
           const drift=c.drift?1.32:1
-          spawn(c.wet?1:0,u,y,w,sx*s*1.44+1.1,(c.wet?2.82:1.04)*t,sz*s*2.35,(id?.92:.57)*t*drift,c.wet?.65:1.37*t,(id?.31:.16)*drift*(c.wet?1.5:1))
+          spawn(c.wet?1:0,u,y,w,sx*s*1.44+1.1,(c.wet?2.82:1.04)*t,sz*s*2.35,(id?.92:.57)*t*drift,c.wet?.65:(level===3?3.14:1.37)*t,(id?.31:.16)*drift*(c.wet?1.5:level===3?.61:1))
           if(level>0&&c.wet){
             const wisp=rand(),mud=wisp<.28
             spawn(mud?6:5,u,y,w,sx*s*(2.5+wisp)+sz*-1,1.6+wisp*3.86,sz*s*3+sx*2,.056+.091*rand(),.39+wisp*.32,.83)
@@ -229,6 +242,13 @@ export function atmosphere(scene,world){
       const t=1-p.life/p.max
       p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt
       if(p.kind===1||p.kind===2||p.kind>4)p.vy-=dt*9.5
+      if(level===3&&(p.kind===0||p.kind===4)){
+        // Entrain in a crosswind as the plume loses lift, then settle.
+        const k=1-Math.exp(-dt*1.6)
+        p.vx+=(1.04-p.vx)*k;p.vz+=(.32-p.vz)*k
+        p.vy+=(-.31-p.vy)*k*.64
+        p.y=Math.max(elevation(p.x,p.z)+.074,p.y)
+      }
       const size=p.kind===0?p.r*(1.+t*4.84):p.kind===1?p.r*(1+t):p.r
       a.setXYZW(count,p.x,p.y,p.z,size)
       b.setXYZW(count,clamp(1-t)*p.alpha*(p.kind===4?smooth(0,.35,t):1),p.kind,p.seed,t)
@@ -248,16 +268,20 @@ export function film(renderer,world){
   const mat=new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,
     vertexShader:'varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:finish})
   const m=new T.Mesh(new T.PlaneGeometry(2,2),mat);scene.add(m)
-  return {reset(){buf.dispose()},dispose(){buf.dispose();m.geometry.dispose();mat.dispose()},render(s,c,p,quality){
+  return {buf,u,msaa,reset(){buf.dispose()},dispose(){buf.dispose();m.geometry.dispose();mat.dispose()},render(s,c,p,quality,lens){
     const w=renderer.domElement.width,h=renderer.domElement.height
-    const samples=quality===3?msaa:0
-    if(buf.samples!==samples){buf.dispose();buf.samples=samples}
     if(quality===0){if(buf.width>2)buf.setSize(2,2);renderer.render(s,c);return}
     buf.setSize(w,h)
     u.pixel.value.set(1/w,1/h);u.speed.value=clamp((abs(p.v)-28)/44)+(p.boost?.24:0)
     c.updateMatrixWorld()
     u.glow.value.copy(world.global.sunlight.value).multiplyScalar(330).add(c.position).project(c)
     renderer.setRenderTarget(buf);renderer.render(s,c)
+    if(lens){
+      lens.update(c,p,w,h)
+      m.material=lens.scatter
+      renderer.setRenderTarget(lens.target);renderer.render(scene,camera)
+    }
+    m.material=lens?.finish??mat
     renderer.setRenderTarget(null);renderer.render(scene,camera)
   }}
 }

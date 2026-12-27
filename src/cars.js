@@ -38,7 +38,7 @@ function shell(rows){
 function customFinish(map,hero){
   const m=hero?new T.MeshPhysicalMaterial({vertexColors:true,clearcoat:.32,clearcoatRoughness:.18}):new T.MeshStandardMaterial({vertexColors:true})
   const data={dents:{value:null},mud:{value:0},wear:{value:0},brake:{value:0},grit:{value:map},door:{value:decal("num")},numbered:{value:+hero}}
-  m.onBeforeCompile=s=>{
+  m.onBeforeCompile=(s,renderer,finish)=>{
     Object.assign(s.uniforms,data)
     s.vertexShader=`
       attribute vec3 finish;
@@ -84,7 +84,7 @@ function customFinish(map,hero){
         vec2 streak=vec2(uv0.x*.83,uv0.y*3.1+localP.z*.64);
         float scar=texture2D(grit,streak).b;
         float paintZone=step(.4,vFinish.x)*(1.-step(.55,vFinish.x));
-        float chip=(vFinish.z<-.5?.18:.79)*paintZone*smoothstep(.699,.815,fleck.r*.55+scar*.45+.177*max(0.,1.35-localP.y));
+        ${finish?.coating??`float chip=(vFinish.z<-.5?.18:.79)*paintZone*smoothstep(.699,.815,fleck.r*.55+scar*.45+.177*max(0.,1.35-localP.y));
         float dust=clamp((1.36-localP.y)*(.151+wear)*(.45+fleck.g)+.064*fleck.b,0.,.72);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.132,.043,.018),chip);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.163,.061),dust*step(vFinish.z,.1));
@@ -92,7 +92,7 @@ function customFinish(map,hero){
         float splatter=mud*paintZone*smoothstep(.35,.76,fleck.g*.62+scar*.38)
             *(1.-smoothstep(.59,1.08+fleck.r*.29,localP.y));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.132,.044,.014)*(.57+fleck.b),splatter);
-        roughnessFactor=mix(roughnessFactor,.24,splatter);
+        roughnessFactor=mix(roughnessFactor,.24,splatter);`}
         float bruise=0.;
         for(int i=0;i<4;i++){
           vec3 offset=(localP-dents[i].xyz)*vec3(.98,2.4,.98);
@@ -108,11 +108,11 @@ function customFinish(map,hero){
           diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.52*bruise),metal,clamp(bruise*3.1*scratch,0.,1.));
           roughnessFactor=mix(roughnessFactor,.73,bruise);
         }
-        totalEmissiveRadiance+=max(vFinish.z,0.)*diffuseColor.rgb*(1.+brake*step(diffuseColor.g,.13)*3.6);
+        ${finish?.lamps??`totalEmissiveRadiance+=max(vFinish.z,0.)*diffuseColor.rgb*(1.+brake*step(diffuseColor.g,.13)*3.6);`}
       `)
       .replace('#include <opaque_fragment>',`
-        float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
-        outgoingLight+=rim*paintZone*vec3(.19,.178,.135)*(1.-dust);
+        ${finish?'':`float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
+        outgoingLight+=rim*paintZone*vec3(.19,.178,.135)*(1.-dust);`}
         #include <opaque_fragment>`)
       .replace('#include <metalnessmap_fragment>','float metalnessFactor=vFinish.x*(1.-dust*.7);')
   }
@@ -559,7 +559,7 @@ export function vehicle(scene,car,strata){
   // Draw the opaque car before the ground material. Covered pixels can fail
   // early depth testing instead of running the terrain shader behind it.
   mesh.renderOrder=tires.renderOrder=-2
-  return {root,shade,update(c,time,d,level,show=true){
+  return {root,body,mesh,tires,shade,update(c,time,d,level,show=true){
     root.visible=show&&d<254;shade.visible=show&&d<85
     if(!root.visible)return
     const near=hero||d<[19,30,39,55][level]

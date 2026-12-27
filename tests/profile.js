@@ -14,7 +14,7 @@ try{
     const model=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
     const px=new Uint8Array(4)
     const q=window.qa
-    q.quality(level)
+    await q.quality(level)
     const step=async(tick=false)=>{
       await new Promise(r=>requestAnimationFrame(r))
       const t=performance.now()
