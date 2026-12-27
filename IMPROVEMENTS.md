@@ -1,6 +1,12 @@
 # Next development pass
 
-Updated for Ultra sunset. Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
+Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
+
+## Nitro follow-up
+
+1. Replay [the ignition sequence](evidence/nitro/README.md) at 30, 60 and 120 Hz on physical devices. Inspect short bursts for temporal aliasing and check contrast on the 8-bit fallback.
+2. Profile the local lights with several cars boosting together. Compare the cost of the ground shader against the flame draw at native resolution.
+3. Check the mix through phone speakers and headphones, including a nearby rival overtaking under boost. Verify vibration in browsers that expose the API.
 
 ## Ultra follow-up
 

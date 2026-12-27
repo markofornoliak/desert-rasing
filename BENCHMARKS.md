@@ -1,6 +1,55 @@
 # Measured results
 
-[Published game](https://markofornoliak.github.io/desert-rasing/) · The Ultra changes below were tested on the review branch.
+[Published game](https://markofornoliak.github.io/desert-rasing/)
+
+## Nitro and exhaust
+
+Compared main at `238593b` with `nitro-exhaust` at `fd4e433`. The tests ran on Linux with Node 24.22.3, Playwright 1.58.2 and Chromium 156.0.8078.79. All WebGL times in this section come from **SwiftShader software rendering** on a two-CPU quota. The machine had no physical GPU. [Frames and audio](evidence/nitro/README.md) · [Raw measurements](evidence/nitro/measurements.json).
+
+### Frame cost during boost
+
+The [replay](tests/nitro.js) uses the Arcade chase camera, 640 × 360, sound off, 1.65 seconds on the gas and 250 ms on nitro before warm-up. Both production builds reached the same speed, steering and track position. The new camera shows a wider area. The comparison includes that change and the extra visible geometry.
+
+Each preset used three warm-up frames and seven timed draws. Complete time covers a 60 Hz simulation step, rendering and one pixel of synchronous readback. The other timings are medians from the in-game monitor, which records six intervals after reset. CPU measures submission. Timer is the WebGL elapsed query on the software backend. Draw and memory counts are from the last frame. Heap excludes native and GPU allocations. Each cell gives main → branch.
+
+| Preset | Complete ms | Interval ms | CPU ms | Timer ms | Calls | Triangles | Heap MiB | Geometries / textures |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Low | 757.8 → 848.6 | 758.9 → 846.4 | 5.3 → 4.3 | 684.5 → 778.8 | 124 → 128 | 351,916 → 367,860 | 61.6 → 65.1 | 132/14 → 135/14 |
+| Medium | 926.8 → 983.0 | 999.7 → 999.4 | 4.4 → 6.0 | 910.7 → 908.4 | 129 → 133 | 408,234 → 425,420 | 45.6 → 45.3 | 171/17 → 173/17 |
+| High | 1033.7 → 1154.5 | 1069.4 → 1174.6 | 5.0 → 6.0 | 1010.6 → 1082.7 | 136 → 140 | 496,454 → 512,482 | 63.0 → 65.1 | 171/17 → 173/17 |
+| Ultra | 4451.5 → 4467.2 | 4566.4 → 4483.9 | 5.9 → 9.0 | 4412.6 → 4476.4 | 137 → 141 | 1,252,394 → 1,317,180 | 75.6 → 88.6 | 170/36 → 172/36 |
+
+The exhaust volumes share one instanced draw. Frame cost also includes local lighting, the change in culling and the post-processing distortion on Medium through Ultra. These short runs include software scheduling noise and cannot predict hardware FPS or sustained performance.
+
+### Physics, camera and controls
+
+- On dry clay the Realistic jet added **4.000 m/s²** at every integer speed from 10 through 40 m/s after 18 ticks. The test compares two 1/120 s steps from identical state, including cases with a shift cut. A separate limited-contact trial checks the tire cap. Arcade still adds 17 m/s² immediately under normal dry, straight, engaged conditions.
+- The six-car test measures all 16 emitter origins with pitch, yaw, roll and squat. At 240 samples per second each full burn stayed between 0.15 and 0.35 m and cycled 20–30 times. One smoke puff per outlet followed extinction. These are simulation samples. See the [rendered sequence](evidence/nitro/README.md) for what the camera resolves.
+- The [camera test](tests/nitro-camera.js) isolates the added arm length and vertical FOV using the camera matrices and a separate full-throttle drive. At 400 ms the offsets reached 0.4999 m and 9.998°. With shake enabled, the additional 200 ms impulse subsided to ordinary road vibration. With shake off, the camera retained its extra distance and field of view.
+- On the populated track all six drivers passed all 36 gates in both modes without recovery. Finish times ranged from 174.85 to 203.22 s in Arcade and 211.78 to 226.07 s in Realistic. The separate Node physics benchmark ran three Arcade races. Median time per two ticks was 0.048–0.051 ms, p95 0.084–0.130 ms.
+- The controls suite passed in Chromium and Linux Playwright WebKit 26.0. It covered pause, recovery, restart, nitro depletion and reactivation, three laps, preset changes, portrait, landscape, tablet and context restoration. Chromium simulated multitouch and intercepted two 30 ms vibration requests, one per press. The desktop visual run also covered the grid, jump, arch and crossing. Node tests cover the alternate lines and the V8 mixer with ignition, sustained roar and release.
+- Physical phone vibration, speaker output, real Safari, hardware GPU frame pacing, memory pressure, battery drain and thermal throttling remain unverified.
+
+### Reproduce the nitro checks
+
+Serve the current production build on localhost port 4173 and main on 4174. Set `CHROMIUM` to a local executable if needed. The capture mode uses Realistic and writes PNGs.
+
+```sh
+npm ci
+npm test
+npm run bench
+npm run build
+npm run audio
+# Start the two static servers in separate terminals.
+URL=http://127.0.0.1:4174/ node tests/nitro.js
+node tests/nitro.js
+LEVEL=0 CAPTURE=qa-output/nitro node tests/nitro.js
+LEVEL=3 CAPTURE=qa-output/nitro node tests/nitro.js
+node tests/nitro-camera.js
+node tests/controls.js
+WEBKIT=1 node tests/nitro-camera.js
+WEBKIT=1 node tests/controls.js
+```
 
 ## Ultra sunset
 

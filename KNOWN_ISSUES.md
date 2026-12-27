@@ -1,6 +1,12 @@
 # Known issues and limits
 
-Updated for Ultra sunset. See [measurements](BENCHMARKS.md) for environments and sample sizes.
+See [measurements](BENCHMARKS.md) for environments and sample sizes.
+
+## Nitro and exhaust
+
+- Low draws directly into the display buffer with four flame samples and no local heat distortion. Other presets use the existing half-float path where EXT_color_buffer_float is available, with an 8-bit fallback. Very bright overlaps can clip on the fallback.
+- The 20–30 Hz signal is sampled at display rate. It can alias at low frame rates. Burnout takes 80 ms, so the first completely dark 120 Hz physics sample is at 83.3 ms.
+- The test intercepts the browser vibration request. Actual vibration depends on device support and browser policy. Linux software rendering does not establish physical GPU timing, battery life, thermal throttling or speaker response.
 
 ## Performance and devices
 
