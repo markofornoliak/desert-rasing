@@ -1,10 +1,11 @@
 // SI units. Per-tire grip budget and a lumped, load-sensitive bicycle model.
 // Wheelbase 2.94 m, track 2.25 m, C.G. height 0.62 m. Positive x is right.
 import {abs,min,max,clamp,sin,mix} from './course.js'
+import {engineBrake} from './drivetrain.js'
 const gravity=9.81
 export function tireStep(c,k,dt,torque,hand){
   const v=c.v,speed=abs(v),contact=c.numContact*.25
-  const mu=c.wet?.49:c.off?.61:.91
+  const mu=c.wet?.68:c.off?.79:1.16
   const front=clamp(.53-c.ax*.62/(gravity*2.94),.25,.78)
   const lateral=clamp(c.omega*v*.62/(gravity*2.25),-.38,.38)
   c.loadFront=front
@@ -15,7 +16,7 @@ export function tireStep(c,k,dt,torque,hand){
   const rolling=(c.wet?1.12+.0041*speed*speed:c.off?.92:.18)*clamp(v*3,-1,1)*contact
   const resistance=airDrag+rolling
   const slope=gravity*sin(c.pitch-clamp(c.ax*.0046,-.056,.054))*contact
-  let thrust=k.gas*(v<-.3?7.2:9.1*torque*(1-.0082*speed))+(c.boost?7:0)
+  let thrust=c.cut?0:k.gas*(v<-.3?7.2:11.4*torque*(1-.0074*speed))+(c.boost?7:0)-engineBrake(c)
   // Target ~0.70 g at the pedal, including drag, when dry and straight.
   if(k.brake)thrust=v>.26?-k.brake*max(.4,.70*gravity-resistance):-4*k.brake
   if(hand)thrust-=Math.sign(v)*3.2

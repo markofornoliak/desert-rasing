@@ -37,11 +37,35 @@ function shell(rows){
 }
 function customFinish(map,hero){
   const m=hero?new T.MeshPhysicalMaterial({vertexColors:true,clearcoat:.32,clearcoatRoughness:.18}):new T.MeshStandardMaterial({vertexColors:true})
-  const data={mud:{value:0},wear:{value:0},brake:{value:0},grit:{value:map},door:{value:decal("num")},numbered:{value:+hero}}
+  const data={dents:{value:null},mud:{value:0},wear:{value:0},brake:{value:0},grit:{value:map},door:{value:decal("num")},numbered:{value:+hero}}
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,data)
-    s.vertexShader='attribute vec3 finish; varying vec3 vFinish, localP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFinish=finish;localP=position;')
-    s.fragmentShader='varying vec3 vFinish, localP;uniform float wear,brake,mud;uniform sampler2D grit,door;uniform float numbered;\n'+s.fragmentShader
+    s.vertexShader=`
+      attribute vec3 finish;
+      varying vec3 vFinish, localP;
+      uniform vec4 dents[4];
+    `+s.vertexShader.replace('#include <beginnormal_vertex>',`
+      #include <beginnormal_vertex>
+      vec3 crush=vec3(0.);
+      for(int i=0;i<4;i++){
+        vec4 mark=dents[i];
+        if(mark.w>0.){
+          vec3 delta=position-mark.xyz;
+          vec3 axis=i<2?vec3(sign(mark.x),0.,0.):vec3(0.,0.,sign(mark.z));
+          vec3 slope=delta*vec3(1.38,3.8,1.38);
+          float weight=max(0.,1.-dot(delta,slope));
+          // Limit intrusion around rigid light fittings and the grille.
+          float trim=i>=2?1.-.84*(1.-smoothstep(.115,.245,abs(position.y-.92))):1.;
+          float depth=.18*mark.w*weight*trim;
+          crush+=axis*depth*weight;
+          objectNormal-=4.*depth*slope*dot(axis,objectNormal);
+        }
+      }
+    `).replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      vFinish=finish;localP=position;transformed-=crush;
+    `)
+    s.fragmentShader='uniform vec4 dents[4];varying vec3 vFinish, localP;uniform float wear,brake,mud;uniform sampler2D grit,door;uniform float numbered;\n'+s.fragmentShader
       .replace('#include <roughnessmap_fragment>',`
         if(vFinish.z<-.5){
           float y=localP.y;
@@ -69,6 +93,21 @@ function customFinish(map,hero){
             *(1.-smoothstep(.59,1.08+fleck.r*.29,localP.y));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.132,.044,.014)*(.57+fleck.b),splatter);
         roughnessFactor=mix(roughnessFactor,.24,splatter);
+        float bruise=0.;
+        for(int i=0;i<4;i++){
+          vec3 offset=(localP-dents[i].xyz)*vec3(.98,2.4,.98);
+          bruise=max(bruise,dents[i].w*max(0.,1.-dot(offset,offset)));
+        }
+        if(bruise>0.&&vFinish.z<=0.){
+          float along=localP.x-.82*localP.z;
+          float scrape=localP.y+.088*along+.026*fleck.g;
+          float gouge=abs(fract(scrape*11.+.22*sin(scrape*27.+along))-.5);
+          float scratch=(1.-smoothstep(.02,.13,gouge))*smoothstep(.42,.64,fleck.r);
+          scratch+=smoothstep(.61,.79,scar)*.67;
+          vec3 metal=mix(vec3(.073,.035,.02),vec3(.97,.82,.62),smoothstep(.05,.12,gouge));
+          diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.52*bruise),metal,clamp(bruise*3.1*scratch,0.,1.));
+          roughnessFactor=mix(roughnessFactor,.73,bruise);
+        }
         totalEmissiveRadiance+=max(vFinish.z,0.)*diffuseColor.rgb*(1.+brake*step(diffuseColor.g,.13)*3.6);
       `)
       .replace('#include <opaque_fragment>',`
@@ -461,7 +500,15 @@ export function vehicle(scene,car,strata){
   const shade=quad(scene,contactMap(),3.83,6.37,0,0,0,0,-PI/2)
   shade.material.polygonOffset=true;shade.material.polygonOffsetFactor=-1
   const distant=new Batch()
-  if(!hero){
+  if(hero){
+    // Low preset uses one draw in the mirror, including tread and lamps.
+    distant.box(C,0,.91,0,2.18,.66,4.76,.11)
+    distant.box(black,0,1.42,0,1.72,.44,2.33,.08)
+    distant.box(C,0,1.66,0,1.71,.105,1.26)
+    distant.box(chrome,0,.67,2.403,2.13,.18,.18)
+    for(const s of [-1,1])distant.tube(red,[s*.797,.93,2.37],[s*.797,.93,2.46],.17,.17,metal,12)
+    for(const [x,z] of contacts)distant.tube(black,[x*.88,.58,z],[x*1.36,.58,z],.58,.58,rubber,12)
+  }else{
     distant.box(C,0,.915,0,id===3?1.55:2.16,id===3?.37:.69,4.53,.1)
     if(id===2)distant.add(new T.SphereGeometry(1,10,6).scale(.903,.725,1.729),C,0,1.05,.26)
     else if(id===3){
@@ -502,10 +549,11 @@ export function vehicle(scene,car,strata){
     for(const s of [-1,1])distant.box(0xff3512,s*.79,.927,id===4?2.412:2.297,.333,.106,.12)
     for(const [x,z] of contacts)distant.tube(black,[x*.918,.58,z],[x*1.39,.58,z],.597,.597,undefined,10)
   }
-  const lod=hero?null:distant.mesh(root,tireMat,false)
+  const lod=distant.mesh(root,tireMat,false)
   root.userData.reflect=true
-  if(lod)root.userData.reflectDistant=enabled=>{
+  root.userData.reflectDistant=enabled=>{
     body.visible=tires.visible=!enabled
+    if(springs)springs.visible=!enabled
     lod.visible=enabled
   }
   // Draw the opaque car before the ground material. Covered pixels can fail
@@ -514,8 +562,8 @@ export function vehicle(scene,car,strata){
   return {root,shade,update(c,time,d,level,show=true){
     root.visible=show&&d<254;shade.visible=show&&d<85
     if(!root.visible)return
-    const near=hero||d<[21,30,39,55][level]
-    if(lod)lod.visible=!near
+    const near=hero||d<[19,30,39,55][level]
+    lod.visible=!near
     root.userData.full=near
     body.visible=near
     root.position.set(c.x,c.y,c.z)
@@ -526,6 +574,7 @@ export function vehicle(scene,car,strata){
       shade.rotation.set(c.pitch-PI/2,-c.yaw,0,'YXZ')
       shade.material.opacity=clamp(1-(c.y-elevation(c.x,c.z))*.42)
     }
+    m.userData.data.dents.value=c.dents
     m.userData.data.mud.value=c.mud
     m.userData.data.wear.value=c.dust;m.userData.data.brake.value=c.braking?1:0
     mesh.castShadow=hero||d<16+level*5

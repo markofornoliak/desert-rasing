@@ -45,7 +45,7 @@ try{
   $('#pause').click()
   check(game.state.frozen,'Pause failed')
   $('[data-action="resume"]').click()
-  game.step(44,true)
+  for(let i=0;i<60&&!game.state.wet;i++)game.step(1,true)
   check(game.state.wet,'Expected the ford')
   await inspect('oasis')
   for(let i=0;i<32&&game.state.mode!=='results';i++){

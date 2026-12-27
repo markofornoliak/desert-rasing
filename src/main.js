@@ -5,7 +5,7 @@ import {shareAir} from './light.js'
 import {desert} from './desert.js'
 import {vehicle} from './cars.js'
 import {Race,dt} from './race.js'
-import {clamp,sin,cos,elevation,sample,length,angle,abs,hypot,smooth,mix,nearestBarrier} from './course.js'
+import {clamp,sin,cos,elevation,basin,sample,length,angle,abs,hypot,smooth,mix,nearestBarrier} from './course.js'
 import {monitor} from './measure.js'
 import {surfaces,atmosphere,film} from './effects.js'
 import {Motor} from './audio.js'
@@ -116,7 +116,17 @@ async function launch(){
       heading+=angle(p.yaw-heading)*(1-Math.exp(-delta*(p.drift?4.5:9)))
       look=mix(look,clamp(-p.sideSpeed*.016,-.24,.24),k)
       const theta=heading+look-intro*1.03
-      const wanted=(ar<1?8.05:6.62)+v*.84+clamp(p.ax*.023,-.28,.49)
+      // Keep the rear lamps and their reflection in the chase view at the ford.
+      const ford=smooth(2.6,.64,basin(p.x,p.z))
+      const s=sin(theta),c=cos(theta)
+      let clear=1
+      if(ford>0)for(const rival of race.cars){
+        if(!rival.id)continue
+        const dx=rival.x-p.x,dz=rival.z-p.z,behind=dz*c-dx*s
+        const overlap=smooth(2.9,.8,abs(dx*c+dz*s))*smooth(2,4,behind)*smooth(9,5,behind)
+        clear=Math.min(clear,1-overlap)
+      }
+      const wanted=(ar<1?8.05:6.62)+v*.84+ford*(2.45*clear-1.1)+clamp(p.ax*.023,-.28,.49)
       boom=mix(boom,wanted,k)
       const speedFov=(ar<1?74:ar>2?50:53)+v*8+(p.boost?7:0)
       fov=mix(fov,speedFov,1-Math.exp(-delta*5))
@@ -127,19 +137,23 @@ async function launch(){
         ySpeed+=((p.y-travel)*156-ySpeed*24)*h
         travel+=ySpeed*h
       }
-      const shake=options.shake?(.012*v+p.hit*.083+(p.off?.012*v:0)+(p.boost?.014:0)):0
-      const s=sin(theta),c=cos(theta)
+      // Spatial frequencies keep the vibration in step with the wheels.
+      const rough=p.wet?.013:p.off?.044:.018
+      const roadShake=options.shake?rough*v*p.numContact*.25:0
+      const shake=options.shake?p.hit*.083+(p.boost?.009:0):0
+      const bump=roadShake*(sin(p.spin*1.21)+.53*sin(p.spin*2.7)+.42*sin(p.spin*.39))
+      const sway=roadShake*.55*cos(p.spin*.81)+shake*sin(time*39)
       let arm=boom
       for(let r=1.6;r<boom;r+=.57){
         const b=nearestBarrier(p.x-s*r,p.z+c*r)
         if(b&&b.h>1.8){arm=Math.max(2.8,r-.65);break}
       }
       const x=p.x-s*arm,z=p.z+c*arm
-      const y=Math.max(travel+3.03+v*.39+sin(time*58)*shake-intro*1.31,elevation(x,z)+1.08,p.y+1.54)
-      camera.position.set(x+shake*sin(time*39),y,z)
+      const y=Math.max(travel+3.03+v*.39+sin(time*58)*shake+bump-intro*1.31,elevation(x,z)+1.08,p.y+1.54)
+      camera.position.set(x+c*sway,y,z+s*sway)
       const road=sample(p.d+13)
       const tilt=clamp(elevation(road.x,road.z)-elevation(p.x,p.z),-1.42,1.23)
-      camera.lookAt(p.x+s*(8-intro*7),travel+.62+tilt*.46+intro*.39,p.z-c*(8-intro*7))
+      camera.lookAt(p.x+s*(8-intro*7),travel+.62-ford*.95+tilt*.46+intro*.39,p.z-c*(8-intro*7))
       camera.rotateZ(-p.roll*.12)
       if(ar<1)camera.setViewOffset(ar*1000,1000,0,-29,ar*1000,1000)
     }
@@ -210,6 +224,7 @@ async function launch(){
     if(frozen||mode==='menu'||mode==='results')return
     if(mode==='intro'){
       const prev=Math.ceil(wait)
+      race.stage(keys.get(race.player).gas,wait,delta)
       wait-=delta
       if(Math.ceil(wait)<prev&&wait<=3)motor.tone(wait<=0)
       if(wait>0)return
@@ -272,7 +287,7 @@ async function launch(){
     })
     dust.update(race.cars,p,time,delta,quality,menu)
     if(!menu)hud(race,wait,time)
-    motor.update(p,!menu&&mode!=='results')
+    motor.update(p,menu?[p]:race.cars)
     renderer.info.reset()
     // During the camera fly-in only the sun moves relative to the parked
     // shadow casters. Refresh immediately on launch, recovery or movement.
@@ -292,18 +307,26 @@ async function launch(){
   if(qa)window.qa={get info(){return meter.read()},reset:()=>meter.reset(),get state(){
     const c=race.player
     return {mode,frozen,realistic:race.realistic,wait,d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,
+      rpm:c.rpm,gear:c.gear,engine:motor.engine?.node.constructor.name,
       audio:motor.ctx?.state,wet:c.wet,quality,lost:contextLost,renderer:gl.getParameter(gl.RENDERER)}
   },inspect:pose=>{inspection=pose},verifyRace:(realistic=false)=>{
     // Exercise the populated course without touching player input, clocks or records.
     const sim=new Race(realistic),recoveries=Array(6).fill(0)
     const reset=sim.recover.bind(sim)
     sim.recover=c=>{recoveries[c.id]++;reset(c)}
-    let air=0,wet=false
+    let air=0,wet=false,minReversal=Infinity
+    const shifts=sim.cars.map(()=>({gear:1,dir:0,last:0}))
     while(sim.time<370&&sim.cars.some(c=>!c.finish)){
       sim.tick(undefined,true)
       air=Math.max(air,sim.player.air);wet||=sim.player.wet
+      for(const c of sim.cars){
+        const s=shifts[c.id],dir=Math.sign(c.gear-s.gear)
+        if(!dir)continue
+        if(s.dir===-dir)minReversal=Math.min(minReversal,sim.time-s.last)
+        s.dir=dir;s.gear=c.gear;s.last=sim.time
+      }
     }
-    return {realistic,air,wet,recoveries,results:sim.cars.map(c=>({id:c.id,time:c.finish,gate:c.gate,laps:c.laps.length}))}
+    return {realistic,air,wet,recoveries,minReversal,results:sim.cars.map(c=>({id:c.id,shifts:c.shifts,time:c.finish,gate:c.gate,laps:c.laps.length}))}
   },frame:(delta=0)=>{frame(performance.now(),delta);gl.finish()},
   step:(seconds,auto=false)=>{
     for(let i=0;i<Math.round(seconds*60);i++){

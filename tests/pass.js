@@ -29,7 +29,7 @@ try{
    await page.screenshot({path:dst+'/settings.jpg',quality:95})
    await page.click('[data-action="back"]')
  }
- const times={cabin:-1,side:-1,mirror:33,menu:-1,grid:0,dust:3,jump:6.75,wash:10.1,arch:13.9,approach:31.2,oasis:33,ford:34.46,dry:36.1,tail:53}
+ const times={cabin:-1,side:-1,mirror:33.72,menu:-1,grid:0,dust:3,jump:7.22,wash:10.1,arch:14.17,approach:31.87,oasis:33.72,ford:35.21,dry:36.9,tail:53}
  let at=-1
  for(const name of scenes){
   const t=times[name]??Number(name)

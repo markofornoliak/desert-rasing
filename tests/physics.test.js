@@ -51,7 +51,7 @@ test('barrier resolves penetration and motion',()=>{
   p.v=12
   try{
     r.tick(idle)
-    assert.ok(p.hit>0)
+    assert.ok(p.hit>0&&p.impact.life>0&&p.dents[11]>0)
     assert.ok(p.v<0)
   }finally{obstacles.pop()}
 })
@@ -181,4 +181,16 @@ test('Realistic AI takes all 36 gates, lands, dries out and finishes on its own'
   }
   assert.ok(airborne&&landed&&muddy&&dry)
   for(const car of r.cars)assert.ok(car.finish&&car.gate===37&&car.laps.length===3)
+})
+
+test('car contact creases opposing panels, survives recovery and resets on restart',()=>{
+  const race=new Race(),[a,b]=race.cars
+  Object.assign(b,{x:a.x+Math.sin(a.yaw)*4.7,z:a.z-Math.cos(a.yaw)*4.7,yaw:a.yaw})
+  a.v=18
+  race.tick(idle)
+  assert.ok(a.dents[11]>0&&b.dents[15]>0)
+  assert.ok(a.impact.life>0&&b.impact.life>0)
+  race.recover()
+  assert.ok(a.dents[11]>0)
+  assert.ok(new Race().player.dents.every(v=>v===0))
 })

@@ -7,7 +7,7 @@ import finish from './finish.frag?raw'
 const rand=rng(7)
 export function surfaces(scene,world,renderer){
   const mirror=new T.PerspectiveCamera(),target=V(),buf=new T.WebGLRenderTarget(384,216)
-  const matrix=new T.Matrix4(),wake=new T.Vector3()
+  const matrix=new T.Matrix4(),wake=V(),lastEye=V()
   const plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4()
   const hidden=[],simplified=[]
   let reflectedLevel=-1
@@ -26,14 +26,11 @@ export function surfaces(scene,world,renderer){
     const dist=hypot(car.x-381,car.z+8)
     lake.visible=!menu&&dist<210&&seesPond(world.frustum,lake.position,rx,rz)
     wake.set(car.x,car.z,abs(car.v))
-    if(!lake.visible||!level||dist>123){
+    if(!lake.visible||dist>(level?123:58)){
       u.live.value=0;return
     }
-    if(reflectedLevel!==level){
-      reflectedLevel=level
-      const w=[0,256,384,512][level];buf.setSize(w,w*9/16)
-    }else if(frame++%[1,4,2,1][level]&&u.live.value)return
-    u.live.value=1
+    // Keep the reflection in camera space between refreshes. Reusing the
+    // old projection would leave the reflected car behind the moving one.
     cam.getWorldDirection(target)
     target.y*=-1
     mirror.position.copy(cam.position);mirror.position.y=2*waterY-cam.position.y
@@ -41,6 +38,12 @@ export function surfaces(scene,world,renderer){
     mirror.projectionMatrix.copy(cam.projectionMatrix)
     mirror.updateMatrixWorld()
     matrix.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
+    if(reflectedLevel!==level){
+      reflectedLevel=level
+      const w=[192,320,384,512][level];buf.setSize(w,w*9/16)
+    }else if(frame++%[4,4,2,1][level]&&u.live.value&&lastEye.distanceToSquared(cam.position)<81)return
+    lastEye.copy(cam.position)
+    u.live.value=1
     // Oblique near plane keeps submerged tread from reflecting above the bank.
     plane.setComponents(0,1,0,-waterY).applyMatrix4(mirror.matrixWorldInverse)
     clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant)
@@ -51,9 +54,9 @@ export function surfaces(scene,world,renderer){
     mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert()
     hidden.length=simplified.length=0
     for(const m of scene.children){
-      if(!m.visible||m.isLight||m===world.cliffs||m===world.sky||m===world.props)continue
+      if(!m.visible||m.isLight||m===world.sky||level&&(m===world.cliffs||m===world.props))continue
       if(m.userData.reflect&&m.position.distanceToSquared(lake.position)<5600){
-        if(level<3&&m.userData.full&&m.userData.reflectDistant&&m.position.distanceToSquared(cam.position)>144)simplified.push(m)
+        if(level<3&&m.userData.full&&m.userData.reflectDistant&&(!level||m.position.distanceToSquared(cam.position)>144))simplified.push(m)
         continue
       }
       hidden.push(m)
@@ -98,7 +101,8 @@ export function atmosphere(scene,world){
       vec4 v=viewMatrix*vec4(iPos.xyz,1.);
       v.xy+=position.xy*iPos.w*vec2(1.25,1.);
       sun=max(0.,dot(sunlight,normalize(iPos.xyz-cameraPosition)));
-      state.x*=smoothstep(1.32,3.3,-v.z);
+      if(state.y==0.||state.y==4.)state.x*=smoothstep(3.1,14.,-v.z);
+      else state.x*=smoothstep(1.32,3.3,-v.z);
       gl_Position=projectionMatrix*v;
     }`,
     fragmentShader:`
@@ -118,6 +122,13 @@ export function atmosphere(scene,world){
       if(state.y==6.)c=vec3(.206,.074,.026);
       if(state.y==3.)c=vec3(.13,1.55,3.5);
       if(state.y==4.)c=vec3(1.72,.87,.325);
+      if(state.y==7.){
+        float angle=state.z*31.+state.w*14.;
+        vec2 shard=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
+        if(abs(shard.y+.26*shard.x)>.32-.2*shard.x||abs(shard.x)>.87)discard;
+        c=mix(vec3(.025,.013,.012),vec3(1.9,1.6,1.3),smoothstep(.28,.92,sin(angle)));
+        den=1.;
+      }
       gl_FragColor=vec4(desertAir(c*(skyFlux+sunFlux*vec3(.45,.76,1.38)),plume),state.x*den*den*(.61+.62*n.b));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -144,9 +155,20 @@ export function atmosphere(scene,world){
   const pen=new T.Object3D(),last=Array.from({length:6},()=>V(0,-99,0))
   let markIndex=0,wind=0
   const buildup=new Float32Array(6)
+  const lastImpact=[]
   function trails(c,dt,level){
     const id=c.id,v=abs(c.v),sx=cos(c.yaw),sz=sin(c.yaw)
     const x=c.x-1.6*sz,z=c.z+1.6*sx,p=last[id],dist=hypot(x-p.x,z-p.z)
+    const hit=c.impact
+    if(hit?.life>0&&lastImpact[id]!==hit){
+      lastImpact[id]=hit
+      for(let i=0;i<5+13*hit.power;i++){
+        const across=(i%2?-1:1)*(3+rand()*hit.power*12)
+        const forward=c.v*.85+rand()*7-3
+        spawn(7,hit.x,hit.y,hit.z,sz*forward+sx*across,2.4+rand()*5,
+          -sx*forward+sz*across,.085+.15*rand(),.44+.36*rand(),1)
+      }
+    }
     if(v>2&&c.air<.01){
       buildup[id]+=dt*(level+2)*(id===0?8:4.7)*clamp(v/18,.19,1)
       while(buildup[id]>=1){
@@ -155,7 +177,7 @@ export function atmosphere(scene,world){
           const u=x+sx*s*1.13,w=z+sz*s*1.13,y=c.y+.22
           const t=rand()*.65+.64
           const drift=c.drift?1.32:1
-          spawn(c.wet?1:0,u,y,w,sx*s*1.44+1.1,(c.wet?2.82:1.04)*t,sz*s*2.35,(id?.92:.57)*t*drift,c.wet?.65:1.37*t,(id?.39:.188)*drift*(c.wet?1.5:1))
+          spawn(c.wet?1:0,u,y,w,sx*s*1.44+1.1,(c.wet?2.82:1.04)*t,sz*s*2.35,(id?.92:.57)*t*drift,c.wet?.65:1.37*t,(id?.31:.16)*drift*(c.wet?1.5:1))
           if(level>0&&c.wet){
             const wisp=rand(),mud=wisp<.28
             spawn(mud?6:5,u,y,w,sx*s*(2.5+wisp)+sz*-1,1.6+wisp*3.86,sz*s*3+sx*2,.056+.091*rand(),.39+wisp*.32,.83)
@@ -187,7 +209,7 @@ export function atmosphere(scene,world){
   return {reset(){
     for(const p of pool)p.life=0
     for(const p of last)p.y=-99
-    buildup.fill(0)
+    lastImpact.length=0;buildup.fill(0)
     marks.count=markIndex=wind=0
   },update(cars,focus,t,dt,level,menu){
     if(!menu)for(const car of cars){
@@ -197,7 +219,7 @@ export function atmosphere(scene,world){
     if(wind<=0){
       wind=.19
       const x=focus.x+rand()*65-37,z=focus.z+rand()*58-42
-      spawn(4,x,elevation(x,z)+rand()*1.7,z,2.4,.16,.7,rand()*7+5,4,.083)
+      spawn(4,x,elevation(x,z)+rand()*1.7,z,2.4,.16,.7,rand()*7+5,4,.051)
       if(abs(focus.v)<3)spawn(0,focus.x+.54,focus.y+.46,focus.z+2.55,1,.54,1.4,.43,.85,.138)
     }
     let count=0

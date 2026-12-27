@@ -14,7 +14,7 @@ vec3 desertAir(vec3 lit,vec3 p){
   float d=max(.001,length(ray));
   float mu=clamp(dot(ray/d,sunlight),0.,1.);
   float dust=exp(-max(0.,p.y*.62+cameraPosition.y*.38)*.010);
-  float thickness=max(0.,d-4.)*(.00225+.00165*pow(mu,5.))*dust;
+  float thickness=max(0.,d-8.)*mix(.32,1.,smoothstep(12.,112.,d))*(.00225+.00165*pow(mu,5.))*dust;
   float fog=1.-exp(-thickness);
   vec3 air=mix(lit,skyHorizon(mu),min(.994,fog+smoothstep(510.,790.,d)*.6));
   if(mist>0.){
@@ -34,7 +34,7 @@ vec3 desertAir(vec3 lit,vec3 p){
         vec3 sampleAt=cameraPosition+ray*((a+b)*.5/l);
         illumination*=cliffLight(sampleAt);
       }
-      float thickness=mist*max(0.,b-a)*h*min(d/l*.09,1.);
+      float thickness=mist*smoothstep(3.,34.,d)*max(0.,b-a)*h*min(d/l*.09,1.);
       air=mix(air,skyFlux*vec3(1.34,1.58,1.74)+sunFlux*illumination,clamp(thickness,0.,.39));
     }
   }

@@ -24,6 +24,20 @@ Open the play link in a WebGL 2 browser. Turn a phone sideways and tap **Start R
 
 The gear icon opens steering assist, audio, shake, performance and graphics controls. Auto starts at Medium for a coarse pointer and High for a fine pointer. It adapts resolution first when the graphics load is high. Selecting Low, Medium, High or Ultra fixes the preset. The performance display shows recent frame timing. A dash means that GPU timing is unavailable.
 
+## Hear the V8
+
+Hold the pedal on the grid to rev against the launch limiter. Listen for the short torque cut as each gear engages, the rise in revs when the wheels leave the ground and the occasional exhaust pop when you lift. The transmission blips the throttle on downshifts. Approaching cars change pitch and pan as they pass. The arch and canyon return short echoes.
+
+[Idle](evidence/v8/idle.wav) · [Full pull through six gears](evidence/v8/full-pull.wav) · [Lift at 3,500 rpm](evidence/v8/lift-off.wav) · [Rival passing](evidence/v8/rival-passing.wav)
+
+The engine is synthesized. The recording search found individual revs and differently licensed packs, but no verified CC0 recording set with matching on-load and off-load V8 loops at four or more speeds. An AudioWorklet combines pulses from the two banks in firing order 1-8-4-3-6-5-7-2. The mean rate is rpm/15. Pulse spacing and pressure vary, especially at idle. Fixed exhaust and intake resonances, throttle-dependent harmonics, DC filtering and a soft output ceiling keep the mix audible across a range of speakers. Use HTTPS or localhost for the worklet. A plain HTTP LAN preview uses the same mixer through ScriptProcessor where available.
+
+## Race the pack
+
+The default Arcade handling favors quick turns. **Settings → Driving mode → Realistic** adds tire grip limits, weight transfer and longer jumps. Brake before turning. Rivals hold a passing line, cover the inside and occasionally carry too much speed past an apex. Keep some room at the ramp and through the ford. Contact can leave [scratches and dents](evidence/v8/damage.jpg) and throw [fragments](evidence/v8/impact.jpg). Recovery preserves panel damage until the next race.
+
+![Side by side in the ford on Medium](evidence/v8/ford.jpg)
+
 ## Measure this device
 
 Choose [Low](https://markofornoliak.github.io/desert-rasing/?benchmark=low), [Medium](https://markofornoliak.github.io/desert-rasing/?benchmark=medium), [High](https://markofornoliak.github.io/desert-rasing/?benchmark=high) or [Ultra](https://markofornoliak.github.io/desert-rasing/?benchmark=ultra). Keep the tab visible and the device in one orientation. The test drives through the dry lake, jump and oasis using the selected preset and the normal pixel budget. It displays average frame rate and p95 frame time. **Save JSON** exports the local measurements. The test sends no telemetry and leaves your race record and preferences alone.
@@ -38,6 +52,8 @@ npm test
 npm run dev
 ```
 
+Run `npm run audio` to render the four example WAVs into `qa-output/audio/`. The examples isolate the stereo engine mix before the browser master gain, tire noise and wind. See [measurements](BENCHMARKS.md#v8-and-race-update) for the signal and draw-budget tests.
+
 For a production build and local preview, run the following in the project directory.
 
 ```sh
@@ -49,11 +65,12 @@ The Vite build targets modern Safari and uses relative asset paths. The two comp
 
 | Source | Purpose |
 |---|---|
-| `src/course.js`, `src/race.js` | Course geometry, gates, shortcuts, vehicle dynamics, AI, recovery and standings |
+| `src/course.js`, `src/race.js`, `src/drivetrain.js`, `src/traction.js` | Course geometry, gates, shortcuts, vehicle dynamics, AI, recovery and standings |
 | `src/cars.js`, `src/mesh.js` | Procedural car bodies, wheels, fittings, material layers and batching |
 | `src/desert.js`, `src/effects.js`, `src/*.vert`, `src/*.frag` | Terrain, sky, scenery, planar water, trails, dust and color processing |
 | `src/main.js`, `src/measure.js`, `src/tour.js` | State, camera, fixed simulation clock, graphics settings, frame monitor and benchmark |
-| `src/ui.js`, `src/style.css`, `src/audio.js` | HUD, touch and keyboard input, menus and original Web Audio effects |
+| `src/ui.js`, `src/style.css` | HUD, touch and keyboard input, menus |
+| `src/audio.js`, `src/v8-worklet.js`, `tools/engine-wav.js` | Web Audio graph, spatial sound, V8 synthesis and offline renders |
 | `tools/bake-art.js`, `src/decals.json` | Artwork generator and its bundled images |
 | `tools/surfaces.js` | Seeded noise, cracked clay, packed normal and height textures |
 | `tests/`, `evidence/` | Checks, benchmarks, screenshots and recorded measurements |

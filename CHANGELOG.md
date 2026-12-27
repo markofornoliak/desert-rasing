@@ -1,5 +1,14 @@
 # Dust Rush changes
 
+## V8 and race update
+
+- Replaced the pitched engine loops with six independently synthesized cross-plane V8s. Added throttle response, gear sounds, lift-off pops, uneven idle, free revving, distance filtering, Doppler and reflections from the canyon walls.
+- Added separate upshift and downshift thresholds, a 150 ms torque cut, rev matching and engine braking to both modes. Retuned Realistic propulsion, surface grip, corner speeds and jump approaches.
+- Gave rivals individual braking margins, longer passing attempts, defensive lines and occasional missed apexes.
+- Reduced [nearby dust](evidence/v8/dust.jpg) and haze, adjusted the camera at the ford and strengthened car reflections on all presets. Vibration now follows wheel travel, contact and surface. The shake setting still controls it.
+- Added impact-localized creases, scuffs and pooled flying fragments. Changes to paint and bodywork persist through recovery.
+- Added four [WAV examples](evidence/v8/), automated audio and gearbox checks, browser worklet checks and a matched-distance [render budget test](tests/budget.js).
+
 ## 26 December 2026
 
 ### Redrock Basin release

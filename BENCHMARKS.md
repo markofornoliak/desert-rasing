@@ -2,6 +2,72 @@
 
 26 December 2026 · Dust Rush on [GitHub Pages](https://markofornoliak.github.io/desert-rasing/)
 
+## V8 and race update
+
+Compared with `2c63f63` on Linux, Node 24.22.3, Chromium 156 and Playwright WebKit 26.0. The sections below this update describe older builds. [Raw runs](evidence/v8/measurements.json) include the race results, graphics counts and profiles.
+
+### Engine signal
+
+`npm test` renders the player alone in open terrain using the same `Engines` code as the worklet. It holds 3,500 rpm for one second at full throttle, then for one second with the pedal released. Each measurement uses the last 250 ms of its interval so that the throttle transition and any short pop have settled. The level change is 20 log10 of the RMS ratio. The spectral check uses a Hann window and Parseval's identity, subtracting DC and all paired bins through 300 Hz from total energy. This is a digital signal test. It excludes rivals, wind, the master chain and speaker response.
+
+| Sample rate | RMS drop on lift | Full-load energy above 300 Hz |
+|---|---:|---:|
+| 44.1 kHz | 15.98 dB | 63.43% |
+| 48 kHz | 15.94 dB | 63.31% |
+| Required | ≥6 dB | ≥40% |
+
+An independent browser check loaded the built worklet under a local `/desert-rasing/` path. Separate full-load and closed-throttle 48 kHz OfflineAudioContext renders in both browsers gave 15.91 dB of separation and 63.04% above 300 Hz. The offline clock was suspended at 50 ms to give the message port time to deliver controls. A running AudioContext with an analyser also produced nonzero output on both browsers.
+
+`npm run audio` renders stereo 48 kHz, 16-bit PCM directly from the engine mixer without normalization. [Idle](evidence/v8/idle.wav) lasts 5 s. [Full pull](evidence/v8/full-pull.wav) runs the Realistic drivetrain and tire solver on flat ground for 16 s through five upshifts. [Lift-off](evidence/v8/lift-off.wav) closes the throttle at 2 s and holds 3,500 rpm for comparison. [Rival passing](evidence/v8/rival-passing.wav) isolates a car moving at 38 m/s, 3.6 m to the right of a stationary listener. The largest sample magnitude across the four files was 0.725 on a full scale of 1.
+
+### Transmission and pace
+
+Both modes use a 120 Hz clock. The six-speed transmission shifts up at 14, 24, 34, 44 and 54 m/s, and down across the same boundaries at 10, 19, 28, 37 and 46 m/s. A change cuts driven torque for 18 ticks (150 ms) and locks out another shift for 0.52 s. Braking remains available.
+
+The populated course includes the scenery colliders. Each run drove all six cars for three laps. The new build finished all 36 gates per driver without a recovery. Across 406 changes there were **zero direction reversals within 0.5 s**. Each car's shift direction and time were compared with its own previous change.
+
+| Mode | Automated player before → after | Six-car mean before → after | Shifts | Shortest reversal |
+|---|---:|---:|---:|---:|
+| Arcade | 186.46 → 186.48 s | 184.81 → 184.15 s | 215 | 0.525 s |
+| Realistic | 271.73 → 220.68 s | 268.51 → 217.85 s | 191 | 0.933 s |
+
+The six-car mean gap fell from 45.3% to 18.3%. Realistic keeps tire load, grip sharing, 0.7 g dry braking and 9.81 m/s² airborne gravity. The faster times come from thrust, surface grip, corner entry speeds and lining up for the jumps. They do not measure human preferences.
+
+The Node runs omit scenery colliders. The automated player finished at 186.475 and 218.283 s with shortest reversals across the field of 0.525 and 0.892 s respectively. `npm run bench` repeated the Arcade race three times. Median CPU wall time for two physics ticks was 0.0466–0.0476 ms and p95 was 0.0694–0.0969 ms.
+
+### Rendering budget
+
+The comparison uses production builds at 640 × 360 in WebKit. It alternates test order and advances each driver to the same course distance because the new speeds differ. The nine positions cover the grid, [dust](evidence/v8/dust.jpg), jump, arch, canyon, approach, [water](evidence/v8/ford.jpg), ford and exit. Each side takes two warm-up draws and four measured draws per position, including a full mirror cycle. This samples 144 frames per build. The budget applies to submitted work. It does not bound every camera angle, pass or device.
+
+| Preset | Mean calls before → after | Mean triangles before → after | Largest call increase | Largest triangle increase |
+|---|---:|---:|---:|---:|
+| Low | 101.7 → 100.4 | 256,098 → 241,653 | 7.3% | 6.8% |
+| Medium | 115.3 → 113.5 | 362,979 → 344,875 | 5.2% | 0.4% |
+| High | 126.6 → 124.9 | 453,598 → 436,917 | 5.7% | 5.0% |
+| Ultra | 138.9 → 135.0 | 541,220 → 504,130 | 5.6% | 6.0% |
+
+An initial Low run exceeded the triangle target at the canyon with an extra detailed rival nearby. Low now switches rivals to their existing distant meshes at 19 m instead of 21 m. Panel damage uses the existing body draw. Debris shares the 410-particle pool. Low uses a car and sky mirror. Medium through Ultra retain the more detailed reflection pass.
+
+For the comparison, serve the unmodified production build on 4174 and this build on 4173. Set `PRIOR` or `URL` to override those roots. Run the following in a shell with Playwright WebKit installed.
+
+```sh
+for level in 0 1 2 3; do WEBKIT=1 LEVEL=$level node tests/budget.js; done
+```
+
+### Browser and performance checks
+
+The keyboard and touch suite exercised the countdown, worklet loading, steering, drift, nitro, pause, recovery, restart, all three laps, context loss and restoration, presets and layout changes. Chromium exercised simultaneous touch contacts. Node covered both alternate lines. WebKit also ran the normal animation loop from the production build at the local Pages subpath. The tests used simulated viewports and software rendering. No physical phone, iOS Safari session, thermal run or listening panel was available.
+
+Chromium's Medium profile ran ten timed draws per scene with a pixel readback on SwiftShader at 640 × 360. The entries are medians in milliseconds. Heap readings are single samples in decimal MB. The grid retained 172 geometries and 17 textures on both builds. The dust scene retained 174 and 17. These runs include a graphics stall for measurement. Host scheduling, garbage collection and shader caching vary.
+
+| Scene | Frame interval before → after | CPU submission | GL query | Heap MB |
+|---|---:|---:|---:|---:|
+| Menu | 518.4 → 489.5 | 2.1 → 2.4 | 510.17 → 481.38 | 58.4 → 69.5 |
+| Grid | 716.1 → 661.3 | 4.3 → 4.6 | 671.84 → 653.33 | 45.9 → 47.4 |
+| Dust | 898.2 → 783.9 | 4.9 → 3.3 | 888.94 → 774.29 | 47.7 → 36.6 |
+
+The separate WebKit Medium tour ran at 720 × 360 and returned 3.9, 7.9 and 7.9 FPS for the dry lake, jump and oasis on the shared software renderer. This misses the device frame-rate goals. The timing samples are too short and host-dependent to infer a hardware speedup.
+
 ## What was measured
 
 The release uses a 120 Hz physics clock. A display frame can include several physics steps. Browser frame intervals, CPU submission time, WebGL query time and CPU-only simulation time are separate measurements.

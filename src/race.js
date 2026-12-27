@@ -1,24 +1,43 @@
-import {sin,cos,abs,mix,clamp,angle,wrap,atan2,hypot,min,max,sample,step,project,length,gateCount,profiles,elevation,wet,branchDistance,nearestBarrier} from './course.js'
+import {sin,cos,abs,mix,clamp,angle,wrap,atan2,hypot,min,max,sample,smooth,project,length,gateCount,profiles,elevation,wet,branchDistance,nearestBarrier} from './course.js'
 
+import {drivetrain,engineBrake} from './drivetrain.js'
 import {tireStep} from './traction.js'
 export const dt=1/120
 const spacing=length/gateCount, lanes=[0,-.8,4.35,-5.15,-3.65,3.8], spots=[-32,-24,-17,-15,-5,-3]
+// Each driver has a different braking margin. Rotate the missed apex by lap.
+const late=[0,3,6,5,-2,2],corners=[496,773,882,1194,1320,1406,1810]
 export const contacts=[[-1,-1.47],[1,-1.47],[-1,1.47],[1,1.47]]
 export const idle={turn:0,gas:0,brake:0}
 
 function place(c,d,offset){
   const p=sample(d,offset)
   Object.assign(c,p,{d,ground:elevation(p.x,p.z),y:elevation(p.x,p.z),yaw:p.theta,v:0,sideSpeed:0,vy:0,omega:0,steer:0,
+    pass:0,passSide:0,throttle:0,blip:0,lock:0,cut:0,gear:1,rpm:900,downshift:false,
     grip:.91,loadFront:.53,loadLeft:.5,roll:0,pitch:0,air:0,wet:false,spin:0,off:false,drift:false,boost:false,hit:0,stuck:0,wrong:0,ax:0,
     loc:project(p.x,p.z),wheel:[0,0,0,0],numContact:4})
+}
+
+// Retain the strongest crease on each panel. Body coordinates have +z aft.
+// The short-lived impact also marks where chips should leave the body.
+function damage(c,x,z,impulse){
+  if(impulse<.82||c.impact&&c.impact.life>0&&c.impact.impulse>=impulse)return
+  const side=abs(x)*2.1>abs(z)
+  if(side){x=Math.sign(x)*1.09;z=clamp(z,-1.98,1.98)}
+  else{z=Math.sign(z)*2.39;x=clamp(x,-.94,.94)}
+  const i=side?(x<0?0:4):(z<0?8:12)
+  const power=clamp(.17+impulse*.083)
+  if(power>=c.dents[i+3])c.dents.set([x,.92,z,power],i)
+  const s=sin(c.yaw),a=cos(c.yaw)
+  c.impact={life:.18,impulse,power,x:c.x+x*a-z*s,y:c.y+.92,z:c.z+x*s+z*a}
+  c.hit=max(c.hit,power)
 }
 
 export class Race{
   constructor(realistic=false){
     this.realistic=realistic
     this.cars=profiles.map((t,id)=>{
-      const c={id,t,lane:lanes[id],gate:1,nitro:1,nitroLock:false,dust:0,rpm:900,gear:1,laps:[],last:0,finish:0,ghost:0,
-        pass:0,mud:0,braking:false,position:6-id,score:spots[id]}
+      const c={id,t,lane:lanes[id],gate:1,nitro:1,nitroLock:false,dust:0,shifts:0,laps:[],last:0,finish:0,ghost:0,
+        dents:new Float32Array(16),impact:null,mud:0,braking:false,position:6-id,score:spots[id]}
       place(c,spots[id],lanes[id])
       return c
     })
@@ -30,12 +49,20 @@ export class Race{
     place(c,d,0)
     c.ghost=1.5
   }
+  stage(gas,wait,delta){
+    for(const c of this.cars){
+      const pedal=c.id?clamp(.24+.54*sin(wait*(5+c.id)+c.id)+clamp(1-wait)):gas
+      drivetrain(c,pedal,delta,true)
+    }
+  }
   driver(c){
     const speed=max(0,c.v),id=c.id
     let lane=c.t.lane+1.6*sin(c.d*.013+id*3)
-    const near=sample(c.d+20),far=sample(c.d+56)
+    const miss=id?smooth(47,6,abs(c.loc.d-corners[(id*3+c.laps.length*2)%corners.length])):0
+    const delay=late[id]+miss*7
+    const near=sample(c.d+20),far=sample(c.d+56-delay)
     const bend=angle(far.theta-c.loc.theta)
-    lane+=clamp(bend*4,-2,2)
+    lane+=clamp(bend*4,-2,2)-Math.sign(bend)*miss*4.2
     let target=min(c.t.speed,47/(1+abs(bend)*.96))*c.t.pace
     if(this.realistic){
       // Preview corner radius, then budget stopping distance to each slower zone.
@@ -44,23 +71,50 @@ export class Race{
       for(let i=1;i<=7;i++){
         const ahead=sample(c.d+i*18)
         const curvature=abs(angle(ahead.theta-prev))/18
-        const safe=(wet(ahead.x,ahead.z)?2.84:5.16)*c.t.pace
+        const safe=(wet(ahead.x,ahead.z)?4.95:8.85)*c.t.pace
         const v2=safe/max(.0001,curvature)
-        target=min(target,Math.sqrt(v2+max(0,i*18-37)*8.6))
+        target=min(target,Math.sqrt(v2+max(0,i*18-32+delay)*10.4))
         prev=ahead.theta
       }
     }
+    // Commit to one passing side until clear. The leader can cover the
+    // inside before overlap, then both cars leave room through the corner.
+    let lead,gap=24,pressed=false
     for(const other of this.cars){
-      if(c===other||other.ghost>0)continue
-      const gap=other.d-c.d,sep=c.loc.side-other.loc.side
-      if(gap>0&&gap<23&&abs(sep)<3.7){
-        lane=other.loc.side+(other.loc.side>4||sep<0&&other.loc.side>-4?-4.5:4.5)
-        if(gap<7&&abs(sep)<2.6)target=min(target,max(11,other.v-1))
+      if(c===other||other.ghost>0||other.finish)continue
+      const ahead=other.d-c.d,sep=abs(c.loc.side-other.loc.side)
+      if(ahead>0&&ahead<gap&&sep<4.2){lead=other;gap=ahead}
+      if(ahead< -5&&ahead> -15&&sep<4&&other.v>speed)pressed=true
+    }
+    c.pass=max(0,c.pass-dt)
+    if(lead){
+      const offset=lead.loc.side,sep=c.loc.side-offset
+      if(!c.pass||gap<6&&sep*c.passSide< -1.5){
+        c.passSide=abs(offset)>3?-Math.sign(offset):abs(sep)>.7?Math.sign(sep):Math.sign(bend)||1
+        c.pass=1.1
+      }
+      lane=offset+4.2*c.passSide
+      if(gap<8&&abs(sep)<2.7)target=min(target,max(9,lead.v-1))
+      else if(abs(bend)<.55)target+=1.3
+    }else if(c.pass)lane=c.lane
+    else if(pressed)lane+=clamp(bend*5,-2.4,2.4)
+    target*=1-.15*miss
+    if(this.realistic){
+      // Line up before the lip. Steering cannot change the path in flight.
+      lane=clamp(lane,-5.1,5.1)
+      const d=c.loc.d
+      if(d<199){
+        target=min(target,32+max(0,110-d)*.14)
+        lane=mix(lane,clamp(c.loc.side+1.6,-2,5),smooth(55,103,d))
+      }
+      if(d>1450&&d<1580){
+        target=min(target,21+max(0,1500-d)*.17)
+        lane=clamp(lane,-4,3)
       }
     }
     const ahead=sample(c.d+12,c.lane)
     if(nearestBarrier(ahead.x,ahead.z))lane=-c.lane*.6
-    c.lane=mix(c.lane,clamp(lane,-7.2,7.2),dt*2.7)
+    c.lane=mix(c.lane,clamp(lane,-6.5,6.5),dt*2.7)
     const point=sample(c.d+max(8,speed*.54),c.lane)
     const steer=angle(atan2(point.x-c.x,c.z-point.z)-c.yaw)
     target*=clamp(1.13-abs(steer)*.75,.48,1)
@@ -69,16 +123,21 @@ export class Race{
       const look=sample(c.d+max(8,speed*.73),c.lane)
       const error=angle(atan2(look.x-c.x,c.z-look.z)-c.yaw)
       const aim=error*min(8,2.1+speed*.19)+angle(near.theta-c.loc.theta)*.33
+      // Preserve lateral grip when correcting a slide instead of spending
+      // the entire friction budget accelerating out of the turn.
+      const reserve=clamp(1.34-abs(aim)*.64-abs(c.sideSpeed)*.12,.24,1)
+      if(abs(c.loc.side)>7)target=min(target,max(16,28-(abs(c.loc.side)-7.5)*3))
       const dv=target-speed
-      return {turn:clamp(aim,-1,1),gas:clamp(dv*.43+.21),brake:clamp(-dv*.39),nitro:abs(bend)<.105&&speed>25&&dv>4&&c.nitro>.35}
+      return {turn:clamp(aim,-1,1),gas:min(reserve,clamp(dv*.43+.21)),brake:clamp(-dv*.39),nitro:reserve===1&&abs(bend)<.105&&speed>25&&dv>(c.pass?1.5:4)&&c.nitro>.35}
     }
     const accel=target-speed
     return {turn:clamp(steer*2.75+angle(near.theta-c.loc.theta)*.33,-1,1),gas:clamp(accel*.46+.31),brake:clamp(-accel*.25),
-      nitro:abs(bend)<.19&&speed>30&&accel>2&&c.nitro>.35&&sin(c.d*.022+id)>0}
+      nitro:abs(bend)<.19&&speed>30&&accel>2&&c.nitro>.35&&(c.pass||sin(c.d*.022+id)>0)}
   }
   drive(c,k){
     const speed=abs(c.v),v=c.v,side=abs(c.loc.side)
     c.hit=max(0,c.hit-dt*3)
+    if(c.impact&&c.impact.life>0)c.impact.life-=dt
     c.ghost=max(0,c.ghost-dt)
     c.wet=wet(c.x,c.z)
     c.off=side>10.9&&branchDistance(c.loc)>5.5
@@ -95,19 +154,17 @@ export class Race{
     c.nitro=clamp(c.nitro+(c.boost?-spend:dt*(c.drift?.14:.019)))
     c.mud=clamp(c.mud+dt*(c.wet?min(speed*.043,.72):-.031))
     c.dust=clamp(c.dust+dt*(c.wet?-.25:speed*.00018))
-    c.gear=1+[13,23,33,43,54].filter(x=>speed>x).length
-    const low=[0,0,13,23,33,43,54][c.gear]
-    c.rpm=mix(c.rpm,clamp((c.gear===1?950:3980)+(speed-low)*(c.gear===1?470:312)+k.gas*440,900,7900),dt*14)
-    const torque=1-.27*((c.rpm-4650)/3900)**2
+    const torque=drivetrain(c,k.gas,dt)
     c.braking=!!(k.brake||hand)
     if(this.realistic){
       c.yaw=angle(c.yaw+tireStep(c,k,dt,torque,hand))
     }else{
-      let force=(k.gas*(v<-.3?16:12.9*torque*(1-.007*speed))-(k.brake*(v>.35?21:6))+(c.boost?17:0))
+      let force=c.cut?0:k.gas*(v<-.3?16:12.9*torque*(1-.007*speed))+(c.boost?17:0)
+      force-=k.brake?k.brake*(v>.35?21:6):engineBrake(c)
       if(hand)force-=Math.sign(v)*4.6
       const drag=(c.off?.007:.0023)+(c.wet?.011:0)
       c.v=clamp(v+dt*(contact*force*traction-v*speed*drag-.018*v-Math.sin(c.pitch)*8.8),-10,74)
-      if(!k.gas&&!k.brake)c.v=Math.sign(c.v)*max(0,abs(c.v)-dt*2)
+      if(!k.gas&&!k.brake&&speed<.1&&abs(c.pitch)<.08&&contact)c.v=0
       c.ax=mix(c.ax,(c.v-v)/dt,.047)
       const yawRate=min(1.65,2.4/(1+.032*speed))*clamp(speed/6)*Math.sign(v)
       c.omega=mix(c.omega,c.steer*yawRate*(hand?1.38:1)*(.72+.28*traction)*contact,dt*(hand?6:9))
@@ -121,11 +178,11 @@ export class Race{
     c.z+=(-c.v*a+c.sideSpeed*s)*dt
     c.spin-=c.v*dt/.58
     // Three overlapping contact discs follow the long axis of the body.
-    let b,dx,dz
+    let b,dx,dz,disc
     for(const offset of [0,1.32,-1.32]){
       const x=c.x+s*offset,z=c.z-a*offset
       b=nearestBarrier(x,z,1.19)
-      if(b&&c.y<elevation(b.x,b.z)+b.h){dx=x-b.x;dz=z-b.z;break}
+      if(b&&c.y<elevation(b.x,b.z)+b.h){dx=x-b.x;dz=z-b.z;disc=offset;break}
       b=null
     }
     if(b&&c.ghost<=0){
@@ -135,7 +192,8 @@ export class Race{
       const push=max(0,b.r+extent-((c.x-b.x)*dx+(c.z-b.z)*dz)/r)
       c.x+=dx/r*push;c.z+=dz/r*push
       const impulse=min(0,c.v*normal+c.sideSpeed*across)*1.32
-      c.hit=clamp(-impulse/13);c.v-=normal*impulse;c.sideSpeed-=across*impulse
+      damage(c,-across*1.18,normal*1.18-disc,-impulse)
+      c.v-=normal*impulse;c.sideSpeed-=across*impulse
     }
     // Probe each wheel. A damped spring follows the axle plane until droop runs out.
     let h=0,front=0,left=0,contactCount=0
@@ -211,18 +269,20 @@ export class Race{
         const s=sin(a.yaw),c=cos(a.yaw),x=dx*c+dz*s,z=dx*s-dz*c
         const px=2.56-abs(x),pz=4.88-abs(z)
         if(px<=0||pz<=0)continue
+        let impulse
         if(px<pz){
           const n=x>=0?1:-1,push=px*.51*n
           a.x-=c*push;a.z-=s*push;b.x+=c*push;b.z+=s*push
-          const j=max(.7,(a.sideSpeed-b.sideSpeed)*n*.57)
-          a.sideSpeed-=j*n;b.sideSpeed+=j*n
+          impulse=max(.7,(a.sideSpeed-b.sideSpeed)*n*.57)
+          a.sideSpeed-=impulse*n;b.sideSpeed+=impulse*n
         }else{
           const n=z>=0?1:-1,push=pz*.51*n
           a.x-=s*push;a.z+=c*push;b.x+=s*push;b.z-=c*push
-          const j=max(.4,(a.v-b.v)*n*.58)
-          a.v-=j*n;b.v+=j*n
+          impulse=max(.4,(a.v-b.v)*n*.58)
+          a.v-=impulse*n;b.v+=impulse*n
         }
-        a.hit=b.hit=.45
+        damage(a,x*.5,-z*.5,impulse)
+        damage(b,-(dx*cos(b.yaw)+dz*sin(b.yaw))*.5,(dx*sin(b.yaw)-dz*cos(b.yaw))*.5,impulse)
         for(const v of [a,b])v.y=max(v.y,elevation(v.x,v.z)-.097)
       }
     }

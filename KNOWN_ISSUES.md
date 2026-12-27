@@ -1,6 +1,6 @@
 # Known issues and limits
 
-Updated 26 December 2026. See [measurements](BENCHMARKS.md) for environments and sample sizes.
+Updated for the V8 and race changes. See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
 ## Performance and devices
 
@@ -15,13 +15,14 @@ Updated 26 December 2026. See [measurements](BENCHMARKS.md) for environments and
 
 - The look is stylized. Cliffs use procedural strata. Some far ridges, rock clusters and cacti repeat, and distant car detail changes at a distance threshold. The dust uses lit, pooled billboards, so overlapping plumes can look flat or obscure a competitor.
 - Height fog, atmospheric color and a small set of screen samples approximate volumetric light. Shadows combine a moving directional map, contact cards and painted shading under the arch. The sun can cause visible aliasing on fine railings and tire lettering.
-- The low preset skips the film pass and live water mirror. The other presets reflect the sky, cliffs and scenery at reduced resolution. Cars and dust are excluded from that render. Refraction samples a modeled lake bed, and only the player generates the circular wake field. Every nearby driver emits spray.
+- Low skips the film pass and uses simple car silhouettes plus sky in a 192-pixel-wide mirror. Higher presets also reflect cliffs and selected props. The mirror omits dust. Low and Medium can reuse a reflection for three frames and High for one. Fast turns and close passes can reveal this delay. Refraction samples a modeled lake bed, and only the player generates the circular wake field. Every nearby driver emits spray.
 - Material maps are packed and JPEG-compressed for delivery. They expand to ordinary textures on the GPU. Native ASTC or KTX2 transcoding is still open. Surface metalness and roughness combine per-vertex attributes with procedurally sampled wear.
 - The speed effect is a screen-space approximation. Motion vectors, full volumetric scattering, global illumination and a dedicated subsurface scattering pass are outside the current renderer.
 
 ## Driving and presentation
 
 - Four wheel probes feed an arcade suspension model. Grip, roll and torque are approximate. The solver uses car footprints and selected obstacle volumes. Small scenery is decorative and some distant dune displacement is visual only. Large deviations trigger recovery.
-- Opponents adjust their lanes for traffic, look ahead for obstacles and slow for curves. They follow the primary racing line and can bunch up at the water entrance. Rivals still on the course when the player finishes are shown as **Racing**.
-- Audio activation and resume are checked through the Web Audio state. Speaker quality, interruption handling on physical iOS hardware and the subjective sound mix still need listening tests. The game has synthesized driving and environmental effects.
+- Panel deformation is cosmetic. Each side keeps its strongest crease. Collision shapes and shadow geometry remain intact. Debris uses flat particles and cannot hit another car.
+- Opponents vary their braking, defend and attempt passes. Their errors repeat for the same lap, car and traffic conditions. They follow the primary racing line and can bunch up at the water entrance. Rivals still on the course when the player finishes are shown as **Racing**.
+- The V8 is synthesized. Spatialization uses stereo gains from 3D positions, distance filtering and radial velocities. Echo zones use track position. Tests measure the engine signal digitally. Physical phone speakers, iOS interruptions, long-session audio dropouts and the subjective mix remain unverified. The HTTP fallback uses a deprecated main-thread callback and is more sensitive to rendering stalls.
 - The mobile layout favors landscape. The portrait gauges clear the taillights, but narrow portrait views still show less of the road. Fine steering and extended two-thumb sessions still need evaluation with human drivers.

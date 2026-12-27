@@ -1,4 +1,3 @@
-uniform mat4 ref;
 uniform sampler2D mirror,strata,playa;
 #include <basin_light>
 uniform vec3 wake;
@@ -15,7 +14,12 @@ void main(){
   vec3 eye=normalize(cameraPosition-p);
   float fresnel=.02037+.97963*pow(1.-clamp(dot(n,eye),0.,1.),5.);
   vec3 sky=skyFlux*vec3(.94,1.88,2.38);
-  if(live>.5)sky=texture2D(mirror,at.xy/at.w*.5+.5+wave*.012).rgb;
+  if(live>.5){
+    float closeCar=1.-smoothstep(3.5,7.,r);
+    sky=texture2D(mirror,at.xy/at.w*.5+.5+wave*mix(.007,.003,closeCar)).rgb;
+    float clear=smoothstep(.02,.2,depth);
+    fresnel=mix(fresnel,1.,clear*(.21+.46*closeCar));
+  }
   vec3 refracted=refract(-eye,n,.751);
   float clay=texture2D(playa,(q+refracted.xz*depth*.51+wave*.23)*.116).b;
   vec3 under=mix(vec3(.53,.29,.118)*clay,vec3(.019,.244,.202),smoothstep(0.,.42,depth));

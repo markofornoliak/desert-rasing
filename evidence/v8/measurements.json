@@ -1,0 +1,3896 @@
+{
+  "baseline": "2c63f63229c9a32f4ce4892f9c0d91b360058a4a",
+  "audio": {
+    "rpm": 3500,
+    "engineTest": [
+      {
+        "rateHz": 44100,
+        "rmsDropDb": 15.98,
+        "fullLoadAbove300HzPercent": 63.43
+      },
+      {
+        "rateHz": 48000,
+        "rmsDropDb": 15.94,
+        "fullLoadAbove300HzPercent": 63.31
+      }
+    ],
+    "wavStereo48kHz16bit": {
+      "full-pull.wav": {
+        "durationSec": 16.0,
+        "peak": 0.72509765625
+      },
+      "idle.wav": {
+        "durationSec": 5.0,
+        "peak": 0.281829833984375
+      },
+      "lift-off.wav": {
+        "durationSec": 5.0,
+        "peak": 0.5341796875
+      },
+      "rival-passing.wav": {
+        "durationSec": 5.0,
+        "peak": 0.322296142578125
+      }
+    }
+  },
+  "races": {
+    "prior": [
+      {
+        "realistic": false,
+        "air": 1.0666666666666653,
+        "wet": true,
+        "recoveries": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "results": [
+          {
+            "id": 0,
+            "time": 186.45833333332808,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 1,
+            "time": 178.25833333333554,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 2,
+            "time": 181.04166666666634,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 3,
+            "time": 177.4333333333363,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 4,
+            "time": 200.41666666664872,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 5,
+            "time": 185.24999999999585,
+            "gate": 37,
+            "laps": 3
+          }
+        ]
+      },
+      {
+        "realistic": true,
+        "air": 1.549999999999997,
+        "wet": true,
+        "recoveries": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "results": [
+          {
+            "id": 0,
+            "time": 271.7333333332505,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 1,
+            "time": 267.5916666665876,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 2,
+            "time": 266.1666666665889,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 3,
+            "time": 262.87499999992525,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 4,
+            "time": 278.4166666665778,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 5,
+            "time": 264.29166666659063,
+            "gate": 37,
+            "laps": 3
+          }
+        ]
+      }
+    ],
+    "chromium": [
+      {
+        "realistic": false,
+        "air": 1.0999999999999985,
+        "wet": true,
+        "recoveries": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "minReversal": 0.5249999999995225,
+        "results": [
+          {
+            "id": 0,
+            "shifts": 41,
+            "time": 186.47499999999474,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 1,
+            "shifts": 45,
+            "time": 176.51666666667046,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 2,
+            "shifts": 31,
+            "time": 178.45833333333536,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 3,
+            "shifts": 34,
+            "time": 174.8500000000053,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 4,
+            "shifts": 29,
+            "time": 203.2249999999795,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 5,
+            "shifts": 35,
+            "time": 185.3916666666624,
+            "gate": 37,
+            "laps": 3
+          }
+        ]
+      },
+      {
+        "realistic": true,
+        "air": 1.5666666666666635,
+        "wet": true,
+        "recoveries": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "minReversal": 0.9333333333332803,
+        "results": [
+          {
+            "id": 0,
+            "shifts": 36,
+            "time": 220.68333333329696,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 1,
+            "shifts": 36,
+            "time": 216.27499999996763,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 2,
+            "shifts": 31,
+            "time": 214.9333333333022,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 3,
+            "shifts": 34,
+            "time": 214.99166666663547,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 4,
+            "shifts": 27,
+            "time": 226.34166666662514,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 5,
+            "shifts": 27,
+            "time": 213.8666666666365,
+            "gate": 37,
+            "laps": 3
+          }
+        ]
+      }
+    ],
+    "webkit": [
+      {
+        "realistic": false,
+        "air": 1.0999999999999985,
+        "wet": true,
+        "recoveries": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "minReversal": 0.5249999999995225,
+        "results": [
+          {
+            "id": 0,
+            "shifts": 41,
+            "time": 186.47499999999474,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 1,
+            "shifts": 45,
+            "time": 176.51666666667046,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 2,
+            "shifts": 31,
+            "time": 178.45833333333536,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 3,
+            "shifts": 34,
+            "time": 174.8500000000053,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 4,
+            "shifts": 29,
+            "time": 203.2249999999795,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 5,
+            "shifts": 35,
+            "time": 185.3916666666624,
+            "gate": 37,
+            "laps": 3
+          }
+        ]
+      },
+      {
+        "realistic": true,
+        "air": 1.5666666666666635,
+        "wet": true,
+        "recoveries": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "minReversal": 0.9333333333332803,
+        "results": [
+          {
+            "id": 0,
+            "shifts": 36,
+            "time": 220.68333333329696,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 1,
+            "shifts": 36,
+            "time": 216.27499999996763,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 2,
+            "shifts": 31,
+            "time": 214.9333333333022,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 3,
+            "shifts": 34,
+            "time": 214.99166666663547,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 4,
+            "shifts": 27,
+            "time": 226.34166666662514,
+            "gate": 37,
+            "laps": 3
+          },
+          {
+            "id": 5,
+            "shifts": 27,
+            "time": 213.8666666666365,
+            "gate": 37,
+            "laps": 3
+          }
+        ]
+      }
+    ]
+  },
+  "nodeBench": [
+    {
+      "frames": 12194,
+      "msP50": 0.04759100000001126,
+      "msP95": 0.0968859999999836,
+      "cpuMs": 897.504,
+      "peakKmh": 168.37062236485997,
+      "maxAirSeconds": 1.0999999999999985,
+      "heapUsed": 13387600,
+      "results": [
+        [
+          "You",
+          186.47499999999474,
+          [
+            65.23333333333132,
+            60.700000000048306,
+            60.541666666615114
+          ]
+        ],
+        [
+          "Vega",
+          176.51666666667046,
+          [
+            61.308333333330495,
+            57.591666666710196,
+            57.61666666662977
+          ]
+        ],
+        [
+          "Rook",
+          178.45833333333536,
+          [
+            61.06666666666384,
+            58.900000000044365,
+            58.491666666627154
+          ]
+        ],
+        [
+          "Jett",
+          174.8500000000053,
+          [
+            60.26666666666389,
+            57.25833333337571,
+            57.32499999996571
+          ]
+        ],
+        [
+          "Bishop",
+          203.2249999999795,
+          [
+            69.18333333333446,
+            67.02500000003933,
+            67.01666666660572
+          ]
+        ],
+        [
+          "Flint",
+          185.3916666666624,
+          [
+            63.94166666666368,
+            60.70000000004825,
+            60.74999999995046
+          ]
+        ]
+      ]
+    },
+    {
+      "frames": 12194,
+      "msP50": 0.04657000000020162,
+      "msP95": 0.06944399999997586,
+      "cpuMs": 630.732,
+      "peakKmh": 168.37062236485997,
+      "maxAirSeconds": 1.0999999999999985,
+      "heapUsed": 12673936,
+      "results": [
+        [
+          "You",
+          186.47499999999474,
+          [
+            65.23333333333132,
+            60.700000000048306,
+            60.541666666615114
+          ]
+        ],
+        [
+          "Vega",
+          176.51666666667046,
+          [
+            61.308333333330495,
+            57.591666666710196,
+            57.61666666662977
+          ]
+        ],
+        [
+          "Rook",
+          178.45833333333536,
+          [
+            61.06666666666384,
+            58.900000000044365,
+            58.491666666627154
+          ]
+        ],
+        [
+          "Jett",
+          174.8500000000053,
+          [
+            60.26666666666389,
+            57.25833333337571,
+            57.32499999996571
+          ]
+        ],
+        [
+          "Bishop",
+          203.2249999999795,
+          [
+            69.18333333333446,
+            67.02500000003933,
+            67.01666666660572
+          ]
+        ],
+        [
+          "Flint",
+          185.3916666666624,
+          [
+            63.94166666666368,
+            60.70000000004825,
+            60.74999999995046
+          ]
+        ]
+      ]
+    },
+    {
+      "frames": 12194,
+      "msP50": 0.046579999999948996,
+      "msP95": 0.06954500000006192,
+      "cpuMs": 606.277,
+      "peakKmh": 168.37062236485997,
+      "maxAirSeconds": 1.0999999999999985,
+      "heapUsed": 14551768,
+      "results": [
+        [
+          "You",
+          186.47499999999474,
+          [
+            65.23333333333132,
+            60.700000000048306,
+            60.541666666615114
+          ]
+        ],
+        [
+          "Vega",
+          176.51666666667046,
+          [
+            61.308333333330495,
+            57.591666666710196,
+            57.61666666662977
+          ]
+        ],
+        [
+          "Rook",
+          178.45833333333536,
+          [
+            61.06666666666384,
+            58.900000000044365,
+            58.491666666627154
+          ]
+        ],
+        [
+          "Jett",
+          174.8500000000053,
+          [
+            60.26666666666389,
+            57.25833333337571,
+            57.32499999996571
+          ]
+        ],
+        [
+          "Bishop",
+          203.2249999999795,
+          [
+            69.18333333333446,
+            67.02500000003933,
+            67.01666666660572
+          ]
+        ],
+        [
+          "Flint",
+          185.3916666666624,
+          [
+            63.94166666666368,
+            60.70000000004825,
+            60.74999999995046
+          ]
+        ]
+      ]
+    }
+  ],
+  "chromiumSwiftShader": {
+    "prior": {
+      "model": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "level": 1,
+      "snaps": [
+        {
+          "mode": "menu",
+          "completeMs": 533.4,
+          "completeP95": 573.5,
+          "frames": 9,
+          "ms": 518.4,
+          "p95": 574.7,
+          "cpu": 2.1,
+          "gpu": 510.17,
+          "gpuSamples": 9,
+          "heap": 58424131,
+          "draw": {
+            "frame": 47,
+            "calls": 27,
+            "triangles": 139210,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 39,
+            "textures": 13
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        },
+        {
+          "mode": "grid",
+          "completeMs": 714.1,
+          "completeP95": 1077.5,
+          "frames": 9,
+          "ms": 716.1,
+          "p95": 1078.1,
+          "cpu": 4.3,
+          "gpu": 671.84,
+          "gpuSamples": 9,
+          "heap": 45888443,
+          "draw": {
+            "frame": 72,
+            "calls": 124,
+            "triangles": 327598,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 172,
+            "textures": 17
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        },
+        {
+          "mode": "dust",
+          "completeMs": 897.2,
+          "completeP95": 1180.5,
+          "frames": 9,
+          "ms": 898.2,
+          "p95": 1181.2,
+          "cpu": 4.9,
+          "gpu": 888.94,
+          "gpuSamples": 9,
+          "heap": 47720810,
+          "draw": {
+            "frame": 96,
+            "calls": 120,
+            "triangles": 375602,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 174,
+            "textures": 17
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        }
+      ]
+    },
+    "current": {
+      "model": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "level": 1,
+      "snaps": [
+        {
+          "mode": "menu",
+          "completeMs": 493.6,
+          "completeP95": 556,
+          "frames": 9,
+          "ms": 489.5,
+          "p95": 556.7,
+          "cpu": 2.4,
+          "gpu": 481.38,
+          "gpuSamples": 9,
+          "heap": 69525076,
+          "draw": {
+            "frame": 47,
+            "calls": 27,
+            "triangles": 139210,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 39,
+            "textures": 13
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        },
+        {
+          "mode": "grid",
+          "completeMs": 677,
+          "completeP95": 790.6,
+          "frames": 9,
+          "ms": 661.3,
+          "p95": 791.4,
+          "cpu": 4.6,
+          "gpu": 653.33,
+          "gpuSamples": 9,
+          "heap": 47401152,
+          "draw": {
+            "frame": 72,
+            "calls": 124,
+            "triangles": 327598,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 172,
+            "textures": 17
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        },
+        {
+          "mode": "dust",
+          "completeMs": 801.7,
+          "completeP95": 915.2,
+          "frames": 9,
+          "ms": 783.9,
+          "p95": 915.9,
+          "cpu": 3.3,
+          "gpu": 774.29,
+          "gpuSamples": 9,
+          "heap": 36616149,
+          "draw": {
+            "frame": 96,
+            "calls": 115,
+            "triangles": 359246,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 174,
+            "textures": 17
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        }
+      ]
+    },
+    "concurrentWithWebKit": {
+      "model": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "level": 1,
+      "snaps": [
+        {
+          "mode": "menu",
+          "completeMs": 997.8,
+          "completeP95": 1103.9,
+          "frames": 9,
+          "ms": 998.6,
+          "p95": 1105.3,
+          "cpu": 4.4,
+          "gpu": 974.67,
+          "gpuSamples": 9,
+          "heap": 45235614,
+          "draw": {
+            "frame": 47,
+            "calls": 27,
+            "triangles": 139210,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 39,
+            "textures": 13
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        },
+        {
+          "mode": "grid",
+          "completeMs": 1308.6,
+          "completeP95": 1483.3,
+          "frames": 9,
+          "ms": 1320.4,
+          "p95": 1485.6,
+          "cpu": 7,
+          "gpu": 1200.58,
+          "gpuSamples": 9,
+          "heap": 34702062,
+          "draw": {
+            "frame": 72,
+            "calls": 124,
+            "triangles": 327598,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 172,
+            "textures": 17
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        },
+        {
+          "mode": "dust",
+          "completeMs": 1483.6,
+          "completeP95": 1952,
+          "frames": 9,
+          "ms": 1430.8,
+          "p95": 1952.7,
+          "cpu": 5.8,
+          "gpu": 1410.99,
+          "gpuSamples": 9,
+          "heap": 35043284,
+          "draw": {
+            "frame": 96,
+            "calls": 115,
+            "triangles": 359246,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 174,
+            "textures": 17
+          },
+          "pixels": [
+            640,
+            360
+          ]
+        }
+      ]
+    }
+  },
+  "webkitTour": [
+    {
+      "preset": "Medium",
+      "viewport": [
+        720,
+        360
+      ],
+      "devicePixelRatio": 1,
+      "scenes": [
+        {
+          "name": "Dry lake",
+          "elapsedMs": 2574,
+          "sampleFrames": 10,
+          "fps": 3.9,
+          "frames": 10,
+          "ms": 293,
+          "p95": 477,
+          "cpu": 157,
+          "gpu": null,
+          "gpuSamples": 0,
+          "heap": null,
+          "draw": {
+            "frame": 52,
+            "calls": 127,
+            "triangles": 388268,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 181,
+            "textures": 17
+          },
+          "pixels": [
+            720,
+            360
+          ]
+        },
+        {
+          "name": "Jump",
+          "elapsedMs": 2536,
+          "sampleFrames": 20,
+          "fps": 7.9,
+          "frames": 20,
+          "ms": 114,
+          "p95": 337,
+          "cpu": 90,
+          "gpu": null,
+          "gpuSamples": 0,
+          "heap": null,
+          "draw": {
+            "frame": 105,
+            "calls": 91,
+            "triangles": 287768,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 185,
+            "textures": 17
+          },
+          "pixels": [
+            720,
+            360
+          ]
+        },
+        {
+          "name": "Oasis",
+          "elapsedMs": 2546,
+          "sampleFrames": 20,
+          "fps": 7.9,
+          "frames": 20,
+          "ms": 110,
+          "p95": 443,
+          "cpu": 85,
+          "gpu": null,
+          "gpuSamples": 0,
+          "heap": null,
+          "draw": {
+            "frame": 163,
+            "calls": 139,
+            "triangles": 528236,
+            "points": 0,
+            "lines": 0
+          },
+          "mem": {
+            "geometries": 232,
+            "textures": 18
+          },
+          "pixels": [
+            720,
+            360
+          ]
+        }
+      ]
+    }
+  ],
+  "webkitBudget": {
+    "Low": [
+      {
+        "scene": "grid",
+        "d": -32,
+        "prior": {
+          "distance": -32,
+          "ms": [
+            53,
+            46,
+            59,
+            47
+          ],
+          "calls": [
+            117,
+            117,
+            117,
+            117
+          ],
+          "triangles": [
+            287212,
+            287212,
+            287212,
+            287212
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 66,
+            "p95": 71,
+            "cpu": 47,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 133,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": -32,
+          "ms": [
+            60,
+            54,
+            57,
+            66
+          ],
+          "calls": [
+            117,
+            117,
+            117,
+            117
+          ],
+          "triangles": [
+            287212,
+            287212,
+            287212,
+            287212
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 72,
+            "p95": 75,
+            "cpu": 26,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 133,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1,
+        "triangles": 1
+      },
+      {
+        "scene": "dust",
+        "d": 13,
+        "current": {
+          "distance": 13.208596533810692,
+          "ms": [
+            62,
+            70,
+            52,
+            52
+          ],
+          "calls": [
+            100,
+            100,
+            100,
+            100
+          ],
+          "triangles": [
+            232760,
+            232760,
+            232760,
+            232760
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 70,
+            "p95": 85,
+            "cpu": 20,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 136,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 13.404247465850744,
+          "ms": [
+            56,
+            59,
+            82,
+            80
+          ],
+          "calls": [
+            110,
+            110,
+            110,
+            110
+          ],
+          "triangles": [
+            286720,
+            286720,
+            286720,
+            286720
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 69,
+            "p95": 91,
+            "cpu": 24,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 134,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9090909090909091,
+        "triangles": 0.8118024553571429
+      },
+      {
+        "scene": "jump",
+        "d": 162,
+        "prior": {
+          "distance": 162.10242365328497,
+          "ms": [
+            74,
+            58,
+            60,
+            65
+          ],
+          "calls": [
+            83,
+            83,
+            83,
+            83
+          ],
+          "triangles": [
+            238014,
+            238014,
+            238014,
+            238014
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 69,
+            "p95": 85,
+            "cpu": 20,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 141,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 162.2931954024815,
+          "ms": [
+            46,
+            53,
+            44,
+            56
+          ],
+          "calls": [
+            72,
+            72,
+            72,
+            72
+          ],
+          "triangles": [
+            198890,
+            198890,
+            198890,
+            198890
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 54,
+            "p95": 63,
+            "cpu": 16,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 138,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.8674698795180723,
+        "triangles": 0.8356231146067038
+      },
+      {
+        "scene": "arch",
+        "d": 401,
+        "current": {
+          "distance": 401.3799554144724,
+          "ms": [
+            54,
+            56,
+            73,
+            61
+          ],
+          "calls": [
+            103,
+            103,
+            103,
+            103
+          ],
+          "triangles": [
+            222514,
+            222514,
+            222514,
+            222514
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 66,
+            "p95": 81,
+            "cpu": 18,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 169,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 401.4759782985651,
+          "ms": [
+            48,
+            66,
+            67,
+            51
+          ],
+          "calls": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "triangles": [
+            237978,
+            237978,
+            237978,
+            237978
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 76,
+            "p95": 76,
+            "cpu": 19,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 161,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1.0729166666666667,
+        "triangles": 0.9350192034557816
+      },
+      {
+        "scene": "canyon",
+        "d": 580,
+        "prior": {
+          "distance": 580.1715957791097,
+          "ms": [
+            60,
+            75,
+            56,
+            55
+          ],
+          "calls": [
+            104,
+            104,
+            104,
+            104
+          ],
+          "triangles": [
+            245504,
+            245504,
+            245504,
+            245504
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 75,
+            "p95": 91,
+            "cpu": 20,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 189,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 580.2316648793852,
+          "ms": [
+            60,
+            65,
+            68,
+            60
+          ],
+          "calls": [
+            110,
+            110,
+            110,
+            110
+          ],
+          "triangles": [
+            262090,
+            262090,
+            262090,
+            262090
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 77,
+            "p95": 82,
+            "cpu": 19,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 201,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1.0576923076923077,
+        "triangles": 1.067558980709072
+      },
+      {
+        "scene": "approach",
+        "d": 950,
+        "current": {
+          "distance": 950.501174274198,
+          "ms": [
+            45,
+            62,
+            46,
+            52
+          ],
+          "calls": [
+            126,
+            126,
+            126,
+            126
+          ],
+          "triangles": [
+            310782,
+            310782,
+            310782,
+            310782
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 56,
+            "p95": 78,
+            "cpu": 24,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 241,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 950.066408607799,
+          "ms": [
+            70,
+            77,
+            57,
+            56
+          ],
+          "calls": [
+            126,
+            126,
+            126,
+            126
+          ],
+          "triangles": [
+            310730,
+            310730,
+            310730,
+            310730
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 83,
+            "p95": 88,
+            "cpu": 28,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 243,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1,
+        "triangles": 1.0001673478582693
+      },
+      {
+        "scene": "water",
+        "d": 1006,
+        "prior": {
+          "distance": 1006.4058875537877,
+          "ms": [
+            54,
+            61,
+            53,
+            50
+          ],
+          "calls": [
+            104,
+            104,
+            104,
+            104
+          ],
+          "triangles": [
+            270620,
+            270620,
+            270620,
+            270620
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 63,
+            "p95": 77,
+            "cpu": 20,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 244,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 1006.3828727362171,
+          "ms": [
+            56,
+            58,
+            54,
+            63
+          ],
+          "calls": [
+            104,
+            104,
+            104,
+            110
+          ],
+          "triangles": [
+            257742,
+            257742,
+            257742,
+            261566
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 66,
+            "p95": 66,
+            "cpu": 29,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 242,
+              "textures": 15
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1.0144230769230769,
+        "triangles": 0.9559456063853373
+      },
+      {
+        "scene": "ford",
+        "d": 1042,
+        "current": {
+          "distance": 1042.4023869625817,
+          "ms": [
+            40,
+            56,
+            56,
+            49
+          ],
+          "calls": [
+            87,
+            90,
+            87,
+            87
+          ],
+          "triangles": [
+            217528,
+            219960,
+            217528,
+            217528
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 65,
+            "p95": 65,
+            "cpu": 27,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 246,
+              "textures": 15
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 1042.0941839661637,
+          "ms": [
+            44,
+            70,
+            49,
+            57
+          ],
+          "calls": [
+            89,
+            89,
+            89,
+            89
+          ],
+          "triangles": [
+            231012,
+            231012,
+            231012,
+            231012
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 57,
+            "p95": 86,
+            "cpu": 17,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 248,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9859550561797753,
+        "triangles": 0.944262635707236
+      },
+      {
+        "scene": "exit",
+        "d": 1090,
+        "prior": {
+          "distance": 1090.2711604425485,
+          "ms": [
+            68,
+            48,
+            56,
+            73
+          ],
+          "calls": [
+            86,
+            86,
+            86,
+            86
+          ],
+          "triangles": [
+            197096,
+            197096,
+            197096,
+            197096
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 65,
+            "p95": 77,
+            "cpu": 15,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 250,
+              "textures": 14
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 1090.4165766533129,
+          "ms": [
+            44,
+            42,
+            48,
+            40
+          ],
+          "calls": [
+            82,
+            82,
+            82,
+            82
+          ],
+          "triangles": [
+            183796,
+            183796,
+            183796,
+            183796
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 54,
+            "p95": 58,
+            "cpu": 15,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 248,
+              "textures": 15
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9534883720930233,
+        "triangles": 0.9325201932053415
+      }
+    ],
+    "Medium": [
+      {
+        "scene": "grid",
+        "d": -32,
+        "prior": {
+          "distance": -32,
+          "ms": [
+            257,
+            183,
+            219,
+            163
+          ],
+          "calls": [
+            124,
+            124,
+            124,
+            124
+          ],
+          "triangles": [
+            327598,
+            327598,
+            327598,
+            327598
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 261,
+            "p95": 303,
+            "cpu": 172,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 172,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": -32,
+          "ms": [
+            161,
+            113,
+            188,
+            190
+          ],
+          "calls": [
+            124,
+            124,
+            124,
+            124
+          ],
+          "triangles": [
+            327598,
+            327598,
+            327598,
+            327598
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 178,
+            "p95": 259,
+            "cpu": 177,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 172,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1,
+        "triangles": 1
+      },
+      {
+        "scene": "dust",
+        "d": 13,
+        "current": {
+          "distance": 13.208596533810692,
+          "ms": [
+            281,
+            236,
+            203,
+            206
+          ],
+          "calls": [
+            112,
+            112,
+            112,
+            112
+          ],
+          "triangles": [
+            335714,
+            335714,
+            335714,
+            335714
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 284,
+            "p95": 301,
+            "cpu": 194,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 174,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 13.404247465850744,
+          "ms": [
+            198,
+            292,
+            202,
+            221
+          ],
+          "calls": [
+            119,
+            119,
+            119,
+            119
+          ],
+          "triangles": [
+            378244,
+            378244,
+            378244,
+            378244
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 253,
+            "p95": 310,
+            "cpu": 210,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 174,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9411764705882353,
+        "triangles": 0.8875593532217299
+      },
+      {
+        "scene": "jump",
+        "d": 162,
+        "prior": {
+          "distance": 162.10242365328497,
+          "ms": [
+            229,
+            195,
+            301,
+            227
+          ],
+          "calls": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "triangles": [
+            337062,
+            337062,
+            337062,
+            337062
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 247,
+            "p95": 359,
+            "cpu": 219,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 176,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 162.2931954024815,
+          "ms": [
+            204,
+            196,
+            201,
+            200
+          ],
+          "calls": [
+            88,
+            88,
+            88,
+            88
+          ],
+          "triangles": [
+            333648,
+            333648,
+            333648,
+            333648
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 231,
+            "p95": 251,
+            "cpu": 191,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 175,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9166666666666666,
+        "triangles": 0.9898712996422023
+      },
+      {
+        "scene": "arch",
+        "d": 401,
+        "current": {
+          "distance": 401.3799554144724,
+          "ms": [
+            212,
+            182,
+            226,
+            228
+          ],
+          "calls": [
+            111,
+            111,
+            111,
+            111
+          ],
+          "triangles": [
+            293574,
+            293574,
+            293574,
+            293574
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 228,
+            "p95": 281,
+            "cpu": 220,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 196,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 401.4759782985651,
+          "ms": [
+            363,
+            215,
+            240,
+            164
+          ],
+          "calls": [
+            106,
+            106,
+            106,
+            106
+          ],
+          "triangles": [
+            326824,
+            326824,
+            326824,
+            326824
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 271,
+            "p95": 388,
+            "cpu": 202,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 189,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1.0471698113207548,
+        "triangles": 0.8982632854380339
+      },
+      {
+        "scene": "canyon",
+        "d": 580,
+        "prior": {
+          "distance": 580.1715957791097,
+          "ms": [
+            184,
+            145,
+            137,
+            179
+          ],
+          "calls": [
+            115,
+            115,
+            115,
+            115
+          ],
+          "triangles": [
+            343032,
+            343032,
+            343032,
+            343032
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 193,
+            "p95": 198,
+            "cpu": 137,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 208,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 580.2316648793852,
+          "ms": [
+            169,
+            187,
+            163,
+            142
+          ],
+          "calls": [
+            121,
+            121,
+            121,
+            121
+          ],
+          "triangles": [
+            344504,
+            344504,
+            344504,
+            344504
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 179,
+            "p95": 218,
+            "cpu": 155,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 219,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1.0521739130434782,
+        "triangles": 1.00429114484946
+      },
+      {
+        "scene": "approach",
+        "d": 950,
+        "current": {
+          "distance": 950.501174274198,
+          "ms": [
+            153,
+            208,
+            113,
+            300
+          ],
+          "calls": [
+            134,
+            134,
+            134,
+            192
+          ],
+          "triangles": [
+            390240,
+            390240,
+            390240,
+            688778
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 205,
+            "p95": 225,
+            "cpu": 196,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 244,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 950.066408607799,
+          "ms": [
+            165,
+            191,
+            208,
+            273
+          ],
+          "calls": [
+            136,
+            136,
+            136,
+            195
+          ],
+          "triangles": [
+            403750,
+            403750,
+            403750,
+            702290
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 212,
+            "p95": 221,
+            "cpu": 203,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 244,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9850746268656716,
+        "triangles": 0.9717581027833231
+      },
+      {
+        "scene": "water",
+        "d": 1006,
+        "prior": {
+          "distance": 1006.4058875537877,
+          "ms": [
+            103,
+            197,
+            168,
+            207
+          ],
+          "calls": [
+            112,
+            156,
+            112,
+            112
+          ],
+          "triangles": [
+            357252,
+            599434,
+            357252,
+            357252
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 186,
+            "p95": 214,
+            "cpu": 185,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 245,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 1006.3828727362171,
+          "ms": [
+            211,
+            214,
+            125,
+            148
+          ],
+          "calls": [
+            111,
+            155,
+            111,
+            111
+          ],
+          "triangles": [
+            331228,
+            573306,
+            331228,
+            331228
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 237,
+            "p95": 268,
+            "cpu": 144,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 244,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.991869918699187,
+        "triangles": 0.9376492200168742
+      },
+      {
+        "scene": "ford",
+        "d": 1042,
+        "current": {
+          "distance": 1042.4023869625817,
+          "ms": [
+            233,
+            253,
+            117,
+            292
+          ],
+          "calls": [
+            96,
+            96,
+            96,
+            137
+          ],
+          "triangles": [
+            295740,
+            295740,
+            295740,
+            501882
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 251,
+            "p95": 269,
+            "cpu": 208,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 248,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 1042.0941839661637,
+          "ms": [
+            152,
+            145,
+            144,
+            229
+          ],
+          "calls": [
+            99,
+            99,
+            99,
+            142
+          ],
+          "triangles": [
+            322488,
+            322488,
+            322488,
+            530020
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 194,
+            "p95": 198,
+            "cpu": 137,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 249,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9681093394077449,
+        "triangles": 0.9276239345462122
+      },
+      {
+        "scene": "exit",
+        "d": 1090,
+        "prior": {
+          "distance": 1090.2711604425485,
+          "ms": [
+            181,
+            183,
+            128,
+            139
+          ],
+          "calls": [
+            94,
+            94,
+            94,
+            94
+          ],
+          "triangles": [
+            283496,
+            283496,
+            283496,
+            283496
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 197,
+            "p95": 204,
+            "cpu": 132,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 251,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 1090.4165766533129,
+          "ms": [
+            115,
+            161,
+            105,
+            154
+          ],
+          "calls": [
+            89,
+            89,
+            89,
+            89
+          ],
+          "triangles": [
+            264940,
+            264940,
+            264940,
+            264940
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 130,
+            "p95": 191,
+            "cpu": 113,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 250,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9468085106382979,
+        "triangles": 0.9345458136975477
+      }
+    ],
+    "High": [
+      {
+        "scene": "grid",
+        "d": -32,
+        "prior": {
+          "distance": -32,
+          "ms": [
+            352,
+            195,
+            198,
+            153
+          ],
+          "calls": [
+            125,
+            125,
+            125,
+            125
+          ],
+          "triangles": [
+            344296,
+            344296,
+            344296,
+            344296
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 223,
+            "p95": 414,
+            "cpu": 186,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 172,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": -32,
+          "ms": [
+            224,
+            257,
+            264,
+            192
+          ],
+          "calls": [
+            125,
+            125,
+            125,
+            125
+          ],
+          "triangles": [
+            344296,
+            344296,
+            344296,
+            344296
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 295,
+            "p95": 301,
+            "cpu": 198,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 172,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1,
+        "triangles": 1
+      },
+      {
+        "scene": "dust",
+        "d": 13,
+        "current": {
+          "distance": 13.208596533810692,
+          "ms": [
+            157,
+            227,
+            205,
+            295
+          ],
+          "calls": [
+            122,
+            122,
+            122,
+            122
+          ],
+          "triangles": [
+            465962,
+            465962,
+            465962,
+            465962
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 243,
+            "p95": 262,
+            "cpu": 219,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 172,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 13.404247465850744,
+          "ms": [
+            305,
+            391,
+            248,
+            244
+          ],
+          "calls": [
+            130,
+            130,
+            130,
+            130
+          ],
+          "triangles": [
+            514372,
+            514372,
+            514372,
+            514372
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 329,
+            "p95": 405,
+            "cpu": 241,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 172,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9384615384615385,
+        "triangles": 0.905885234810604
+      },
+      {
+        "scene": "jump",
+        "d": 162,
+        "prior": {
+          "distance": 162.10242365328497,
+          "ms": [
+            231,
+            157,
+            214,
+            283
+          ],
+          "calls": [
+            104,
+            104,
+            104,
+            104
+          ],
+          "triangles": [
+            411718,
+            411718,
+            411718,
+            411718
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 234,
+            "p95": 277,
+            "cpu": 200,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 174,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 162.2931954024815,
+          "ms": [
+            109,
+            101,
+            99,
+            92
+          ],
+          "calls": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "triangles": [
+            404734,
+            404734,
+            404734,
+            404734
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 113,
+            "p95": 120,
+            "cpu": 88,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 173,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9230769230769231,
+        "triangles": 0.9830369330464056
+      },
+      {
+        "scene": "arch",
+        "d": 401,
+        "current": {
+          "distance": 401.3799554144724,
+          "ms": [
+            109,
+            160,
+            110,
+            94
+          ],
+          "calls": [
+            120,
+            120,
+            120,
+            120
+          ],
+          "triangles": [
+            381612,
+            381612,
+            381612,
+            381612
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 119,
+            "p95": 171,
+            "cpu": 103,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 193,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 401.4759782985651,
+          "ms": [
+            104,
+            126,
+            90,
+            219
+          ],
+          "calls": [
+            114,
+            114,
+            114,
+            114
+          ],
+          "triangles": [
+            401784,
+            401784,
+            401784,
+            401784
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 112,
+            "p95": 140,
+            "cpu": 102,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 187,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1.0526315789473684,
+        "triangles": 0.9497939191207215
+      },
+      {
+        "scene": "canyon",
+        "d": 580,
+        "prior": {
+          "distance": 580.1715957791097,
+          "ms": [
+            114,
+            107,
+            135,
+            111
+          ],
+          "calls": [
+            123,
+            123,
+            123,
+            123
+          ],
+          "triangles": [
+            405060,
+            405060,
+            405060,
+            405060
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 124,
+            "p95": 145,
+            "cpu": 105,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 206,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 580.2316648793852,
+          "ms": [
+            100,
+            102,
+            146,
+            112
+          ],
+          "calls": [
+            130,
+            130,
+            130,
+            130
+          ],
+          "triangles": [
+            425492,
+            425492,
+            425492,
+            425492
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 113,
+            "p95": 156,
+            "cpu": 106,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 216,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1.056910569105691,
+        "triangles": 1.0504419098405176
+      },
+      {
+        "scene": "approach",
+        "d": 950,
+        "current": {
+          "distance": 950.501174274198,
+          "ms": [
+            97,
+            166,
+            107,
+            163
+          ],
+          "calls": [
+            140,
+            198,
+            140,
+            198
+          ],
+          "triangles": [
+            453800,
+            752962,
+            453800,
+            752962
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 116,
+            "p95": 176,
+            "cpu": 137,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 243,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 950.066408607799,
+          "ms": [
+            110,
+            182,
+            117,
+            148
+          ],
+          "calls": [
+            143,
+            202,
+            143,
+            202
+          ],
+          "triangles": [
+            485794,
+            784958,
+            485794,
+            784958
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 149,
+            "p95": 192,
+            "cpu": 141,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 243,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9797101449275363,
+        "triangles": 0.9496439903301352
+      },
+      {
+        "scene": "water",
+        "d": 1006,
+        "prior": {
+          "distance": 1006.4058875537877,
+          "ms": [
+            125,
+            152,
+            101,
+            110
+          ],
+          "calls": [
+            118,
+            162,
+            118,
+            162
+          ],
+          "triangles": [
+            412016,
+            654510,
+            412016,
+            654510
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 134,
+            "p95": 168,
+            "cpu": 105,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 244,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 1006.3828727362171,
+          "ms": [
+            104,
+            154,
+            95,
+            115
+          ],
+          "calls": [
+            117,
+            161,
+            117,
+            161
+          ],
+          "triangles": [
+            381686,
+            623972,
+            381686,
+            623972
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 116,
+            "p95": 164,
+            "cpu": 110,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 243,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9928571428571429,
+        "triangles": 0.9429287237254413
+      },
+      {
+        "scene": "ford",
+        "d": 1042,
+        "current": {
+          "distance": 1042.4023869625817,
+          "ms": [
+            104,
+            148,
+            75,
+            117
+          ],
+          "calls": [
+            106,
+            147,
+            106,
+            147
+          ],
+          "triangles": [
+            359744,
+            567830,
+            359744,
+            567830
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 113,
+            "p95": 157,
+            "cpu": 111,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 247,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 1042.0941839661637,
+          "ms": [
+            110,
+            127,
+            96,
+            158
+          ],
+          "calls": [
+            109,
+            152,
+            109,
+            152
+          ],
+          "triangles": [
+            383790,
+            593266,
+            383790,
+            593266
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 137,
+            "p95": 153,
+            "cpu": 120,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 248,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9693486590038314,
+        "triangles": 0.9493560246290899
+      },
+      {
+        "scene": "exit",
+        "d": 1090,
+        "prior": {
+          "distance": 1090.2711604425485,
+          "ms": [
+            104,
+            92,
+            163,
+            87
+          ],
+          "calls": [
+            100,
+            100,
+            100,
+            100
+          ],
+          "triangles": [
+            347988,
+            347988,
+            347988,
+            347988
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 114,
+            "p95": 177,
+            "cpu": 87,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 250,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 1090.4165766533129,
+          "ms": [
+            101,
+            102,
+            105,
+            73
+          ],
+          "calls": [
+            97,
+            97,
+            97,
+            97
+          ],
+          "triangles": [
+            340162,
+            340162,
+            340162,
+            340162
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 115,
+            "p95": 138,
+            "cpu": 95,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 249,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.97,
+        "triangles": 0.9775107187604171
+      }
+    ],
+    "Ultra": [
+      {
+        "scene": "grid",
+        "d": -32,
+        "prior": {
+          "distance": -32,
+          "ms": [
+            354,
+            294,
+            327,
+            308
+          ],
+          "calls": [
+            125,
+            125,
+            125,
+            125
+          ],
+          "triangles": [
+            371258,
+            371258,
+            371258,
+            371258
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 367,
+            "p95": 375,
+            "cpu": 302,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 172,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": -32,
+          "ms": [
+            322,
+            307,
+            354,
+            293
+          ],
+          "calls": [
+            125,
+            125,
+            125,
+            125
+          ],
+          "triangles": [
+            371258,
+            371258,
+            371258,
+            371258
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 335,
+            "p95": 366,
+            "cpu": 299,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 172,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1,
+        "triangles": 1
+      },
+      {
+        "scene": "dust",
+        "d": 13,
+        "current": {
+          "distance": 13.208596533810692,
+          "ms": [
+            343,
+            433,
+            342,
+            353
+          ],
+          "calls": [
+            123,
+            123,
+            123,
+            123
+          ],
+          "triangles": [
+            476496,
+            476496,
+            476496,
+            476496
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 351,
+            "p95": 450,
+            "cpu": 347,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 172,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 13.404247465850744,
+          "ms": [
+            377,
+            351,
+            396,
+            326
+          ],
+          "calls": [
+            132,
+            132,
+            132,
+            132
+          ],
+          "triangles": [
+            534290,
+            534290,
+            534290,
+            534290
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 385,
+            "p95": 405,
+            "cpu": 319,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 172,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9318181818181818,
+        "triangles": 0.8918302794362613
+      },
+      {
+        "scene": "jump",
+        "d": 162,
+        "prior": {
+          "distance": 162.10242365328497,
+          "ms": [
+            314,
+            370,
+            370,
+            303
+          ],
+          "calls": [
+            104,
+            104,
+            104,
+            104
+          ],
+          "triangles": [
+            415336,
+            415336,
+            415336,
+            415336
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 380,
+            "p95": 380,
+            "cpu": 363,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 174,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 162.2931954024815,
+          "ms": [
+            311,
+            317,
+            251,
+            250
+          ],
+          "calls": [
+            98,
+            98,
+            98,
+            98
+          ],
+          "triangles": [
+            422062,
+            422062,
+            422062,
+            422062
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 321,
+            "p95": 360,
+            "cpu": 245,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 173,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9423076923076923,
+        "triangles": 1.0161941175337559
+      },
+      {
+        "scene": "arch",
+        "d": 401,
+        "current": {
+          "distance": 401.3799554144724,
+          "ms": [
+            320,
+            390,
+            313,
+            388
+          ],
+          "calls": [
+            123,
+            123,
+            123,
+            123
+          ],
+          "triangles": [
+            415572,
+            415572,
+            415572,
+            415572
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 328,
+            "p95": 398,
+            "cpu": 382,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 191,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 401.4759782985651,
+          "ms": [
+            325,
+            298,
+            275,
+            283
+          ],
+          "calls": [
+            117,
+            117,
+            117,
+            117
+          ],
+          "triangles": [
+            430552,
+            430552,
+            430552,
+            430552
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 309,
+            "p95": 333,
+            "cpu": 277,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 186,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1.0512820512820513,
+        "triangles": 0.9652074546163995
+      },
+      {
+        "scene": "canyon",
+        "d": 580,
+        "prior": {
+          "distance": 580.1715957791097,
+          "ms": [
+            368,
+            392,
+            378,
+            354
+          ],
+          "calls": [
+            126,
+            126,
+            126,
+            126
+          ],
+          "triangles": [
+            433344,
+            433344,
+            433344,
+            433344
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 386,
+            "p95": 400,
+            "cpu": 348,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 205,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 580.2316648793852,
+          "ms": [
+            378,
+            317,
+            362,
+            322
+          ],
+          "calls": [
+            133,
+            133,
+            133,
+            133
+          ],
+          "triangles": [
+            459382,
+            459382,
+            459382,
+            459382
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 370,
+            "p95": 388,
+            "cpu": 316,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 214,
+              "textures": 17
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 1.0555555555555556,
+        "triangles": 1.0600862132624427
+      },
+      {
+        "scene": "approach",
+        "d": 950,
+        "current": {
+          "distance": 950.501174274198,
+          "ms": [
+            395,
+            368,
+            343,
+            337
+          ],
+          "calls": [
+            200,
+            200,
+            200,
+            200
+          ],
+          "triangles": [
+            772846,
+            772846,
+            772846,
+            772846
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 377,
+            "p95": 405,
+            "cpu": 337,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 242,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 950.066408607799,
+          "ms": [
+            409,
+            357,
+            360,
+            344
+          ],
+          "calls": [
+            207,
+            207,
+            207,
+            207
+          ],
+          "triangles": [
+            836668,
+            836668,
+            836668,
+            836668
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 373,
+            "p95": 417,
+            "cpu": 352,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 240,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.966183574879227,
+        "triangles": 0.9237188466631926
+      },
+      {
+        "scene": "water",
+        "d": 1006,
+        "prior": {
+          "distance": 1006.4058875537877,
+          "ms": [
+            328,
+            455,
+            316,
+            461
+          ],
+          "calls": [
+            173,
+            173,
+            173,
+            173
+          ],
+          "triangles": [
+            746294,
+            746294,
+            746294,
+            746294
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 336,
+            "p95": 472,
+            "cpu": 444,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 241,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 1006.3828727362171,
+          "ms": [
+            306,
+            338,
+            306,
+            387
+          ],
+          "calls": [
+            163,
+            163,
+            163,
+            163
+          ],
+          "triangles": [
+            639354,
+            639354,
+            639354,
+            639354
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 344,
+            "p95": 353,
+            "cpu": 330,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 242,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9421965317919075,
+        "triangles": 0.8567052662891568
+      },
+      {
+        "scene": "ford",
+        "d": 1042,
+        "current": {
+          "distance": 1042.4023869625817,
+          "ms": [
+            343,
+            391,
+            376,
+            381
+          ],
+          "calls": [
+            151,
+            151,
+            151,
+            151
+          ],
+          "triangles": [
+            598462,
+            598462,
+            598462,
+            598462
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 386,
+            "p95": 408,
+            "cpu": 375,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 246,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "prior": {
+          "distance": 1042.0941839661637,
+          "ms": [
+            419,
+            454,
+            370,
+            415
+          ],
+          "calls": [
+            163,
+            163,
+            163,
+            163
+          ],
+          "triangles": [
+            694650,
+            694650,
+            694650,
+            694650
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 432,
+            "p95": 471,
+            "cpu": 408,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 245,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9263803680981595,
+        "triangles": 0.8615302670409559
+      },
+      {
+        "scene": "exit",
+        "d": 1090,
+        "prior": {
+          "distance": 1090.2711604425485,
+          "ms": [
+            335,
+            363,
+            383,
+            364
+          ],
+          "calls": [
+            103,
+            103,
+            103,
+            103
+          ],
+          "triangles": [
+            408586,
+            408586,
+            408586,
+            408586
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 379,
+            "p95": 392,
+            "cpu": 355,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 247,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "current": {
+          "distance": 1090.4165766533129,
+          "ms": [
+            319,
+            338,
+            321,
+            364
+          ],
+          "calls": [
+            99,
+            99,
+            99,
+            99
+          ],
+          "triangles": [
+            381742,
+            381742,
+            381742,
+            381742
+          ],
+          "info": {
+            "frames": 3,
+            "ms": 332,
+            "p95": 355,
+            "cpu": 312,
+            "gpu": null,
+            "gpuSamples": 0,
+            "heap": null,
+            "mem": {
+              "geometries": 248,
+              "textures": 18
+            },
+            "pixels": [
+              640,
+              360
+            ]
+          }
+        },
+        "calls": 0.9611650485436893,
+        "triangles": 0.9343002452360091
+      }
+    ]
+  }
+}

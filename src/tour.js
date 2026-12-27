@@ -17,7 +17,7 @@ export async function measureTour({preset,prepare,draw,reset,read}){
     return t
   }
   try{
-    for(const [name,seconds] of [['Dry lake',1.1],['Jump',5.1],['Oasis',31.6]]){
+    for(const [name,seconds] of [['Dry lake',1.1],['Jump',5.6],['Oasis',32.3]]){
       prepare(seconds)
       status.innerHTML='<span>'+name+'</span><small>'+preset+' · '+(report.scenes.length+1)+' / 3</small>'
       const warm=await frame()
