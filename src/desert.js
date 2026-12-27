@@ -53,7 +53,7 @@ export async function desert(scene,renderer,decalsReady){
   const clusters=scatter(props,footprints)
   arch(cliffs,rockMat)
   const banners=markers(props),frustum=new T.Frustum(),clip=new T.Matrix4(),bounds=new T.Sphere()
-  return {global,light,sky,relief,ground,cliffs,props,clusters,frustum,
+  return {global,light,sky,relief,ground,cliffs,vista,props,clusters,frustum,
     update(cam,p,t,level,menu){
       vista.visible=menu;cliffs.visible=props.visible=!menu
       global.mist.value=menu||level<2?0:.076*smooth(159,72,hypot(p.x-381,p.z+8))
@@ -61,6 +61,7 @@ export async function desert(scene,renderer,decalsReady){
       const dir=global.sunlight.value
       dir.set(-.415+sin(t*.006)*.083,.24+sin(t*.007)*.036,-.88).normalize()
       if(menu)dir.set(-.565,.151,-.854).normalize()
+      if(level===3)dir.set(menu?-.565:-.155,menu?.17:.214,menu?-.854:-.985).normalize()
       sky.position.copy(cam.position)
       for(const tile of ground.children){
         const {cx,cz,dense,sparse}=tile.userData
@@ -75,7 +76,7 @@ export async function desert(scene,renderer,decalsReady){
         frustum.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
         for(const m of clusters){
           const {items,type,fine,far}=m.userData
-          if(fine&&!level){m.visible=false;continue}
+          if(fine&&(!level||level===3)){m.visible=false;continue}
           let total=0,casts=false
           const detailRange=(type<4?18:type<=5?30:19)+level*9
           const range=fine?15+level*5:(type<4?85:type<6?165:65)*(.67+.24*level)

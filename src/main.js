@@ -6,6 +6,7 @@ import {desert} from './desert.js'
 import {vehicle} from './cars.js'
 import {Race,dt} from './race.js'
 import {clamp,sin,cos,elevation,basin,sample,length,angle,abs,hypot,smooth,mix,nearestBarrier} from './course.js'
+import {ultraRatio,resolutionController} from './resolution.js'
 import {monitor} from './measure.js'
 import {surfaces,atmosphere,film} from './effects.js'
 import {Motor} from './audio.js'
@@ -44,15 +45,19 @@ async function launch(){
   let race=new Race(),mode='menu',time=0,last=0,quality=options.auto?choose():options.level,scale=1
   let wait=0,acc=0,frozen=false,contextLost=false,disposed=false,resizePending=true,frameId
   const demo={...race.player,x:0,z:30,y:elevation(0,30),yaw:0}
+  let ultra,request=0,adjustScale
   const resize=()=>{
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
     camera.aspect=w/h
     camera.updateProjectionMatrix()
-    const cap=[500000,940000,1700000,2850000][quality]
-    const ratio=qa?1:Math.min(devicePixelRatio,[1,1.35,1.68,2][quality],Math.sqrt(cap/(w*h)))*scale
+    const cap=[500000,940000,1700000][quality]
+    const native=quality===3?ultraRatio(w,h,devicePixelRatio):
+      Math.min(devicePixelRatio,[1,1.35,1.68][quality],Math.sqrt(cap/(w*h)))
+    const ratio=qa?1:native*scale
     renderer.setPixelRatio(ratio)
     renderer.setSize(w,h,false)
+    ultra?.lens.resize(canvas.width,canvas.height)
     resizePending=false
   }
   resize()
@@ -66,12 +71,36 @@ async function launch(){
   await pauseFrame()
   const models=race.cars.map(c=>vehicle(scene,c,world.global.strata.value))
   const dust=atmosphere(scene,world),water=surfaces(scene,world,renderer),grade=film(renderer,world)
-  shareAir(scene,world.global)
+  const finishes=shareAir(scene,world.global)
   $('#progress').value=84
   await document.fonts.ready
   await pauseFrame()
   let meter=monitor(renderer),nextRead=0,slow=0,quick=0,shadowTime=-1,previousMode=null
-  function selectQuality(q){
+  const notice=document.createElement('div')
+  notice.id='graphicsNotice'
+  notice.setAttribute('role','status')
+  document.body.appendChild(notice)
+  async function selectQuality(q){
+    const ticket=++request
+    notice.textContent=''
+    if(q===3&&!ultra){
+      notice.textContent='Loading Ultra…'
+      try{
+        const assets=await import('./ultra/index.js').then(m=>m.loadUltra())
+        if(disposed||ticket!==request){assets.dispose();return}
+        ultra=assets.install(scene,world,models,finishes,water,grade)
+        notice.textContent=''
+        adjustScale=resolutionController()
+      }catch(error){
+        if(disposed||ticket!==request)return
+        console.error('Ultra assets unavailable',error)
+        notice.textContent='Ultra unavailable · Using High'
+        setTimeout(()=>{if(ticket===request)notice.textContent=''},6000)
+        q=2
+      }
+    }else if(q!==3&&ultra){
+      ultra.dispose();ultra=null
+    }
     quality=q;scale=1
     const sh=world.light.shadow,size=[512,1024,1536,2048][q]
     if(size!==sh.mapSize.x){
@@ -86,7 +115,7 @@ async function launch(){
     const fixed=preset.findIndex(name=>name.toLowerCase()===params.get('benchmark').toLowerCase())
     quality=fixed<0?choose():fixed
   }
-  selectQuality(quality)
+  await selectQuality(quality)
   const focus=V(),target=V(),eye=V()
   let heading=0,travel=0,boom=0,look=0,fov=55,ySpeed=0
   function snap(){
@@ -211,7 +240,7 @@ async function launch(){
     e.preventDefault();contextLost=true;background()
     // Detach target listeners while the old context is still lost. On restore
     // Three.js constructs new GL state, which cannot delete the old handles.
-    world.relief.reset();water.reset();grade.reset()
+    world.relief.reset();water.reset();grade.reset();ultra?.lens.reset()
     world.light.shadow.map?.dispose();world.light.shadow.map=null
     $('#load').hidden=false;$('#status').textContent='Restoring graphics'
   })
@@ -243,13 +272,18 @@ async function launch(){
     }
   }
   function readStats(){
-    if(benchmark||!(options.stats||options.auto&&!qa)||time<nextRead||frozen)return
+    if(benchmark||!(options.stats||(options.auto||ultra)&&!qa)||time<nextRead||frozen)return
     const m=meter.read()
     nextRead=time+.88
     if(!m.ms)return
     if(options.stats){
       $('#stats').hidden=false
       $('#stats').textContent=preset[quality]+'  '+Math.round(1000/m.ms)+' fps  '+m.ms+' ms  CPU '+m.cpu+'  GPU '+(m.gpu??'—')+'  '+m.pixels.join('×')
+    }
+    if(ultra&&!qa){
+      const next=adjustScale(scale,m)
+      if(next!==scale){scale=next;resizePending=true;meter.reset()}
+      return
     }
     if(!options.auto||qa||m.frames<24)return
     const limit=quality===0?34:22
@@ -285,6 +319,7 @@ async function launch(){
       const q=i?race.cars[i]:p
       v.update(q,time,hypot(p.x-q.x,p.z-q.z),quality,!menu||!i)
     })
+    ultra?.update()
     dust.update(race.cars,p,time,delta,quality,menu)
     if(!menu)hud(race,wait,time)
     motor.update(p,menu?[p]:race.cars)
@@ -299,12 +334,12 @@ async function launch(){
     water.update(camera,p,quality,menu)
     if(dirty){renderer.shadowMap.needsUpdate=true;shadowTime=time}
     previousMode=mode
-    grade.render(scene,camera,p,quality)
+    grade.render(scene,camera,p,quality,ultra?.lens)
     meter.end()
     readStats()
   }
   // Manual draws in deterministic QA mode only. No automated driving in regular sessions.
-  if(qa)window.qa={get info(){return meter.read()},reset:()=>meter.reset(),get state(){
+  if(qa)window.qa={get camera(){return [...camera.matrixWorld.elements,...camera.projectionMatrix.elements]},get info(){return meter.read()},reset:()=>meter.reset(),get state(){
     const c=race.player
     return {mode,frozen,realistic:race.realistic,wait,d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,
       rpm:c.rpm,gear:c.gear,engine:motor.engine?.node.constructor.name,
@@ -338,6 +373,7 @@ async function launch(){
   addEventListener('pagehide',e=>{
     if(e.persisted){background();return}
     disposed=true;cancelAnimationFrame(frameId)
+    ultra?.dispose()
     motor.dispose();meter.dispose();water.dispose();grade.dispose();world.relief.dispose()
     const resources=new Set()
     scene.traverse(m=>{

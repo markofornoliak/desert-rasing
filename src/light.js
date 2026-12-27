@@ -14,11 +14,11 @@ export function lightRig(scene,global){
 // Layer the same aerial perspective on top of each built-in shading model.
 // mvPosition already includes the instance and any parent transforms.
 export function shareAir(scene,uniforms){
-  const seen=new Set()
+  const seen=new Map()
   scene.traverse(object=>{
     const mat=object.material
     if(!mat||mat.isShaderMaterial||seen.has(mat))return
-    seen.add(mat)
+    seen.set(mat,mat.onBeforeCompile)
     const previous=mat.onBeforeCompile,key=mat.customProgramCacheKey()
     const transmit=mat.userData.translucent??0
     mat.customProgramCacheKey=()=>key+'-basin'+transmit
@@ -35,6 +35,7 @@ export function shareAir(scene,uniforms){
         #include <tonemapping_fragment>`)
     }
   })
+  return seen
 }
 
 // A second, slowly updated light frustum covers the entire circuit. The

@@ -21,9 +21,9 @@ try{
     page.on('console',m=>{if(m.type()==='error')issues.push(m.text())})
     await page.goto(url+'?qa')
     await page.waitForSelector('#start:enabled',{timeout:60000})
-    await page.evaluate(level=>{
+    await page.evaluate(async level=>{
       document.querySelector('#start').click()
-      window.qa.quality(level)
+      await window.qa.quality(level)
       window.qa.setGrid()
     },+LEVEL)
   }
