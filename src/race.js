@@ -13,7 +13,8 @@ function place(c,d,offset){
   const p=sample(d,offset)
   Object.assign(c,p,{d,ground:elevation(p.x,p.z),y:elevation(p.x,p.z),yaw:p.theta,v:0,sideSpeed:0,vy:0,omega:0,steer:0,
     pass:0,passSide:0,throttle:0,blip:0,lock:0,cut:0,gear:1,rpm:900,downshift:false,
-    grip:.91,loadFront:.53,loadLeft:.5,roll:0,pitch:0,air:0,wet:false,spin:0,off:false,drift:false,boost:false,hit:0,stuck:0,wrong:0,ax:0,
+    grip:.91,loadFront:.53,loadLeft:.5,roll:0,pitch:0,air:0,wet:false,spin:0,off:false,drift:false,hit:0,stuck:0,wrong:0,ax:0,
+    boost:false,boostTime:0,squat:0,flame:0,kick:0,
     loc:project(p.x,p.z),wheel:[0,0,0,0],numContact:4})
 }
 
@@ -151,6 +152,11 @@ export class Race{
     const spend=dt*.245
     c.nitroLock=!!(k.nitro&&(c.nitroLock||c.nitro<(c.boost?spend:.03)))
     c.boost=!!(k.nitro&&!c.nitroLock&&k.gas&&v>0&&!k.brake)
+    // Ignition is immediate. The jet builds pressure separately from the visible burn.
+    c.kick=c.boost&&!c.boostTime ? .2 : max(0,c.kick-dt)
+    c.boostTime=c.boost?c.boostTime+dt:0
+    c.squat=clamp(c.squat+(c.boost&&contact?dt/.15:-dt/.24))
+    c.flame=c.boost?1:max(0,c.flame-dt/.08)
     c.nitro=clamp(c.nitro+(c.boost?-spend:dt*(c.drift?.14:.019)))
     c.mud=clamp(c.mud+dt*(c.wet?min(speed*.043,.72):-.031))
     c.dust=clamp(c.dust+dt*(c.wet?-.25:speed*.00018))
@@ -247,7 +253,7 @@ export class Race{
       if(c.gate%gateCount===0){
         c.laps.push(this.time-c.last)
         c.last=this.time
-        if(c.laps.length===3)c.finish=this.time
+        if(c.laps.length===3){c.finish=this.time;c.boost=false;c.flame=c.boostTime=c.kick=c.squat=0}
       }
       c.gate++
     }

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {V,raw,color,Batch,decal,quad} from './mesh.js'
 import {sin,cos,PI,clamp,mix,abs,rng,elevation} from './course.js'
+import {tailpipes} from './exhaust.js'
 import {contacts} from './race.js'
 
 const alloy=[.91,.158,0],metal=[.65,.32,0],paint=[.47,.24,0],glass=[.57,.108,0],rubber=[.03,.86,0]
@@ -65,7 +66,7 @@ function customFinish(map,hero){
       #include <begin_vertex>
       vFinish=finish;localP=position;transformed-=crush;
     `)
-    s.fragmentShader='uniform vec4 dents[4];varying vec3 vFinish, localP;uniform float wear,brake,mud;uniform sampler2D grit,door;uniform float numbered;\n'+s.fragmentShader
+    s.fragmentShader='#include <jet_light>\nuniform vec4 dents[4];varying vec3 vFinish, localP;uniform float wear,brake,mud;uniform sampler2D grit,door;uniform float numbered;\n'+s.fragmentShader
       .replace('#include <roughnessmap_fragment>',`
         if(vFinish.z<-.5){
           float y=localP.y;
@@ -113,6 +114,7 @@ function customFinish(map,hero){
       .replace('#include <opaque_fragment>',`
         ${finish?'':`float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
         outgoingLight+=rim*paintZone*vec3(.19,.178,.135)*(1.-dust);`}
+        outgoingLight+=smoothstep(.04,.40,vFinish.x)*jetLight(basinPoint,inverseTransformDirection(normal,viewMatrix));
         #include <opaque_fragment>`)
       .replace('#include <metalnessmap_fragment>','float metalnessFactor=vFinish.x*(1.-dust*.7);')
   }
@@ -182,7 +184,7 @@ function dampers(root){
   root.add(springs)
   return springs
 }
-function chassis(b,base,hero){
+function chassis(b,pipes,hero){
   b.box(iron,0,.564,0,1.55,.32,4,.09,metal)
   b.box(black,0,.49,0,1.12,.2,3.8,0,rubber)
   for(const s of [-1,1]){
@@ -193,13 +195,10 @@ function chassis(b,base,hero){
       if(!hero)b.tube(0xff7121,[s*.895,.438,z],[s*.752,.953,z],.068,.071,metal)
     }
     b.tube(iron,[s*.99,.47,-.83],[s*.99,.47,.86],.059,.059,metal)
-    if(hero||base===1){
-      for(const j of [0,1]){
-        const x=s*(.475+j*.222)
-        b.tube(chrome,[x,.42,1.44],[x,.42,2.52],.108,.113,alloy,18)
-        b.tube(black,[x,.42,2.514],[x,.42,2.532],.095,.095,rubber,18)
-      }
-    }
+  }
+  for(const {x,y,z} of pipes){
+    b.tube(chrome,[x,y,1.44],[x,y,z-.012],.108,.113,alloy,18)
+    b.tube(black,[x,y,z-.018],[x,y,z],.095,.095,rubber,18)
   }
 }
 function arches(b,C,id){
@@ -378,8 +377,6 @@ function rival(b,C,id,group){
     b.box(iron,0,.805,1.597,1.223,.541,.691,.068,metal)
     for(const s of [-1,1]){
       b.tube(0xb67831,[s*.571,1.076,.495],[s*.542,1.181,1.662],.148,.136,metal,12)
-      b.tube(chrome,[s*.396,.63,1.418],[s*.41,.637,2.388],.115,.121,alloy)
-      b.tube(black,[s*.41,.637,2.381],[s*.41,.637,2.399],.095,.096)
     }
     for(let i=0;i<5;i++)b.box(black,0,.667+i*.078,1.944,.81,.04,.055)
   }else{
@@ -483,7 +480,8 @@ export function vehicle(scene,car,strata){
   const id=car.id,hero=id===0,C=car.t.paint
   const root=new T.Group(),body=new T.Group(),b=new Batch(),m=customFinish(strata,hero)
   root.add(body);scene.add(root)
-  chassis(b,id,hero)
+  const pipes=tailpipes(id)
+  chassis(b,pipes,hero)
   if(id<2)coupe(b,C,id,body)
   else rival(b,C,id,body)
   const flag=hero?pennant(b,body):null
@@ -559,7 +557,7 @@ export function vehicle(scene,car,strata){
   // Draw the opaque car before the ground material. Covered pixels can fail
   // early depth testing instead of running the terrain shader behind it.
   mesh.renderOrder=tires.renderOrder=-2
-  return {root,body,mesh,tires,shade,update(c,time,d,level,show=true){
+  return {root,body,pipes,mesh,tires,shade,update(c,time,d,level,show=true){
     root.visible=show&&d<254;shade.visible=show&&d<85
     if(!root.visible)return
     const near=hero||d<[19,30,39,55][level]
@@ -567,6 +565,8 @@ export function vehicle(scene,car,strata){
     root.userData.full=near
     body.visible=near
     root.position.set(c.x,c.y,c.z)
+    // A small additional suspension stroke, without changing tire contact.
+    body.rotation.x=.011*c.squat
     root.rotation.set(c.pitch,-c.yaw,c.roll,'YXZ')
     if(flag)flag(time,abs(c.v))
     if(shade.visible){

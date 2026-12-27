@@ -194,3 +194,48 @@ test('car contact creases opposing panels, survives recovery and resets on resta
   assert.ok(a.dents[11]>0)
   assert.ok(new Race().player.dents.every(v=>v===0))
 })
+
+test('Realistic dry clay jet reaches +4 m/s² in 150 ms, including during gear changes',()=>{
+  const race=new Race(true),boost={...gas,nitro:true}
+  let fullJetDuringShift=false
+  for(let v=10;v<=40;v++){
+    const p=new Race(true).player
+    Object.assign(p,{v,gear:1+Math.ceil((v-14)/10),rpm:4200})
+    for(let i=1;i<=24;i++){
+      // Resample at the exact requested speed after the ramp. Compare from
+      // identical states so drag and a gear change cannot mask the jet.
+      if(i===19)p.v=v
+      const base=structuredClone(p)
+      race.drive(base,gas)
+      race.drive(p,boost)
+      const delta=(p.v-base.v)/dt
+      assert.ok(!p.off&&!p.wet&&p.numContact===4)
+      assert.ok(Math.abs(delta-4*Math.min(i/18,1))<.001,`${v} m/s tick ${i} Δa=${delta}`)
+      if(i>=18&&p.cut>0)fullJetDuringShift=true
+      assert.equal(p.flame,1)
+      if(i===1)assert.equal(p.kick,.2)
+    }
+    race.drive(p,gas)
+    assert.equal(p.boostTime,0)
+    assert.ok(p.kick<1e-8)
+    for(let i=2;i<=10;i++){
+      race.drive(p,gas)
+      assert.equal(p.flame>0,i<10)
+    }
+  }
+  assert.ok(fullJetDuringShift)
+})
+
+test('Arcade retains immediate +17 on clay, Realistic jet works above tire grip',()=>{
+  for(const realistic of [false,true]){
+    const race=new Race(realistic),p=race.player
+    Object.assign(p,{v:10,boostTime:realistic?.15:0,boost:realistic,rpm:4650})
+    if(realistic)p.numContact=1
+    const base=structuredClone(p)
+    race.drive(base,gas)
+    race.drive(p,{...gas,nitro:true})
+    assert.ok(Math.abs((p.v-base.v)/dt-(realistic?4:17))<1e-6)
+    race.recover()
+    assert.equal(p.flame+p.kick+p.boostTime,0)
+  }
+})

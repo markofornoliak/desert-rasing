@@ -70,7 +70,7 @@ async function launch(){
   $('#progress').value=65
   await pauseFrame()
   const models=race.cars.map(c=>vehicle(scene,c,world.global.strata.value))
-  const dust=atmosphere(scene,world),water=surfaces(scene,world,renderer),grade=film(renderer,world)
+  const dust=atmosphere(scene,world,models),water=surfaces(scene,world,renderer),grade=film(renderer,world)
   const finishes=shareAir(scene,world.global)
   $('#progress').value=84
   await document.fonts.ready
@@ -117,19 +117,19 @@ async function launch(){
   }
   await selectQuality(quality)
   const focus=V(),target=V(),eye=V()
-  let heading=0,travel=0,boom=0,look=0,fov=55,ySpeed=0
+  let heading=0,travel=0,boom=0,pull=0,look=0,fov=55,ySpeed=0
   function snap(){
     const p=race.player
-    heading=p.yaw;travel=p.y;boom=6.55;look=0;fov=55;ySpeed=0;acc=0
+    heading=p.yaw;travel=p.y;boom=6.55;pull=0;look=0;fov=55;ySpeed=0;acc=0
   }
   let inspection
   function pose(menu,p,delta){
     const ar=camera.aspect
     camera.clearViewOffset()
     if(qa&&inspection){
-      const [x,y,z,lookY,angle]=inspection,s=sin(p.yaw),c=cos(p.yaw)
+      const [x,y,z,lookY,angle,lookZ=0]=inspection,s=sin(p.yaw),c=cos(p.yaw)
       camera.position.set(p.x+x*c-z*s,p.y+y,p.z+x*s+z*c)
-      camera.lookAt(p.x,p.y+lookY,p.z)
+      camera.lookAt(p.x-lookZ*s,p.y+lookY,p.z+lookZ*c)
       camera.fov=angle
     }else if(menu){
       const theta=.737+sin(time*.135)*.069
@@ -157,9 +157,10 @@ async function launch(){
       }
       const wanted=(ar<1?8.05:6.62)+v*.84+ford*(2.45*clear-1.1)+clamp(p.ax*.023,-.28,.49)
       boom=mix(boom,wanted,k)
-      const speedFov=(ar<1?74:ar>2?50:53)+v*8+(p.boost?7:0)
+      pull=mix(pull,+p.boost,1-Math.exp(-delta*(p.boost?22:7)))
+      const speedFov=(ar<1?74:ar>2?50:53)+v*8
       fov=mix(fov,speedFov,1-Math.exp(-delta*5))
-      camera.fov=fov-intro*11
+      camera.fov=fov+10*pull-intro*11
       // Integrate a critically damped spring in bounded increments on landings.
       for(let remain=delta;remain>0;remain-=dt){
         const h=Math.min(dt,remain)
@@ -169,11 +170,11 @@ async function launch(){
       // Spatial frequencies keep the vibration in step with the wheels.
       const rough=p.wet?.013:p.off?.044:.018
       const roadShake=options.shake?rough*v*p.numContact*.25:0
-      const shake=options.shake?p.hit*.083+(p.boost?.009:0):0
+      const shake=options.shake?p.hit*.083+.072*smooth(0,.2,p.kick):0
       const bump=roadShake*(sin(p.spin*1.21)+.53*sin(p.spin*2.7)+.42*sin(p.spin*.39))
       const sway=roadShake*.55*cos(p.spin*.81)+shake*sin(time*39)
-      let arm=boom
-      for(let r=1.6;r<boom;r+=.57){
+      let arm=boom+.5*pull
+      for(let r=1.6;r<arm;r+=.57){
         const b=nearestBarrier(p.x-s*r,p.z+c*r)
         if(b&&b.h>1.8){arm=Math.max(2.8,r-.65);break}
       }
@@ -265,6 +266,9 @@ async function launch(){
       const before=race.player.ghost
       race.tick(controls,auto)
       acc-=dt
+      if(!auto&&race.player.boostTime===dt){
+        try{navigator.vibrate?.(30)}catch{} // Optional and subject to browser policy.
+      }
       if(before<=0&&race.player.ghost>0)snap()
       if(race.player.finish){
         motor.activate(false);setMode('results');keys.clear();ui.results(race);break
@@ -319,6 +323,7 @@ async function launch(){
       const q=i?race.cars[i]:p
       v.update(q,time,hypot(p.x-q.x,p.z-q.z),quality,!menu||!i)
     })
+    dust.jets.update(race.cars,time,menu)
     ultra?.update()
     dust.update(race.cars,p,time,delta,quality,menu)
     if(!menu)hud(race,wait,time)

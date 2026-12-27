@@ -46,6 +46,10 @@ try{
   assert.equal(await page.locator('#count').isVisible(),false)
   assert.equal(await page.locator('#map g[transform]').count(),6)
   if(!wk){
+    await page.evaluate(()=>{
+      window.pulses=[]
+      Object.defineProperty(navigator,'vibrate',{value:ms=>{window.pulses.push(ms);return true}})
+    })
     const cdp=await page.context().newCDPSession(page)
     const points=[]
     async function hold(key){
@@ -58,6 +62,7 @@ try{
     const s=await state()
     console.log('MULTITOUCH',s)
     assert.ok(s.boost&&s.steer<-.4)
+    assert.deepEqual(await page.evaluate(()=>window.pulses),[30])
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
     await step(.25)
     assert.equal((await state()).boost,false)
@@ -65,6 +70,7 @@ try{
     await hold('boost');await hold('right');await step(.36)
     const two=await state()
     assert.ok(two.boost&&two.steer>.5,'two-thumb boost and steering')
+    assert.deepEqual(await page.evaluate(()=>window.pulses),[30,30])
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
   }
   await page.keyboard.down('ArrowRight');await page.keyboard.down('Space');await step(.3)

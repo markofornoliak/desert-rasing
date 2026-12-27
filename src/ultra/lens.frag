@@ -13,6 +13,8 @@ void main(){
   float ground=smoothstep(25.,102.,length(world-eye))*(1.-smoothstep(2.,21.,abs(world.y)));
   vec2 heat=texture2D(strata,coord*vec2(1.18,2.4)+vec2(.028,-.095)*time).gb-.5;
   p+=heat*ground*vec2(.0013,.0036);
+  float jetHeat=1.-texture2D(frame,coord).a;
+  if(jetHeat>0.)p+=jetHeat*(texture2D(strata,coord*vec2(4.,2.)-time*.47).rg-.5)*vec2(.009,.014);
   vec3 col=edgeFilter(p);
 
   // Reproject stationary scenery. Suppress blur on the tracked car and

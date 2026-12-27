@@ -41,6 +41,11 @@ class V8 {
     this.collector=new Resonator(rate,257*size,.004)
     this.bark=new Resonator(rate,475*size,.0018)
     this.intake=new Resonator(rate,816*size,.0018)
+    this.jet=this.crack=this.rush=this.rumble=0
+    this.ignition=new Resonator(rate,93,.027)
+    this.jetSlew=1-Math.exp(-1/(.035*rate))
+    this.bassPole=1-Math.exp(-tau*205/rate)
+    this.airPole=1-Math.exp(-tau*1740/rate)
     this.gearbox=new Resonator(rate,328*size,.016)
     this.valves=new Resonator(rate,1540*size,.0011)
   }
@@ -51,6 +56,7 @@ class V8 {
   set(frame){
     if(!frame){this.target=null;return}
     const {rpm,throttle,shifts,cut}=frame
+    if(frame.boost&&!this.target?.boost)this.crack=1
     if(shifts>this.shifts)this.clunk=1
     this.shifts=shifts
     if(this.pedal>.55&&throttle<.16&&!cut&&rpm>2800&&this.random()<.54){
@@ -98,7 +104,18 @@ class V8 {
       const body=bass*.49+rasp*(.53+.43*load)+edge*(.24+.28*load)
       const level=(.24+.76*load+.22*idle)*Math.sqrt(3300/Math.max(1500,this.rpm))
       const clack=this.clunk?this.gearbox.tick(this.clunk===1?1:0):0
-      const x=body*level+.64*clack+noise*(this.pop*.78+this.clunk*.28)
+      // A pressure pulse and a short broadband crack precede the sustained
+      // turbulent exhaust. Both travel through the same pan and distance filter as the V8.
+      let exhaust=0
+      if(t?.boost||this.jet>1e-5||this.crack){
+        this.jet+=((t?.boost?1:0)-this.jet)*this.jetSlew
+        this.rumble+=(noise-this.rumble)*this.bassPole
+        this.rush+=(noise-this.rush)*this.airPole
+        const thump=this.ignition.tick(this.crack===1?1:0)
+        exhaust=thump*2.7+this.crack*noise*2.1+this.jet*(this.rumble*4.2+this.rush*1.04+noise*.21)
+        this.crack=this.crack>1e-6?this.crack*this.decay:0
+      }
+      const x=exhaust+body*level+.64*clack+noise*(this.pop*.78+this.clunk*.28)
       this.turbulence*=this.burn
       this.pop=this.pop>1e-6?this.pop*this.decay:0
       this.clunk=this.clunk>1e-6?this.clunk*this.decay:0
