@@ -1,8 +1,14 @@
 # Next development pass
 
-Updated for the V8 and race changes. Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
+Updated for Ultra sunset. Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
-## Priorities
+## Ultra follow-up
+
+1. Measure the same race on physical desktop and mobile GPUs. Profile the ford mirror and shadow filter independently, and inspect thermal behavior during a full race.
+2. Compare GPU-compressed textures against the [reference frames](evidence/ultra/README.md). Preserve fine normal detail, roughness and color while reducing memory pressure and the first switch delay.
+3. Vary mesa cross sections and cliff bases further. Compare local bounce lighting, irregular scrub and broken talus against the two linked Utah sunsets.
+
+## Other priorities
 
 1. **Listen on physical phones.** Compare the [four WAVs](evidence/v8/) with the in-game mix at the same volume. Check revs with the whole grid running, wind masking during boost, off-throttle contrast and echo tails through the arch. Check audio interruptions, resuming after screen lock and frame load with six voices. A real sample alternative needs a verified license and matching on-load and off-load recordings at enough speeds to limit repitching to 25%.
 2. **Verify sustained Safari frame pacing.** This remains the largest gap. Run [Medium](https://markofornoliak.github.io/desert-rasing/?benchmark=medium) and [High](https://markofornoliak.github.io/desert-rasing/?benchmark=high) on an iPhone 15 Pro Max, a less powerful iPhone, an iPad and a Mac where available. Record OS, browser, viewport and thermal state separately from the exported JSON. Repeat cold and after 20 minutes of racing. Check average FPS, p95, frame spikes, resolution changes, context restoration, background audio and safe areas with browser bars visible.

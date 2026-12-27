@@ -1,5 +1,13 @@
 # Dust Rush changes
 
+## Ultra sunset
+
+- Added [five CC0 scan sets and a sunset HDR panorama](ULTRA.md), loaded only on selection of Ultra. Kept the other presets, collision shapes and physics unchanged.
+- Aligned direct sun and environment light, added contact-hardening shadows and moved terrain occlusion into indirect light. Added shared-edge cliff erosion, layered sandstone, talus fans, ribbed cacti and scrub.
+- Separated paint varnish, glazing, metal and rubber response. Added panel seams, cabin details, lens ribs and surface buildup tied to each car’s simulated dirt and water exposure.
+- Added scattering through sunlit air, settling plumes and a dark wet bed under a Fresnel-weighted ford. Added depth-based shimmer and camera blur, bloom and adaptive native resolution up to UHD.
+- Added [matched captures](evidence/ultra/README.md) and checks for lower-preset pixel equivalence, asset isolation, resolution adaptation and the download budget.
+
 ## V8 and race update
 
 - Replaced the pitched engine loops with six independently synthesized cross-plane V8s. Added throttle response, gear sounds, lift-off pops, uneven idle, free revving, distance filtering, Doppler and reflections from the canyon walls.

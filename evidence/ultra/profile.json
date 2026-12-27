@@ -1,0 +1,547 @@
+{
+  "mainUltra": {
+    "model": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "level": 3,
+    "snaps": [
+      {
+        "mode": "menu",
+        "completeMs": 2028.8,
+        "completeP95": 2122.7,
+        "frames": 4,
+        "ms": 2081.3,
+        "p95": 2125.6,
+        "cpu": 4.6,
+        "gpu": 2052.56,
+        "gpuSamples": 4,
+        "heap": 58602082,
+        "draw": {
+          "frame": 37,
+          "calls": 27,
+          "triangles": 139210,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 39,
+          "textures": 13
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      {
+        "mode": "grid",
+        "completeMs": 2383.8,
+        "completeP95": 2997.5,
+        "frames": 4,
+        "ms": 2388,
+        "p95": 2998.5,
+        "cpu": 13.4,
+        "gpu": 2323.33,
+        "gpuSamples": 4,
+        "heap": 45432686,
+        "draw": {
+          "frame": 52,
+          "calls": 125,
+          "triangles": 371258,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 172,
+          "textures": 17
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      {
+        "mode": "dust",
+        "completeMs": 2901.6,
+        "completeP95": 3805.4,
+        "frames": 4,
+        "ms": 2903,
+        "p95": 2923,
+        "cpu": 10.3,
+        "gpu": 2864.72,
+        "gpuSamples": 4,
+        "heap": 35185892,
+        "draw": {
+          "frame": 66,
+          "calls": 127,
+          "triangles": 505896,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 172,
+          "textures": 17
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      }
+    ]
+  },
+  "mainHigh": {
+    "model": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "level": 2,
+    "snaps": [
+      {
+        "mode": "menu",
+        "completeMs": 1094.1,
+        "completeP95": 1220.9,
+        "frames": 4,
+        "ms": 1120.9,
+        "p95": 1226.8,
+        "cpu": 7.5,
+        "gpu": 1106.65,
+        "gpuSamples": 4,
+        "heap": 61937470,
+        "draw": {
+          "frame": 37,
+          "calls": 27,
+          "triangles": 139210,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 39,
+          "textures": 13
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      {
+        "mode": "grid",
+        "completeMs": 1164.3,
+        "completeP95": 1292.5,
+        "frames": 4,
+        "ms": 1196.9,
+        "p95": 1293.3,
+        "cpu": 6.3,
+        "gpu": 1133.7,
+        "gpuSamples": 4,
+        "heap": 61115115,
+        "draw": {
+          "frame": 52,
+          "calls": 125,
+          "triangles": 344296,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 172,
+          "textures": 17
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      {
+        "mode": "dust",
+        "completeMs": 2101.7,
+        "completeP95": 2355.6,
+        "frames": 4,
+        "ms": 2106.7,
+        "p95": 2361.3,
+        "cpu": 4.7,
+        "gpu": 2073.12,
+        "gpuSamples": 4,
+        "heap": 50546969,
+        "draw": {
+          "frame": 66,
+          "calls": 127,
+          "triangles": 498734,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 172,
+          "textures": 17
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      }
+    ]
+  },
+  "branchUltra": {
+    "model": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "level": 3,
+    "snaps": [
+      {
+        "mode": "menu",
+        "completeMs": 2802.5,
+        "completeP95": 3319.3,
+        "frames": 4,
+        "ms": 2900,
+        "p95": 3323,
+        "cpu": 6.1,
+        "gpu": 2885.69,
+        "gpuSamples": 4,
+        "heap": 83807539,
+        "draw": {
+          "frame": 67,
+          "calls": 36,
+          "triangles": 269574,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 51,
+          "textures": 32
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      {
+        "mode": "grid",
+        "completeMs": 5453.6,
+        "completeP95": 6112,
+        "frames": 4,
+        "ms": 5512.9,
+        "p95": 6113.9,
+        "cpu": 8.2,
+        "gpu": 5496.87,
+        "gpuSamples": 4,
+        "heap": 95223686,
+        "draw": {
+          "frame": 89,
+          "calls": 122,
+          "triangles": 922742,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 181,
+          "textures": 36
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      {
+        "mode": "dust",
+        "completeMs": 5860.6,
+        "completeP95": 6367.6,
+        "frames": 4,
+        "ms": 6122.6,
+        "p95": 6375.1,
+        "cpu": 10.4,
+        "gpu": 6001.42,
+        "gpuSamples": 4,
+        "heap": 86660626,
+        "draw": {
+          "frame": 110,
+          "calls": 126,
+          "triangles": 1148642,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 181,
+          "textures": 36
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      }
+    ]
+  },
+  "branchHigh": {
+    "model": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "level": 2,
+    "snaps": [
+      {
+        "mode": "menu",
+        "completeMs": 791.6,
+        "completeP95": 920.4,
+        "frames": 4,
+        "ms": 812.1,
+        "p95": 958.9,
+        "cpu": 2.5,
+        "gpu": 788.2,
+        "gpuSamples": 4,
+        "heap": 44158925,
+        "draw": {
+          "frame": 37,
+          "calls": 27,
+          "triangles": 139210,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 39,
+          "textures": 13
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      {
+        "mode": "grid",
+        "completeMs": 1097.6,
+        "completeP95": 1366.7,
+        "frames": 4,
+        "ms": 1113.1,
+        "p95": 1368.1,
+        "cpu": 6.5,
+        "gpu": 1096,
+        "gpuSamples": 4,
+        "heap": 49574800,
+        "draw": {
+          "frame": 52,
+          "calls": 125,
+          "triangles": 344296,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 172,
+          "textures": 17
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      },
+      {
+        "mode": "dust",
+        "completeMs": 1594.4,
+        "completeP95": 1777.8,
+        "frames": 4,
+        "ms": 1595.1,
+        "p95": 1742.4,
+        "cpu": 6.8,
+        "gpu": 1582.16,
+        "gpuSamples": 4,
+        "heap": 46933720,
+        "draw": {
+          "frame": 66,
+          "calls": 127,
+          "triangles": 498734,
+          "points": 0,
+          "lines": 0
+        },
+        "mem": {
+          "geometries": 172,
+          "textures": 17
+        },
+        "pixels": [
+          640,
+          360
+        ]
+      }
+    ]
+  },
+  "physics": [
+    {
+      "frames": 12194,
+      "msP50": 0.0633980000000065,
+      "msP95": 0.18092799999999443,
+      "cpuMs": 1399.465,
+      "peakKmh": 168.37062236485997,
+      "maxAirSeconds": 1.0999999999999985,
+      "heapUsed": 11684480,
+      "results": [
+        [
+          "You",
+          186.47499999999474,
+          [
+            65.23333333333132,
+            60.700000000048306,
+            60.541666666615114
+          ]
+        ],
+        [
+          "Vega",
+          176.51666666667046,
+          [
+            61.308333333330495,
+            57.591666666710196,
+            57.61666666662977
+          ]
+        ],
+        [
+          "Rook",
+          178.45833333333536,
+          [
+            61.06666666666384,
+            58.900000000044365,
+            58.491666666627154
+          ]
+        ],
+        [
+          "Jett",
+          174.8500000000053,
+          [
+            60.26666666666389,
+            57.25833333337571,
+            57.32499999996571
+          ]
+        ],
+        [
+          "Bishop",
+          203.2249999999795,
+          [
+            69.18333333333446,
+            67.02500000003933,
+            67.01666666660572
+          ]
+        ],
+        [
+          "Flint",
+          185.3916666666624,
+          [
+            63.94166666666368,
+            60.70000000004825,
+            60.74999999995046
+          ]
+        ]
+      ]
+    },
+    {
+      "frames": 12194,
+      "msP50": 0.060112000000117405,
+      "msP95": 0.11713899999995192,
+      "cpuMs": 958.587,
+      "peakKmh": 168.37062236485997,
+      "maxAirSeconds": 1.0999999999999985,
+      "heapUsed": 13646008,
+      "results": [
+        [
+          "You",
+          186.47499999999474,
+          [
+            65.23333333333132,
+            60.700000000048306,
+            60.541666666615114
+          ]
+        ],
+        [
+          "Vega",
+          176.51666666667046,
+          [
+            61.308333333330495,
+            57.591666666710196,
+            57.61666666662977
+          ]
+        ],
+        [
+          "Rook",
+          178.45833333333536,
+          [
+            61.06666666666384,
+            58.900000000044365,
+            58.491666666627154
+          ]
+        ],
+        [
+          "Jett",
+          174.8500000000053,
+          [
+            60.26666666666389,
+            57.25833333337571,
+            57.32499999996571
+          ]
+        ],
+        [
+          "Bishop",
+          203.2249999999795,
+          [
+            69.18333333333446,
+            67.02500000003933,
+            67.01666666660572
+          ]
+        ],
+        [
+          "Flint",
+          185.3916666666624,
+          [
+            63.94166666666368,
+            60.70000000004825,
+            60.74999999995046
+          ]
+        ]
+      ]
+    },
+    {
+      "frames": 12194,
+      "msP50": 0.06016200000021854,
+      "msP95": 0.13614400000005844,
+      "cpuMs": 932.997,
+      "peakKmh": 168.37062236485997,
+      "maxAirSeconds": 1.0999999999999985,
+      "heapUsed": 15183952,
+      "results": [
+        [
+          "You",
+          186.47499999999474,
+          [
+            65.23333333333132,
+            60.700000000048306,
+            60.541666666615114
+          ]
+        ],
+        [
+          "Vega",
+          176.51666666667046,
+          [
+            61.308333333330495,
+            57.591666666710196,
+            57.61666666662977
+          ]
+        ],
+        [
+          "Rook",
+          178.45833333333536,
+          [
+            61.06666666666384,
+            58.900000000044365,
+            58.491666666627154
+          ]
+        ],
+        [
+          "Jett",
+          174.8500000000053,
+          [
+            60.26666666666389,
+            57.25833333337571,
+            57.32499999996571
+          ]
+        ],
+        [
+          "Bishop",
+          203.2249999999795,
+          [
+            69.18333333333446,
+            67.02500000003933,
+            67.01666666660572
+          ]
+        ],
+        [
+          "Flint",
+          185.3916666666624,
+          [
+            63.94166666666368,
+            60.70000000004825,
+            60.74999999995046
+          ]
+        ]
+      ]
+    }
+  ]
+}

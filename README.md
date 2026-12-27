@@ -24,6 +24,12 @@ Open the play link in a WebGL 2 browser. Turn a phone sideways and tap **Start R
 
 The gear icon opens steering assist, audio, shake, performance and graphics controls. Auto starts at Medium for a coarse pointer and High for a fine pointer. It adapts resolution first when the graphics load is high. Selecting Low, Medium, High or Ultra fixes the preset. The performance display shows recent frame timing. A dash means that GPU timing is unavailable.
 
+### Ultra at sunset
+
+[Compare the same ten cameras on High and Ultra](evidence/ultra/README.md) · [Assets and licenses](ULTRA.md)
+
+Ultra downloads an additional 41.2 MB on first selection. It uses scanned materials, HDR sunset lighting, eroded rock meshes and a depth-aware camera pass. Ultra starts at native resolution up to 4K. It adapts resolution to frame time even when Auto is off. Low, Medium and High do not fetch the scan pack.
+
 ## Hear the V8
 
 Hold the pedal on the grid to rev against the launch limiter. Listen for the short torque cut as each gear engages, the rise in revs when the wheels leave the ground and the occasional exhaust pop when you lift. The transmission blips the throttle on downshifts. Approaching cars change pitch and pan as they pass. The arch and canyon return short echoes.
@@ -61,13 +67,14 @@ npm run build
 npm run preview -- --host 127.0.0.1
 ```
 
-The Vite build targets modern Safari and uses relative asset paths. The two compressed material maps are generated before dev and build. Vehicle decals, lighting map, signs and the type mask ship as pre-baked PNG data in `src/decals.json`. To regenerate that file after art changes, run `npx playwright install --with-deps webkit` and `npm run art`. The standard build needs no browser installation. `dist/` contains the complete static site. Serve it over HTTP or HTTPS. Directly opening the source HTML as a file will skip the build and module server.
+The Vite build targets modern Safari and uses relative asset paths. The two base material maps are generated before dev and build. The optional scan pack is checked in under `public/ultra/`. Vehicle decals, lighting map, signs and the type mask ship as pre-baked PNG data in `src/decals.json`. To regenerate that file after art changes, run `npx playwright install --with-deps webkit` and `npm run art`. The standard build needs no browser installation. `dist/` contains the complete static site. Serve it over HTTP or HTTPS. Directly opening the source HTML as a file will skip the build and module server.
 
 | Source | Purpose |
 |---|---|
 | `src/course.js`, `src/race.js`, `src/drivetrain.js`, `src/traction.js` | Course geometry, gates, shortcuts, vehicle dynamics, AI, recovery and standings |
 | `src/cars.js`, `src/mesh.js` | Procedural car bodies, wheels, fittings, material layers and batching |
 | `src/desert.js`, `src/effects.js`, `src/*.vert`, `src/*.frag` | Terrain, sky, scenery, planar water, trails, dust and color processing |
+| `src/ultra/`, `tools/ultra.py` | On-demand Ultra scene, material shaders, lighting, camera and optional asset rebake |
 | `src/main.js`, `src/measure.js`, `src/tour.js` | State, camera, fixed simulation clock, graphics settings, frame monitor and benchmark |
 | `src/ui.js`, `src/style.css` | HUD, touch and keyboard input, menus |
 | `src/audio.js`, `src/v8-worklet.js`, `tools/engine-wav.js` | Web Audio graph, spatial sound, V8 synthesis and offline renders |
@@ -75,7 +82,7 @@ The Vite build targets modern Safari and uses relative asset paths. The two comp
 | `tools/surfaces.js` | Seeded noise, cracked clay, packed normal and height textures |
 | `tests/`, `evidence/` | Checks, benchmarks, screenshots and recorded measurements |
 
-Three.js, simplex-noise, Anton, Barlow and Barlow Condensed are bundled from locked npm packages. Geometry, decals, sky lighting and sounds are generated in code. The running game uses no CDN, remote game engine or backend.
+Three.js, simplex-noise, Anton, Barlow and Barlow Condensed are bundled from locked npm packages. Geometry, decals, the base sky and sounds are generated in code. Ultra also uses CC0 scans. The running game uses no CDN, remote game engine or backend.
 
 ## Deploy
 

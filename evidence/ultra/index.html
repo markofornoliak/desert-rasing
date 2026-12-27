@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redrock Basin · High and Ultra</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#141616;color:#eeeae2;--teal:#7de3d5}
+body{margin:0 auto;width:min(94%,1280px);padding:2rem 0 4rem}
+header,nav,.controls{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:1.35rem}
+h1,p,figure{margin:0}
+h1{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.15;letter-spacing:-.04em;font-weight:650}
+small,figcaption,header p{color:#babbb7}
+small{display:block;color:var(--teal);font:bold .73rem monospace;text-transform:uppercase;letter-spacing:.13em;margin-bottom:.6rem}
+button,a{font:inherit;color:inherit}
+button{border:1px solid #444a48;background:transparent;padding:.42rem .76rem;cursor:pointer;border-radius:4px;font-size:.9rem}
+button:hover{border-color:var(--teal)}
+button[aria-pressed=true]{color:#102b27;background:var(--teal);border-color:var(--teal);font-weight:600}
+figure{margin-top:1.1rem}
+#scene{position:relative;overflow:hidden;aspect-ratio:16/9;--pos:50%;background:#242827}
+img{width:100%;display:block}
+#right{position:absolute;inset:0;clip-path:inset(0 0 0 var(--pos))}
+#rule{position:absolute;top:0;bottom:0;left:var(--pos);width:2px;background:#fff9e6;box-shadow:0 0 4px #0005}
+#rule:after{content:"↔";position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);border-radius:50%;color:#142a27;background:#fff9e6;font:bold 20px/40px system-ui;width:40px;text-align:center}
+#scene span{position:absolute;top:4%;border:1px solid #fff4;padding:.2rem .7rem;border-radius:3px;background:#161919c9;font-size:.8rem;font-weight:bold}
+#scene span:first-of-type{left:2.5%}
+#scene span:last-of-type{right:2.5%;color:var(--teal)}
+input{position:absolute;inset:0;width:100%;height:100%;cursor:ew-resize;opacity:0;margin:0;touch-action:pan-y}
+#scene:focus-within{outline:2px solid var(--teal);outline-offset:3px}
+.controls{margin-top:.7rem;justify-content:center}
+figcaption{font-size:.92rem;margin:1.15rem auto;max-width:70ch;text-align:center}
+details{margin-top:1.6rem;border-top:1px solid #414645;padding-top:1.1rem}
+summary{cursor:pointer;font-weight:600}
+ol{max-width:85ch;padding-left:1.5rem;color:#c5c6c1}
+li{margin-bottom:.55rem}
+details a{color:var(--teal)}
+@media(max-width:670px){body{padding-top:1rem}nav{gap:.35rem}button{font-size:.84rem;padding:.38rem .55rem}header p{font-size:.85rem}}
+</style>
+</head>
+<body>
+<header><div><small>Dust Rush &nbsp; / &nbsp; Redrock Basin</small><h1>High and Ultra</h1></div>
+<p>10 matched cameras · 1280 × 720</p></header>
+<nav aria-label="View"></nav>
+<figure>
+<div id="scene">
+<img id="left" alt=""><img id="right" alt="">
+<div id="rule"></div><span>High</span><span>Ultra</span>
+<input type="range" min="0" max="100" value="50" aria-label="Percentage of High visible on the left">
+</div>
+<div class="controls"><button data-pos="100">High only</button><button data-pos="50">Split</button><button data-pos="0">Ultra only</button></div>
+<figcaption>Drag the divider or use the arrow keys to compare the same frame. Each image comes directly from the WebGL canvas, with the HTML controls excluded.</figcaption>
+</figure>
+<details><summary>What still differs from a sunset photograph?</summary>
+<ol>
+<li>The arch has thicker supports and more evenly spaced ledges than <a href="https://commons.wikimedia.org/wiki/File:Delicate_arch_sunset.jpg">Delicate Arch at sunset</a> by Palacemusic.</li>
+<li>Haze gives the distant cliffs a more uniform amber color. The photos show clearer separation between sunlit orange stone and cooler blue ridges.</li>
+<li>The verges look cleaner and the cactus shapes repeat more often than the tangled scrub and rubble in <a href="https://commons.wikimedia.org/wiki/File:Balanced_Rock_sunset.jpg">Balanced Rock at sunset</a> by <a href="https://www.foto-tw.de/">Thomas Wolf</a>.</li>
+</ol>
+<p>Both reference photos are on Wikimedia Commons under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. Ultra uses <a href="https://polyhaven.com/license">CC0 scans and a sunset HDRI from Poly Haven</a>.</p>
+</details>
+<script>
+const views={turnout:'Turnout',grid:'Grid',cabin:'Cockpit',jump:'Jump',suspension:'Suspension',arch:'Arch',water:'Water entry',mirror:'Reflection',ford:'Ford',mud:'Mud'}
+const images={}
+const get=s=>document.querySelector(s)
+const slider=get('input')
+function split(pos){
+  slider.value=pos
+  get('#scene').style.setProperty('--pos',pos+'%')
+  get('#rule').hidden=pos==0||pos==100
+  get('span:first-of-type').hidden=pos<14
+  get('span:last-of-type').hidden=pos>86
+  for(const button of document.querySelectorAll('[data-pos]'))button.setAttribute('aria-pressed',button.dataset.pos==pos)
+}
+for(const [key,label] of Object.entries(views)){
+  const button=document.createElement('button')
+  button.textContent=label
+  button.onclick=()=>{
+    for(const item of document.querySelectorAll('nav button'))item.setAttribute('aria-pressed',item===button)
+    for(const [side,preset] of [['left','high'],['right','ultra']]){
+      const image=get('#'+side),file=preset+'-'+key+'.jpg'
+      image.src=images[file]||file
+      image.alt=label+' on '+preset
+    }
+  }
+  get('nav').append(button)
+}
+slider.oninput=()=>split(slider.value)
+for(const button of document.querySelectorAll('[data-pos]'))button.onclick=()=>split(button.dataset.pos)
+get('nav button').click()
+split(50)
+</script>
+</body></html>
