@@ -1,5 +1,12 @@
 # Dust Rush changes
 
+## Nitro and exhaust
+
+- Added 16 individual jets across six vehicles. The hot gas lights the body and ground, distorts the image behind the flame on Medium through Ultra and leaves a brief smoke puff. [Frame sequences and audio](evidence/nitro/README.md).
+- Realistic adds 4 m/s² outside the tire budget after a 150 ms ramp. Arcade keeps its existing boost force, timing and shift cuts.
+- Added rear suspension compression, 0.5 m of extra camera travel, 10° of field of view, a 200 ms shake pulse controlled by Camera shake and one optional 30 ms vibration on ignition.
+- Mixed ignition and turbulent exhaust into each spatial V8 voice. Added physics, geometry, audio, input and camera checks.
+
 ## Ultra sunset
 
 - Added [five CC0 scan sets and a sunset HDR panorama](ULTRA.md), loaded only on selection of Ultra. Kept the other presets, collision shapes and physics unchanged.

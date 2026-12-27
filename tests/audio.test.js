@@ -74,6 +74,7 @@ test('six engines, shift transients and canyon echo stay finite and below full s
   const left=new Float32Array(128),right=new Float32Array(128)
   let peak=0
   for(let i=0;i<375;i++){
+    if(i===90||i===220)for(const c of cars)c.boost=i===90
     if(i===150)for(const c of cars)c.shifts++
     if(i===250)for(const c of cars)c.throttle=0
     if(i%5===0)mixer.set(engineFrame(player,cars))
@@ -81,4 +82,23 @@ test('six engines, shift transients and canyon echo stay finite and below full s
     for(let j=0;j<left.length;j++)peak=Math.max(peak,Math.abs(left[j]),Math.abs(right[j]))
   }
   assert.ok(peak>.25&&peak<1)
+})
+
+test('jet ignition, sustained roar and release are audible separately from the V8',()=>{
+  const p=new Race().player,rate=48000
+  const dry=new Engines(rate),wet=new Engines(rate)
+  const diff=(boost,ms)=>{
+    const a=new Float32Array(ms*48),b=new Float32Array(a.length)
+    for(const [mixer,buf] of [[dry,a],[wet,b]]){
+      p.boost=boost&&mixer===wet
+      mixer.set(engineFrame(p,[p]))
+      mixer.render(buf,new Float32Array(a.length))
+    }
+    return Math.sqrt(a.reduce((sum,x,i)=>sum+(x-b[i])**2,0)/a.length)
+  }
+  assert.equal(diff(false,250),0)
+  const pop=diff(true,30),roar=diff(true,400),hold=diff(true,30)
+  const tail=diff(false,180),end=diff(false,50)
+  assert.ok(pop>roar*1.5&&roar>.04&&hold<pop*.8)
+  assert.ok(tail>0&&tail<roar&&end<.002)
 })

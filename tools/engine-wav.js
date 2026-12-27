@@ -53,3 +53,7 @@ record('rival-passing',5,(t,p,r)=>{
   Object.assign(r,{x:3.6,y:0,z:38*(2.5-t),yaw:0,v:38,rpm:5950,throttle:1})
   return [r]
 })
+record('nitro',4,(t,p)=>{
+  p.rpm=3500;p.throttle=1;p.boost=t>=1&&t<2.5
+  return [p]
+})

@@ -45,6 +45,9 @@ export function terrain(global,maps,kind){
       #else
         terrain=vec3(detail,occlusion);
       #endif`)
+    if(kind==='ground')s.fragmentShader='#include <jet_light>\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+      outgoingLight+=jetLight(basinPoint,inverseTransformDirection(normal,viewMatrix));
+      #include <opaque_fragment>`)
     s.fragmentShader=surface+s.fragmentShader
       .replace('#include <roughnessmap_fragment>','float roughnessFactor;')
       .replace('#include <normal_fragment_maps>',`

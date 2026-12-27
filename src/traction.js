@@ -16,13 +16,15 @@ export function tireStep(c,k,dt,torque,hand){
   const rolling=(c.wet?1.12+.0041*speed*speed:c.off?.92:.18)*clamp(v*3,-1,1)*contact
   const resistance=airDrag+rolling
   const slope=gravity*sin(c.pitch-clamp(c.ax*.0046,-.056,.054))*contact
-  let thrust=c.cut?0:k.gas*(v<-.3?7.2:11.4*torque*(1-.0074*speed))+(c.boost?7:0)-engineBrake(c)
+  let thrust=c.cut?0:k.gas*(v<-.3?7.2:11.4*torque*(1-.0074*speed))-engineBrake(c)
   // Target ~0.70 g at the pedal, including drag, when dry and straight.
   if(k.brake)thrust=v>.26?-k.brake*max(.4,.70*gravity-resistance):-4*k.brake
   if(hand)thrust-=Math.sign(v)*3.2
   const traction=available*(k.brake?1:.97-.39*(front-.5))
   const force=clamp(thrust,-traction,traction)
-  c.v=clamp(v+(force-resistance-slope)*dt,-9,70)
+  // The exhaust pushes the chassis even with the clutch open or tires unloaded.
+  const jet=4*clamp(c.boostTime/.15)
+  c.v=clamp(v+(force+jet-resistance-slope)*dt,-9,70)
   if(!k.gas&&!k.brake&&speed<.1&&abs(slope)<.9)c.v=0
   c.ax=mix(c.ax,(c.v-v)/dt,.061)
   // Tire load spent on longitudinal force reduces lateral authority.

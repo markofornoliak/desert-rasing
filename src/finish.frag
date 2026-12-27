@@ -8,6 +8,8 @@ void main(){
   vec2 p=coord,offset=p-.5;
   float heat=texture2D(strata,p*vec2(2.,.94)-time*.107).b;
   p.y+=(heat-.5)*.0042*(1.-smoothstep(.03,.155,abs(p.y-.608)));
+  float jetHeat=1.-texture2D(frame,coord).a;
+  if(jetHeat>0.)p+=jetHeat*(texture2D(strata,coord*vec2(4.,2.)-time*.47).rg-.5)*vec2(.009,.014);
   vec3 col=edgeFilter(p);
   if(quality>1.5){
     vec2 k=pixel*4.+abs(offset)*speed*.014;

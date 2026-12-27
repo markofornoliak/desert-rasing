@@ -3,6 +3,8 @@ import {V,decal,seesPond} from './mesh.js'
 import {sin,cos,rng,clamp,abs,hypot,elevation,waterY,PI,smooth} from './course.js'
 import waterShader from './water.frag?raw'
 import finish from './finish.frag?raw'
+import exhaustShader from './exhaust.frag?raw'
+import {exhaust} from './exhaust.js'
 import aa from './aa.glsl?raw'
 T.ShaderChunk.basin_aa=aa
 
@@ -83,14 +85,15 @@ export function surfaces(scene,world,renderer){
   }}
 }
 
-export function atmosphere(scene,world){
+export function atmosphere(scene,world,models){
   const cap=410
   const pool=Array.from({length:cap},()=>({life:0}))
   let next=0
   function spawn(kind,x,y,z,vx,vy,vz,r,life,alpha){
     const p=pool[next++%cap]
-    p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.r=r;p.life=life;p.max=life;p.alpha=alpha;p.kind=kind;p.seed=rand()
+    p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.r=r;p.life=life;p.max=life;p.alpha=alpha;p.kind=kind;p.seed=rand();p.fresh=kind===3
   }
+  const jets=exhaust(scene,world,models,spawn,exhaustShader)
   const geo=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1,1))
   const a=new T.InstancedBufferAttribute(new Float32Array(cap*4),4).setUsage(T.DynamicDrawUsage)
   const b=new T.InstancedBufferAttribute(new Float32Array(cap*4),4).setUsage(T.DynamicDrawUsage)
@@ -106,7 +109,7 @@ export function atmosphere(scene,world){
       v.xy+=position.xy*iPos.w*vec2(1.25,1.);
       sun=max(0.,dot(sunlight,normalize(iPos.xyz-cameraPosition)));
       if(state.y==0.||state.y==4.)state.x*=smoothstep(3.1,14.,-v.z);
-      else state.x*=smoothstep(1.32,3.3,-v.z);
+      else if(state.y!=3.)state.x*=smoothstep(1.32,3.3,-v.z);
       gl_Position=projectionMatrix*v;
     }`,
     fragmentShader:`
@@ -124,7 +127,7 @@ export function atmosphere(scene,world){
       if(state.y==2.)c=vec3(.21,.081,.017);
       if(state.y==5.)c=vec3(.63,1.62,1.93);
       if(state.y==6.)c=vec3(.206,.074,.026);
-      if(state.y==3.)c=vec3(.13,1.55,3.5);
+      if(state.y==3.)c=vec3(.51,.55,.61);
       if(state.y==4.)c=vec3(1.72,.87,.325);
       if(state.y==7.){
         float angle=state.z*31.+state.w*14.;
@@ -197,7 +200,6 @@ export function atmosphere(scene,world){
           }
           if(!id&&level>0){
             if(rand()<.51)spawn(c.wet?1:2,u,y,w,s*rand()*3,rand()*4,-sx*1.4,.046+rand()*.058,.47,.97)
-            if(c.boost)spawn(3,x+s*.544*sx-1.04*sz,y+.197,z+s*.544*sz+1.04*sx,-sz*6,0,sx*6,.345,.128,1)
           }
         }
       }
@@ -219,7 +221,8 @@ export function atmosphere(scene,world){
     }
     if(p.y===-99||dist>.56)p.set(x,elevation(x,z),z)
   }
-  return {reset(){
+  return {jets,reset(){
+    jets.reset()
     for(const p of pool)p.life=0
     for(const p of last)p.y=-99
     lastImpact.length=0;buildup.fill(0)
@@ -238,9 +241,12 @@ export function atmosphere(scene,world){
     let count=0
     for(const p of pool){
       if(p.life<=0)continue
-      p.life-=dt
+      // Smoke is already at the current frame’s outlet, not the last one.
+      const step=p.fresh?0:dt
+      p.fresh=false
+      p.life-=step
       const t=1-p.life/p.max
-      p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt
+      p.x+=p.vx*step;p.y+=p.vy*step;p.z+=p.vz*step
       if(p.kind===1||p.kind===2||p.kind>4)p.vy-=dt*9.5
       if(level===3&&(p.kind===0||p.kind===4)){
         // Entrain in a crosswind as the plume loses lift, then settle.
@@ -249,7 +255,7 @@ export function atmosphere(scene,world){
         p.vy+=(-.31-p.vy)*k*.64
         p.y=Math.max(elevation(p.x,p.z)+.074,p.y)
       }
-      const size=p.kind===0?p.r*(1.+t*4.84):p.kind===1?p.r*(1+t):p.r
+      const size=p.kind===0?p.r*(1.+t*4.84):p.kind===1?p.r*(1+t):p.kind===3?p.r*(1+3*t):p.r
       a.setXYZW(count,p.x,p.y,p.z,size)
       b.setXYZW(count,clamp(1-t)*p.alpha*(p.kind===4?smooth(0,.35,t):1),p.kind,p.seed,t)
       count++

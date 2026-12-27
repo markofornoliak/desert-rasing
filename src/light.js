@@ -1,8 +1,12 @@
 import * as T from 'three'
 import lightCode from './light.glsl?raw'
+import jetLight from './jet-light.glsl?raw'
+T.ShaderChunk.jet_light=jetLight
 T.ShaderChunk.basin_light=lightCode
 
 export function lightRig(scene,global){
+  global.jetLights={value:Array.from({length:16},()=>new T.Vector4())}
+  global.jetCount={value:0}
   const sun=new T.DirectionalLight(0xffd2a3,3.8)
   const fill=new T.HemisphereLight(0xfff0e2,0xe2926c,1.44)
   scene.add(sun,sun.target,fill)

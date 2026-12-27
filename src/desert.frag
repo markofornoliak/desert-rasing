@@ -5,6 +5,7 @@ varying vec3 world,nrm;
 varying vec2 path;
 #ifndef CLIFF
 varying float baseAO;
+#include <jet_light>
 #endif
 uniform sampler2D strata,playa;
 #include <basin_light>
@@ -99,6 +100,7 @@ void main(){
   #endif
   vec3 col=pigment*ao*(ambientAt(n)*vec3(.96,.92,.89)+sunFlux*(light*1.29))+spec*sunFlux*1.43;
   #ifndef CLIFF
+  col+=jetLight(world,n);
   // Project refracted sunlight into the bed material, below the water plane.
   if(world.y<-.38 && wet>.9){
     float depth=max(0.,-.38-world.y);

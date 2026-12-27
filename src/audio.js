@@ -29,7 +29,7 @@ export function engineFrame(player,cars){
     }
     const {shifts,throttle,cut,blip}=c
     const load=cut?blip:throttle
-    voices[c.id]={rpm,throttle,load,cut,shifts,left,right,hz}
+    voices[c.id]={rpm,throttle,load,cut,shifts,left,right,hz,boost:c.boost}
   }
   return {cars:voices,echo}
 }
@@ -86,7 +86,6 @@ export class Motor {
         }
         this.wheels=source(buffer,'bandpass',540,1.3)
         this.wind=source(buffer,'lowpass',325,.55)
-        this.turbo=source(buffer,'bandpass',2150,.8)
         this.hit=source(buffer,'lowpass',152,2)
       }catch{this.ctx=null;return}
     }
@@ -116,7 +115,7 @@ export class Motor {
     set(this.wind.gain,.018+.235*v);set(this.wind.hz,210+1040*v)
     set(this.wheels.gain,c.air>0?0:c.wet?.43:c.drift?.39:v*(c.off?.36:.145))
     set(this.wheels.hz,c.wet?2250:c.drift?1110:398)
-    set(this.turbo.gain,c.boost?.29:0);set(this.hit.gain,c.hit*1.14)
+    set(this.hit.gain,c.hit*1.14)
   }
   dispose(){this.ctx?.close().catch(()=>{})}
 }
