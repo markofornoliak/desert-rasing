@@ -2,6 +2,7 @@ import * as T from 'three'
 import {V,decal,seesPond} from './mesh.js'
 import {sin,cos,rng,clamp,abs,hypot,elevation,waterY,PI,smooth} from './course.js'
 import {spray,forWetWheels} from './spray.js'
+import {tireOffset} from './race.js'
 import {Waves} from './waves.js'
 import waterShader from './water.frag?raw'
 import finish from './finish.frag?raw'
@@ -193,11 +194,11 @@ export function atmosphere(scene,world,models){
   marks.frustumCulled=false;marks.count=0;scene.add(marks)
   const pen=new T.Object3D(),last=Array.from({length:6},()=>V(0,-99,0))
   let markIndex=0,wind=0
-  const buildup=new Float32Array(6)
+  const buildup=new Float32Array(6),lastWet=new Uint8Array(6)
   const lastImpact=[]
   function trails(c,dt,level){
     const id=c.id,v=abs(c.v),sx=cos(c.yaw),sz=sin(c.yaw)
-    const x=c.x-1.6*sz,z=c.z+1.6*sx,p=last[id],dist=hypot(x-p.x,z-p.z)
+    const x=c.x-1.47*sz,z=c.z+1.47*sx,p=last[id],dist=hypot(x-p.x,z-p.z)
     const hit=c.impact
     if(hit?.life>0&&lastImpact[id]!==hit){
       lastImpact[id]=hit
@@ -208,12 +209,16 @@ export function atmosphere(scene,world,models){
           -sx*forward+sz*across,.085+.15*rand(),.44+.36*rand(),1)
       }
     }
-    if(v>2&&c.air<.01&&!c.wet){
+    // Bit 2 is rear left and bit 3 rear right. Both endpoints of a
+    // footprint must be dry, including when the car straddles a bank.
+    lastWet[id]|=c.wetMask
+    if(v>2&&c.air<.01&&(c.wetMask&12)!==12){
       buildup[id]+=dt*(level===3?2.36:level+2)*(id===0?8:4.7)*clamp(v/18,.19,1)
       while(buildup[id]>=1){
         buildup[id]--
         for(const s of [-1,1]){
-          const u=x+sx*s*1.13,w=z+sz*s*1.13,y=c.y+.22
+          if(c.wetMask&(s<0?4:8))continue
+          const u=x+sx*s*tireOffset,w=z+sz*s*tireOffset,y=c.y+.22
           const t=rand()*.65+.64
           const drift=c.drift?1.32:1
           spawn(0,u,y,w,sx*s*1.44+1.1,1.04*t,sz*s*2.35,(id?.92:.57)*t*drift,(level===3?3.14:1.37)*t,(id?.31:.16)*drift*(level===3?.61:1))
@@ -224,7 +229,8 @@ export function atmosphere(scene,world,models){
         const angle=Math.atan2(x-p.x,p.z-z)
         const y=elevation(x,z)
         for(const s of [-1,1]){
-          const X=(x+p.x)*.5+s*sx*1.084,Z=(z+p.z)*.5+s*sz*1.084
+          if(lastWet[id]&(s<0?4:8))continue
+          const X=(x+p.x)*.5+s*sx*tireOffset,Z=(z+p.z)*.5+s*sz*tireOffset
           pen.position.set(X,elevation(X,Z)+.047,Z)
           pen.rotation.set(-PI/2+Math.atan2(y-p.y,dist),-angle,0,'YXZ')
           pen.scale.set(c.drift||c.braking?.495:.407,dist+.071,1);pen.updateMatrix()
@@ -236,13 +242,16 @@ export function atmosphere(scene,world,models){
         marks.count=Math.min(512,markIndex);marks.instanceMatrix.needsUpdate=true
       }
     }
-    if(p.y===-99||dist>.56)p.set(x,elevation(x,z),z)
+    if(p.y===-99||dist>.56){
+      p.set(x,elevation(x,z),z)
+      lastWet[id]=c.wetMask
+    }
   }
   return {jets,reset(){
     jets.reset()
     for(const p of pool)p.life=0
     for(const p of last)p.y=-99
-    lastImpact.length=0;buildup.fill(0)
+    lastImpact.length=0;buildup.fill(0);lastWet.fill(0)
     marks.count=markIndex=wind=0
   },update(cars,focus,t,dt,level,menu){
     if(!menu)for(const car of cars){
@@ -253,7 +262,7 @@ export function atmosphere(scene,world,models){
       wind=.19
       const x=focus.x+rand()*65-37,z=focus.z+rand()*58-42
       spawn(4,x,elevation(x,z)+rand()*1.7,z,2.4,.16,.7,rand()*7+5,4,.051)
-      if(abs(focus.v)<3)spawn(0,focus.x+.54,focus.y+.46,focus.z+2.55,1,.54,1.4,.43,.85,.138)
+      if(abs(focus.v)<3&&!focus.wetMask)spawn(0,focus.x+.54,focus.y+.46,focus.z+2.55,1,.54,1.4,.43,.85,.138)
     }
     let count=0
     for(const p of pool){

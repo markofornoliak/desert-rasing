@@ -1,4 +1,4 @@
-import {sin,cos,abs,mix,clamp,angle,wrap,atan2,hypot,min,max,sample,smooth,project,length,gateCount,profiles,elevation,wet,branchDistance,nearestBarrier} from './course.js'
+import {sin,cos,abs,mix,clamp,angle,wrap,atan2,hypot,min,max,sample,smooth,project,length,gateCount,profiles,elevation,wet,waterDepth,waterY,branchDistance,nearestBarrier} from './course.js'
 
 import {drivetrain,engineBrake} from './drivetrain.js'
 import {tireStep} from './traction.js'
@@ -7,6 +7,7 @@ const spacing=length/gateCount, lanes=[0,-.8,4.35,-5.15,-3.65,3.8], spots=[-32,-
 // Each driver has a different braking margin. Rotate the missed apex by lap.
 const late=[0,3,6,5,-2,2],corners=[496,773,882,1194,1320,1406,1810]
 export const contacts=[[-1,-1.47],[1,-1.47],[-1,1.47],[1,1.47]]
+export const tireOffset=1.124
 export const idle={turn:0,gas:0,brake:0}
 
 function place(c,d,offset){
@@ -15,7 +16,22 @@ function place(c,d,offset){
     pass:0,passSide:0,throttle:0,blip:0,lock:0,cut:0,gear:1,rpm:900,downshift:false,
     grip:.91,loadFront:.53,loadLeft:.5,roll:0,pitch:0,air:0,wet:false,spin:0,off:false,drift:false,hit:0,stuck:0,wrong:0,ax:0,
     boost:false,boostTime:0,squat:0,flame:0,kick:0,
-    loc:project(p.x,p.z),wheel:[0,0,0,0],numContact:4})
+    loc:project(p.x,p.z),wheel:[0,0,0,0],numContact:4,wetMask:0,immersion:[0,0,0,0]})
+}
+
+// Each bit represents a visually immersed tire, including parked cars. The
+// central chassis probe still selects resistance for the longitudinal model.
+export function sampleTires(c){
+  c.wetMask=0
+  if(abs(c.x-381)>46||abs(c.z+8)>29||!c.numContact)return
+  const a=cos(c.yaw),s=sin(c.yaw)
+  for(let i=0;i<4;i++){
+    const [side,z]=contacts[i],x=side*tireOffset
+    const tread=c.y+c.wheel[i]-z*sin(c.pitch)+side*sin(c.roll)
+    const depth=min(waterDepth(c.x+x*a-z*s,c.z+x*s+z*a),waterY-tread)
+    c.immersion[i]=max(0,depth)
+    if(depth>0)c.wetMask|=1<<i
+  }
 }
 
 // Retain the strongest crease on each panel. Body coordinates have +z aft.
@@ -158,11 +174,6 @@ export class Race{
     c.squat=clamp(c.squat+(c.boost&&contact?dt/.15:-dt/.24))
     c.flame=c.boost?1:max(0,c.flame-dt/.08)
     c.nitro=clamp(c.nitro+(c.boost?-spend:dt*(c.drift?.14:.019)))
-    // A residual film remains for 15 s after leaving the ford. Rolling
-    // tires coat the lower panels faster than a slow dip in the shallows.
-    c.wetness=c.wet?1:max(0,c.wetness-dt/15)
-    c.mud=c.wet?clamp(c.mud+dt*min(speed*.115,2.1)):min(c.mud,c.wetness)
-    c.dust=clamp(c.dust+dt*(c.wet?-.25:speed*.00018))
     const torque=drivetrain(c,k.gas,dt)
     c.braking=!!(k.brake||hand)
     if(this.realistic){
@@ -260,6 +271,11 @@ export class Race{
       }
       c.gate++
     }
+    sampleTires(c)
+    // The last tire leaving the water starts a 15-second drying interval.
+    c.wetness=c.wetMask?1:max(0,c.wetness-dt/15)
+    c.mud=c.wetMask?clamp(c.mud+dt*min(.15+speed*.115,2.1)):min(c.mud,c.wetness)
+    c.dust=clamp(c.dust+dt*(c.wetMask?-.25:speed*.00018))
     c.score=c.finish?4*length-c.finish*.1:c.d
   }
   tick(keys=idle,auto=false){

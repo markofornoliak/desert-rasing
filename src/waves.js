@@ -19,6 +19,7 @@ export class Waves{
   foam=new Float32Array(count)
   pixels=new Uint8ClampedArray(count*4)
   constructor(bed=waterDepth){
+    this.bed=bed
     for(let i=0;i<count;i++){
       const x=381+(i%width+.5-width/2)*dx
       const z=-8+(Math.floor(i/width)+.5-height/2)*dx
@@ -53,7 +54,7 @@ export class Waves{
     // A trough under the tire displaces water along the two normals to
     // the supercritical wedge. After release the finite differences carry
     // those wave fronts independently of the wheel and its future course.
-    const theta=halfAngle(speed,waveSpeed(waterDepth(x,z)))
+    const theta=halfAngle(speed,waveSpeed(this.bed(x,z)))
     const width=.44*cos(theta),ahead=.44*sin(theta)
     this.impulse(x,z,-strength,pressure)
     const u=x+s*ahead,v=z-a*ahead

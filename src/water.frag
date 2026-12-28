@@ -11,18 +11,20 @@ varying vec4 at;
 
 vec3 reflection(vec3 eye,vec3 n){
   // The planar mirror already contains the lit sky, sun and cars.
-  if(live>.5){
-    vec2 uv=at.xy/at.w*.5+.5+n.xz*.11;
-    if(all(lessThan(abs(uv-.5),vec2(.5))))return texture2D(mirror,uv).rgb;
-  }
+  vec2 where=at.xy/max(at.w,.001)*.5+.5+n.xz*.11;
+  vec2 edge=abs(where-.5);
+  float weight=live*(1.-smoothstep(.425,.5,max(edge.x,edge.y)));
+  if(weight>=1.)return texture2D(mirror,where).rgb;
   vec3 ray=reflect(-eye,n);
   #ifdef ULTRA
     vec2 uv=equirectUv(rotation*ray);
     uv.y=max(uv.y,.501);
-    return texture2D(panorama,uv).rgb*vec3(.44,.364,.30);
+    vec3 sky=texture2D(panorama,uv).rgb*vec3(.44,.364,.30);
   #else
-    return mix(skyHorizon(dot(ray,sunlight)),vec3(.056,.196,.39),1.-exp(-max(0.,ray.y)*7.));
+    vec3 sky=mix(skyHorizon(dot(ray,sunlight)),vec3(.056,.196,.39),1.-exp(-max(0.,ray.y)*7.));
   #endif
+  if(weight<=0.)return sky;
+  return mix(sky,texture2D(mirror,where).rgb,weight);
 }
 void main(){
   vec2 q=p.xz;

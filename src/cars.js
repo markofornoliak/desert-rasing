@@ -2,7 +2,7 @@ import * as T from 'three'
 import {V,raw,color,Batch,decal,quad} from './mesh.js'
 import {sin,cos,PI,clamp,mix,abs,rng,elevation} from './course.js'
 import {tailpipes} from './exhaust.js'
-import {contacts} from './race.js'
+import {contacts,tireOffset} from './race.js'
 
 const alloy=[.91,.158,0],metal=[.65,.32,0],paint=[.47,.24,0],glass=[.57,.108,0],rubber=[.03,.86,0]
 const chrome=0xefe9d7,iron=0x4c4947,black=0x161415,seal=0x101419,cream=0xffedc4,red=0xe81c08
@@ -597,7 +597,7 @@ export function vehicle(scene,car,strata){
           springs.setMatrixAt(i,w.matrix)
           w.scale.y=1
         }
-        w.position.set(x*1.124,.585+c.wheel[i],z)
+        w.position.set(x*tireOffset,.585+c.wheel[i],z)
         w.rotation.set(c.spin,i<2?-c.steer*.421:0,0,'YXZ')
         w.updateMatrix()
         tires.setMatrixAt(i,w.matrix)

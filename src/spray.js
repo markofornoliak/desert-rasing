@@ -1,22 +1,20 @@
 import * as T from 'three'
-import {gravity,waterY,waterDepth,sin,cos,abs,min,clamp,rng} from './course.js'
-import {contacts,dt} from './race.js'
+import {gravity,waterY,sin,cos,min,clamp,rng} from './course.js'
+import {contacts,tireOffset,dt} from './race.js'
 
 // Visit each immersed patch once per physics tick, including off-screen AI.
 // Transform the tire centres at the same track width as the rendered wheels.
 export function forWetWheels(cars,visit){
   for(const car of cars){
-    if(car.finish||abs(car.x-381)>46||abs(car.z+8)>29||!car.numContact)continue
+    if(car.finish||!car.wetMask)continue
     const a=cos(car.yaw),s=sin(car.yaw)
     for(let i=0;i<4;i++){
-      const [side,z]=contacts[i],x=side*1.124
+      if(!(car.wetMask&(1<<i)))continue
+      const [side,z]=contacts[i],x=side*tireOffset
       const u=car.x+x*a-z*s,w=car.z+x*s+z*a
-      const tread=car.y+car.wheel[i]-z*sin(car.pitch)+side*sin(car.roll)
-      const depth=min(waterDepth(u,w),waterY-tread)
-      if(depth<=0)continue
       const along=car.v-x*car.omega,across=car.sideSpeed-z*car.omega
       const speed=Math.hypot(along,across)
-      if(speed>.05)visit(car.id*4+i,u,w,depth,speed,along,s,a,across)
+      if(speed>.05)visit(car.id*4+i,u,w,car.immersion[i],speed,along,s,a,across)
     }
   }
 }
@@ -52,7 +50,8 @@ export function spray(scene,uniforms){
         vec2 speed=(viewMatrix*vec4(motion.xyz,0.)).xy;
         float len=length(speed);
         vec2 axis=len>.01?speed/len:vec2(0.,1.);
-        vec2 size=vec2(drop.w*mix(.72,1.,detail.y),drop.w+min(drop.w*1.35,len*.014));
+        float width=drop.w*mix(mix(.53,.72,smoothstep(4.,8.,-v.z)),1.,detail.y);
+        vec2 size=vec2(width,drop.w+min(drop.w*1.18,len*.014));
         v.xy+=mat2(axis.y,-axis.x,axis.x,axis.y)*(position.xy*size);
         style=vec4(detail.xyz,motion.w*smoothstep(2.,6.,-v.z));
         gl_Position=projectionMatrix*v;
@@ -63,7 +62,10 @@ export function spray(scene,uniforms){
       varying vec2 st;
       varying vec4 style;
       void main(){
-        float r=dot(st,st);
+        // Air resistance pulls out the trailing end of a small drop.
+        vec2 point=st;
+        point.x*=1.-.34*st.y*(1.-style.y);
+        float r=dot(point,point);
         vec3 n=texture2D(strata,st*.28+style.x).rgb;
         float flecks=n.g+.5*(n.r-.5);
         float edge=1.-r+(flecks-.5)*style.y*1.4;
@@ -110,8 +112,9 @@ export function spray(scene,uniforms){
       p.vx=s*forward+a*outward;p.vz=-a*forward+s*outward;p.vy=height
       p.age=0;p.drag=fine?1.8:.94
       p.seed=rand();p.tint=fine?.28+rand()*.72:rand()
-      p.size=(fine?.027+rand()*.066:.18+rand()*.245)*(level===0?1.3:level===3?.86:1)
+      p.size=(fine?.024+rand()*.051:.18+rand()*.245)*(level===0?1.3:level===3?.86:1)
       p.sheet=fine?0:1
+      p.fadeRate=fine?1.03:2.36
       // More samples per splash resolve fine detail on High / Ultra
       // without turning the extra overlapping sheets into an opaque wall.
       p.opacity=min(1,density[1]/density[level])*(fine?1:.86)
@@ -122,22 +125,22 @@ export function spray(scene,uniforms){
     for(let i=count-1;i>=0;i--){
       const p=pool[i]
       fly(p)
-      if(p.y<waterY){
+      if(p.y<waterY||p.age*p.fadeRate>=1){
         pool[i]=pool[--count];pool[count]=p
       }
     }
   }
   function draw(visible){
+    geo.instanceCount=count
     mesh.visible=visible&&count>0
     if(!mesh.visible)return
     for(let i=0;i<count;i++){
       const p=pool[i]
-      const opacity=clamp(1-p.age*(p.sheet?2.36:1.03))*(p.sheet?.75:1)*p.opacity
+      const opacity=(1-p.age*p.fadeRate)*(p.sheet?.75:1)*p.opacity
       pos.setXYZW(i,p.x,p.y,p.z,p.size*(1+p.age*p.sheet))
       motion.setXYZW(i,p.vx,p.vy,p.vz,opacity)
       detail.setXYZW(i,p.seed,p.sheet,p.tint,0)
     }
-    geo.instanceCount=count
     for(const attr of [pos,motion,detail]){
       attr.clearUpdateRanges();attr.addUpdateRange(0,count*4);attr.needsUpdate=true
     }

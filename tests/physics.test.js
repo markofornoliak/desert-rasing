@@ -283,3 +283,20 @@ test('Arcade retains immediate +17 on clay, Realistic jet works above tire grip'
     assert.equal(p.flame+p.kick+p.boostTime,0)
   }
 })
+
+test('one stationary submerged tire coats the car until the last wheel clears the bank',()=>{
+  const r=new Race(),p=r.player
+  const x=381,z=18.9,y=elevation(x,z),loc=project(x,z)
+  assert.equal(wet(x,z),false)
+  for(const [yaw,mask] of [[Math.PI/4,1],[-3*Math.PI/4,8]]){
+    Object.assign(p,{x,z,y,yaw,ground:y,loc,d:loc.d,gate:7})
+    for(let i=0;i<1/dt;i++)r.drive(p,idle)
+    assert.equal(p.v,0)
+    assert.equal(p.wetMask,mask)
+    assert.equal(p.wetness,1)
+    assert.ok(p.mud>0)
+  }
+  patch(r,false,idle)
+  assert.equal(p.wetMask,0)
+  assert.equal(p.wetness,1-dt/15)
+})

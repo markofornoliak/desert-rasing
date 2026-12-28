@@ -41,3 +41,31 @@ test('wedge only above c, moving sources leave a four-second foam trail',()=>{
   field.clear()
   assert.ok(field.h.every(h=>h===0)&&field.previous.every(h=>h===0))
 })
+
+test('outer crests of a single moving tire diverge at asin(c/v)',()=>{
+  for(const [speed,H] of [[5,.12],[20,.21]]){
+    const f=new Waves(()=>H)
+    const ticks=Math.floor(36/speed/f.step)*Math.round(f.step/dt)
+    for(let i=1;i<=ticks;i++){
+      f.disturb(381-(ticks-i)*dt*speed,-8,H,speed,1,0,false)
+      f.tick()
+    }
+    // Find the first crest seen from still water, on each side of the
+    // track. Interpolate its peak from three heights to reduce grid error.
+    function radius(behind,side){
+      const col=f.width/2-Math.round(behind/f.dx)
+      const at=j=>f.h[col+f.width*(f.height/2+(side>0?j:-1-j))]
+      for(let j=f.height/2-2;j>0;j--){
+        const a=at(j-1),b=at(j),c=at(j+1)
+        if(b>1e-7&&b>=a&&b>c)return (j+.5+.5*(a-c)/(a+c-2*b))*f.dx
+      }
+      assert.fail('Missing wave crest')
+    }
+    const expected=Math.asin(Math.sqrt(9.81*H)/speed)
+    for(const side of [-1,1]){
+      const measured=Math.atan((radius(21,side)-radius(5,side))/16)
+      console.log('Wake at',speed,'m/s, half-angle',measured*180/Math.PI,'expected',expected*180/Math.PI,'deg')
+      assert.ok(Math.abs(measured/expected-1)<.1)
+    }
+  }
+})
