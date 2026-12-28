@@ -197,7 +197,7 @@ async function launch(){
   function start(){
     if(contextLost)return
     motor.activate(options.sound)
-    race=new Race(options.realistic);snap();dust.reset();keys.clear()
+    race=new Race(options.realistic);snap();dust.reset();water.clear();keys.clear()
     wait=4.35;last=0;frozen=false;setMode('intro')
     meter.reset();ui.close();hud(race,wait,0)
   }
@@ -206,7 +206,7 @@ async function launch(){
     motor.activate(options.sound);frozen=false;keys.clear();last=0;meter.reset()
   }
   function home(){
-    dust.reset();setMode('menu');keys.clear();last=0;wait=0;frozen=false
+    dust.reset();water.clear();setMode('menu');keys.clear();last=0;wait=0;frozen=false
     motor.activate(options.sound)
   }
   function pause(){
@@ -265,6 +265,7 @@ async function launch(){
     while(acc>=dt){
       const before=race.player.ghost
       race.tick(controls,auto)
+      water.tick(race.cars,quality)
       acc-=dt
       if(!auto&&race.player.boostTime===dt){
         try{navigator.vibrate?.(30)}catch{} // Optional and subject to browser policy.
@@ -398,7 +399,7 @@ async function launch(){
     await measureTour({
       preset:preset[quality],
       prepare(seconds){
-        race=new Race();snap();dust.reset();setMode('race')
+        race=new Race();snap();dust.reset();water.clear();setMode('race')
         wait=-1;last=0;frozen=false
         for(let i=0;i<Math.round(seconds*60);i++){
           time+=1/60;simulate(1/60,true)

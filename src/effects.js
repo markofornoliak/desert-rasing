@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {V,decal,seesPond} from './mesh.js'
 import {sin,cos,rng,clamp,abs,hypot,elevation,waterY,PI,smooth} from './course.js'
+import {spray,forWetWheels} from './spray.js'
 import waterShader from './water.frag?raw'
 import finish from './finish.frag?raw'
 import exhaustShader from './exhaust.frag?raw'
@@ -25,10 +26,19 @@ export function surfaces(scene,world,renderer){
     fragmentShader:waterShader
   }))
   lake.position.set(381,waterY,-8);scene.add(lake)
-  let frame=0
-  return {lake,reset(){buf.dispose();u.live.value=0;reflectedLevel=-1},dispose(){buf.dispose()},update(cam,car,level,menu){
+  const jets=spray(scene,world.global)
+  let frame=0,quality
+  function disturb(index,x,z,depth,speed,along,s,a){
+    jets.emit(index,x,z,depth,speed,along,s,a,quality)
+  }
+  return {lake,clear:jets.reset,tick(cars,level){
+    quality=level
+    jets.tick(level)
+    forWetWheels(cars,disturb)
+  },reset(){buf.dispose();u.live.value=0;reflectedLevel=-1},dispose(){buf.dispose()},update(cam,car,level,menu){
     const dist=hypot(car.x-381,car.z+8)
     lake.visible=!menu&&dist<210&&seesPond(world.frustum,lake.position,rx,rz)
+    jets.draw(!menu&&dist<120)
     wake.set(car.x,car.z,abs(car.v))
     if(!lake.visible||dist>(level?123:58)){
       u.live.value=0;return
@@ -123,10 +133,7 @@ export function atmosphere(scene,world,models){
       float den=clamp(1.0-dot(p,p)+.7*(n.r-.51),0.,1.);
       if(quality>1.5)den*=.63+.64*texture2D(strata,tex*1.63).g;
       vec3 c=mix(vec3(.47,.158,.037),vec3(1.53,.61,.189),.4+.22*p.y+.4*n.g+.25*sun);
-      if(state.y==1.)c=vec3(.69,1.22,1.44);
       if(state.y==2.)c=vec3(.21,.081,.017);
-      if(state.y==5.)c=vec3(.63,1.62,1.93);
-      if(state.y==6.)c=vec3(.206,.074,.026);
       if(state.y==3.)c=vec3(.51,.55,.61);
       if(state.y==4.)c=vec3(1.72,.87,.325);
       if(state.y==7.){
@@ -141,8 +148,6 @@ export function atmosphere(scene,world,models){
         float direct=cliffLight(plume);
         vec3 scattering=skyFlux+direct*sunFlux*(.15+.52*pow(sun,6.));
         if(state.y==0.||state.y==4.)lit=vec3(.69,.46,.31)*scattering*(.67+.56*n.g);
-        if(state.y==1.||state.y==5.)lit=vec3(.52,.63,.74)*(skyFlux+direct*sunFlux*.14);
-        if(state.y==6.)lit=vec3(.061,.039,.028)*scattering;
       }
       gl_FragColor=vec4(desertAir(lit,plume),state.x*den*den*(.61+.62*n.b));
       #include <tonemapping_fragment>
@@ -185,25 +190,19 @@ export function atmosphere(scene,world,models){
           -sx*forward+sz*across,.085+.15*rand(),.44+.36*rand(),1)
       }
     }
-    if(v>2&&c.air<.01){
-      buildup[id]+=dt*(level===3&&!c.wet?2.36:level+2)*(id===0?8:4.7)*clamp(v/18,.19,1)
+    if(v>2&&c.air<.01&&!c.wet){
+      buildup[id]+=dt*(level===3?2.36:level+2)*(id===0?8:4.7)*clamp(v/18,.19,1)
       while(buildup[id]>=1){
         buildup[id]--
         for(const s of [-1,1]){
           const u=x+sx*s*1.13,w=z+sz*s*1.13,y=c.y+.22
           const t=rand()*.65+.64
           const drift=c.drift?1.32:1
-          spawn(c.wet?1:0,u,y,w,sx*s*1.44+1.1,(c.wet?2.82:1.04)*t,sz*s*2.35,(id?.92:.57)*t*drift,c.wet?.65:(level===3?3.14:1.37)*t,(id?.31:.16)*drift*(c.wet?1.5:level===3?.61:1))
-          if(level>0&&c.wet){
-            const wisp=rand(),mud=wisp<.28
-            spawn(mud?6:5,u,y,w,sx*s*(2.5+wisp)+sz*-1,1.6+wisp*3.86,sz*s*3+sx*2,.056+.091*rand(),.39+wisp*.32,.83)
-          }
-          if(!id&&level>0){
-            if(rand()<.51)spawn(c.wet?1:2,u,y,w,s*rand()*3,rand()*4,-sx*1.4,.046+rand()*.058,.47,.97)
-          }
+          spawn(0,u,y,w,sx*s*1.44+1.1,1.04*t,sz*s*2.35,(id?.92:.57)*t*drift,(level===3?3.14:1.37)*t,(id?.31:.16)*drift*(level===3?.61:1))
+          if(!id&&level>0&&rand()<.51)spawn(2,u,y,w,s*rand()*3,rand()*4,-sx*1.4,.046+rand()*.058,.47,.97)
         }
       }
-      if(p.y!==-99&&dist>.56&&dist<4&&!c.wet){
+      if(p.y!==-99&&dist>.56&&dist<4){
         const angle=Math.atan2(x-p.x,p.z-z)
         const y=elevation(x,z)
         for(const s of [-1,1]){
@@ -247,7 +246,7 @@ export function atmosphere(scene,world,models){
       p.life-=step
       const t=1-p.life/p.max
       p.x+=p.vx*step;p.y+=p.vy*step;p.z+=p.vz*step
-      if(p.kind===1||p.kind===2||p.kind>4)p.vy-=dt*9.5
+      if(p.kind===2||p.kind===7)p.vy-=dt*9.5
       if(level===3&&(p.kind===0||p.kind===4)){
         // Entrain in a crosswind as the plume loses lift, then settle.
         const k=1-Math.exp(-dt*1.6)
@@ -255,7 +254,7 @@ export function atmosphere(scene,world,models){
         p.vy+=(-.31-p.vy)*k*.64
         p.y=Math.max(elevation(p.x,p.z)+.074,p.y)
       }
-      const size=p.kind===0?p.r*(1.+t*4.84):p.kind===1?p.r*(1+t):p.kind===3?p.r*(1+3*t):p.r
+      const size=p.kind===0?p.r*(1.+t*4.84):p.kind===3?p.r*(1+3*t):p.r
       a.setXYZW(count,p.x,p.y,p.z,size)
       b.setXYZW(count,clamp(1-t)*p.alpha*(p.kind===4?smooth(0,.35,t):1),p.kind,p.seed,t)
       count++

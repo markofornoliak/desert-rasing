@@ -39,7 +39,8 @@ export function project(x,z,start=0,end=count){
 }
 export const waterY=-.38
 export const basin=(x,z)=>((x-381)/48)**2+((z+8)/29)**2
-export const wet=(x,z)=>basin(x,z)<.82
+export const waterDepth=(x,z)=>max(0,.21-.26*basin(x,z))
+export const wet=(x,z)=>waterDepth(x,z)>0
 // Two narrower alternate lines cut inside bends. Both share the ordered checkpoint distance.
 export const branches=[[180,400,29],[1180,1420,37]]
 export function cutAt(d){
