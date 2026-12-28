@@ -38,7 +38,7 @@ export class Race{
     this.realistic=realistic
     this.cars=profiles.map((t,id)=>{
       const c={id,t,lane:lanes[id],gate:1,nitro:1,nitroLock:false,dust:0,shifts:0,laps:[],last:0,finish:0,ghost:0,
-        dents:new Float32Array(16),impact:null,mud:0,braking:false,position:6-id,score:spots[id]}
+        dents:new Float32Array(16),impact:null,mud:0,wetness:0,braking:false,position:6-id,score:spots[id]}
       place(c,spots[id],lanes[id])
       return c
     })
@@ -72,7 +72,7 @@ export class Race{
       for(let i=1;i<=7;i++){
         const ahead=sample(c.d+i*18)
         const curvature=abs(angle(ahead.theta-prev))/18
-        const safe=(wet(ahead.x,ahead.z)?4.95:8.85)*c.t.pace
+        const safe=(wet(ahead.x,ahead.z)?8.15:8.85)*c.t.pace
         const v2=safe/max(.0001,curvature)
         target=min(target,Math.sqrt(v2+max(0,i*18-32+delay)*10.4))
         prev=ahead.theta
@@ -140,9 +140,9 @@ export class Race{
     c.hit=max(0,c.hit-dt*3)
     if(c.impact&&c.impact.life>0)c.impact.life-=dt
     c.ghost=max(0,c.ghost-dt)
-    c.wet=wet(c.x,c.z)
+    c.wet=c.numContact>0&&wet(c.x,c.z)
     c.off=side>10.9&&branchDistance(c.loc)>5.5
-    const traction=c.wet?.65:c.off?.71:1
+    const traction=c.wet?.985:c.off?.71:1
     const contact=clamp(c.numContact*.33)
     const hand=k.drift&&speed>7&&contact>.1
     c.steer=mix(c.steer,k.turn,min(1,dt*(c.id?10:7.8)))
@@ -158,7 +158,10 @@ export class Race{
     c.squat=clamp(c.squat+(c.boost&&contact?dt/.15:-dt/.24))
     c.flame=c.boost?1:max(0,c.flame-dt/.08)
     c.nitro=clamp(c.nitro+(c.boost?-spend:dt*(c.drift?.14:.019)))
-    c.mud=clamp(c.mud+dt*(c.wet?min(speed*.043,.72):-.031))
+    // A residual film remains for 15 s after leaving the ford. Rolling
+    // tires coat the lower panels faster than a slow dip in the shallows.
+    c.wetness=c.wet?1:max(0,c.wetness-dt/15)
+    c.mud=c.wet?clamp(c.mud+dt*min(speed*.115,2.1)):min(c.mud,c.wetness)
     c.dust=clamp(c.dust+dt*(c.wet?-.25:speed*.00018))
     const torque=drivetrain(c,k.gas,dt)
     c.braking=!!(k.brake||hand)
@@ -168,7 +171,7 @@ export class Race{
       let force=c.cut?0:k.gas*(v<-.3?16:12.9*torque*(1-.007*speed))+(c.boost?17:0)
       force-=k.brake?k.brake*(v>.35?21:6):engineBrake(c)
       if(hand)force-=Math.sign(v)*4.6
-      const drag=(c.off?.007:.0023)+(c.wet?.011:0)
+      const drag=c.wet?.0023+.00157:c.off?.007:.0023
       c.v=clamp(v+dt*(contact*force*traction-v*speed*drag-.018*v-Math.sin(c.pitch)*8.8),-10,74)
       if(!k.gas&&!k.brake&&speed<.1&&abs(c.pitch)<.08&&contact)c.v=0
       c.ax=mix(c.ax,(c.v-v)/dt,.047)

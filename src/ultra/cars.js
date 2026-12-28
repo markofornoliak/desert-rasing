@@ -55,8 +55,8 @@ function panels(global,maps,base){
       .replace('#include <lights_physical_fragment>',`
         metalnessFactor*=1.-max(splatter,gap);
         #include <lights_physical_fragment>
-        material.clearcoat*=lacquer;
-        material.clearcoatRoughness+=.039*grain+.13*dust;`)
+        material.clearcoat*=max(lacquer,film*(1.-gap));
+        material.clearcoatRoughness=mix(material.clearcoatRoughness+.039*grain+.13*dust,.068,film);`)
   }
   return m
 }

@@ -54,7 +54,7 @@ export function spray(scene,uniforms){
         vec2 axis=len>.01?speed/len:vec2(0.,1.);
         vec2 size=vec2(drop.w*mix(.72,1.,detail.y),drop.w+min(drop.w*1.35,len*.014));
         v.xy+=mat2(axis.y,-axis.x,axis.x,axis.y)*(position.xy*size);
-        style=vec4(detail.xyz,motion.w*smoothstep(1.7,4.2,-v.z));
+        style=vec4(detail.xyz,motion.w*smoothstep(2.,6.,-v.z));
         gl_Position=projectionMatrix*v;
       }`,
     fragmentShader:`
@@ -110,8 +110,11 @@ export function spray(scene,uniforms){
       p.vx=s*forward+a*outward;p.vz=-a*forward+s*outward;p.vy=height
       p.age=0;p.drag=fine?1.8:.94
       p.seed=rand();p.tint=fine?.28+rand()*.72:rand()
-      p.size=(fine?.027+rand()*.066:.18+rand()*.245)*(level===0?1.3:1)
+      p.size=(fine?.027+rand()*.066:.18+rand()*.245)*(level===0?1.3:level===3?.86:1)
       p.sheet=fine?0:1
+      // More samples per splash resolve fine detail on High / Ultra
+      // without turning the extra overlapping sheets into an opaque wall.
+      p.opacity=min(1,density[1]/density[level])*(fine?1:.86)
     }
   }
   function tick(level){
@@ -129,7 +132,7 @@ export function spray(scene,uniforms){
     if(!mesh.visible)return
     for(let i=0;i<count;i++){
       const p=pool[i]
-      const opacity=clamp(1-p.age*(p.sheet?2.36:1.03))*(p.sheet?.75:1)
+      const opacity=clamp(1-p.age*(p.sheet?2.36:1.03))*(p.sheet?.75:1)*p.opacity
       pos.setXYZW(i,p.x,p.y,p.z,p.size*(1+p.age*p.sheet))
       motion.setXYZW(i,p.vx,p.vy,p.vz,opacity)
       detail.setXYZW(i,p.seed,p.sheet,p.tint,0)
