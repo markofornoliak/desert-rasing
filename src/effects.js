@@ -1,6 +1,9 @@
 import * as T from 'three'
 import {V,decal,seesPond} from './mesh.js'
 import {sin,cos,rng,clamp,abs,hypot,elevation,waterY,PI,smooth} from './course.js'
+import {spray,forWetWheels} from './spray.js'
+import {tireOffset} from './race.js'
+import {Waves} from './waves.js'
 import waterShader from './water.frag?raw'
 import finish from './finish.frag?raw'
 import exhaustShader from './exhaust.frag?raw'
@@ -11,25 +14,49 @@ T.ShaderChunk.basin_aa=aa
 const rand=rng(7)
 export function surfaces(scene,world,renderer){
   const mirror=new T.PerspectiveCamera(),target=V(),buf=new T.WebGLRenderTarget(384,216)
-  const matrix=new T.Matrix4(),wake=V(),lastEye=V()
+  const matrix=new T.Matrix4(),lastEye=V()
   const plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4()
   const hidden=[],simplified=[]
-  let reflectedLevel=-1
+  const lastRotation=new T.Quaternion()
+  let reflectedLevel=-1,lastFov=0,lastAspect=0
   const geo=new T.CircleGeometry(1,64)
-  const rx=44,rz=26
+  const rx=44,rz=26.5
   geo.rotateX(-PI/2);geo.scale(rx,1,rz)
-  const u={...world.global,mirror:{value:buf.texture},ref:{value:matrix},wake:{value:wake},live:{value:0}}
-  const lake=new T.Mesh(geo,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
+  const waves=new Waves()
+  const field=new T.DataTexture(new Uint8Array(waves.pixels.buffer),waves.width,waves.height)
+  field.magFilter=field.minFilter=T.LinearFilter
+  const u={...world.global,mirror:{value:buf.texture},ref:{value:matrix},field:{value:field},live:{value:0}}
+  const lake=new T.Mesh(geo,new T.ShaderMaterial({uniforms:u,transparent:true,premultipliedAlpha:true,depthWrite:false,
     vertexShader:`varying vec3 p;varying vec4 at;uniform mat4 ref;
-      void main(){vec4 point=modelMatrix*vec4(position,1.);p=point.xyz;at=ref*point;gl_Position=projectionMatrix*viewMatrix*point;}`,
+      uniform sampler2D field;
+      uniform float quality;
+      void main(){
+        vec4 point=modelMatrix*vec4(position,1.);
+        if(quality>2.5){
+          vec2 uv=position.xz/vec2(96.,60.)+.5;
+          point.y+=(texture2D(field,uv).a*255.-128.)/800.;
+        }
+        p=point.xyz;at=ref*point;gl_Position=projectionMatrix*viewMatrix*point;
+      }`,
     fragmentShader:waterShader
   }))
   lake.position.set(381,waterY,-8);scene.add(lake)
-  let frame=0
-  return {lake,reset(){buf.dispose();u.live.value=0;reflectedLevel=-1},dispose(){buf.dispose()},update(cam,car,level,menu){
+  const splashes=spray(scene,world.global)
+  let frame=0,quality
+  function disturb(index,x,z,depth,speed,along,s,a,across){
+    waves.disturb(x,z,depth,speed,(along*s+across*a)/speed,(along*a-across*s)/speed,(index%4<2)===(along>0))
+    splashes.emit(index,x,z,depth,speed,along,s,a,quality)
+  }
+  return {lake,clear(){splashes.reset();waves.clear()},tick(cars,level){
+    quality=level
+    splashes.tick(level)
+    forWetWheels(cars,disturb)
+    waves.tick()
+  },reset(){buf.dispose();u.live.value=0;reflectedLevel=-1},dispose(){buf.dispose();field.dispose()},update(cam,car,level,menu){
     const dist=hypot(car.x-381,car.z+8)
     lake.visible=!menu&&dist<210&&seesPond(world.frustum,lake.position,rx,rz)
-    wake.set(car.x,car.z,abs(car.v))
+    splashes.draw(!menu&&dist<120)
+    if(lake.visible&&waves.dirty){waves.pack();field.needsUpdate=true}
     if(!lake.visible||dist>(level?123:58)){
       u.live.value=0;return
     }
@@ -47,8 +74,10 @@ export function surfaces(scene,world,renderer){
       const w=[192,320,384,896][level]
       buf.texture.type=level===3&&renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
       buf.setSize(w,w*9/16)
-    }else if(frame++%[4,4,2,1][level]&&u.live.value&&lastEye.distanceToSquared(cam.position)<81)return
-    lastEye.copy(cam.position)
+    }else if(frame++%[4,4,2,1][level]&&u.live.value&&lastEye.distanceToSquared(cam.position)<81
+      &&Math.abs(cam.quaternion.dot(lastRotation))>.9995&&abs(cam.fov-lastFov)<3&&cam.aspect===lastAspect)return
+    lastEye.copy(cam.position);lastRotation.copy(cam.quaternion)
+    lastFov=cam.fov;lastAspect=cam.aspect
     u.live.value=1
     // Oblique near plane keeps submerged tread from reflecting above the bank.
     plane.setComponents(0,1,0,-waterY).applyMatrix4(mirror.matrixWorldInverse)
@@ -123,10 +152,7 @@ export function atmosphere(scene,world,models){
       float den=clamp(1.0-dot(p,p)+.7*(n.r-.51),0.,1.);
       if(quality>1.5)den*=.63+.64*texture2D(strata,tex*1.63).g;
       vec3 c=mix(vec3(.47,.158,.037),vec3(1.53,.61,.189),.4+.22*p.y+.4*n.g+.25*sun);
-      if(state.y==1.)c=vec3(.69,1.22,1.44);
       if(state.y==2.)c=vec3(.21,.081,.017);
-      if(state.y==5.)c=vec3(.63,1.62,1.93);
-      if(state.y==6.)c=vec3(.206,.074,.026);
       if(state.y==3.)c=vec3(.51,.55,.61);
       if(state.y==4.)c=vec3(1.72,.87,.325);
       if(state.y==7.){
@@ -141,8 +167,6 @@ export function atmosphere(scene,world,models){
         float direct=cliffLight(plume);
         vec3 scattering=skyFlux+direct*sunFlux*(.15+.52*pow(sun,6.));
         if(state.y==0.||state.y==4.)lit=vec3(.69,.46,.31)*scattering*(.67+.56*n.g);
-        if(state.y==1.||state.y==5.)lit=vec3(.52,.63,.74)*(skyFlux+direct*sunFlux*.14);
-        if(state.y==6.)lit=vec3(.061,.039,.028)*scattering;
       }
       gl_FragColor=vec4(desertAir(lit,plume),state.x*den*den*(.61+.62*n.b));
       #include <tonemapping_fragment>
@@ -170,11 +194,11 @@ export function atmosphere(scene,world,models){
   marks.frustumCulled=false;marks.count=0;scene.add(marks)
   const pen=new T.Object3D(),last=Array.from({length:6},()=>V(0,-99,0))
   let markIndex=0,wind=0
-  const buildup=new Float32Array(6)
+  const buildup=new Float32Array(6),lastWet=new Uint8Array(6)
   const lastImpact=[]
   function trails(c,dt,level){
     const id=c.id,v=abs(c.v),sx=cos(c.yaw),sz=sin(c.yaw)
-    const x=c.x-1.6*sz,z=c.z+1.6*sx,p=last[id],dist=hypot(x-p.x,z-p.z)
+    const x=c.x-1.47*sz,z=c.z+1.47*sx,p=last[id],dist=hypot(x-p.x,z-p.z)
     const hit=c.impact
     if(hit?.life>0&&lastImpact[id]!==hit){
       lastImpact[id]=hit
@@ -185,29 +209,28 @@ export function atmosphere(scene,world,models){
           -sx*forward+sz*across,.085+.15*rand(),.44+.36*rand(),1)
       }
     }
-    if(v>2&&c.air<.01){
-      buildup[id]+=dt*(level===3&&!c.wet?2.36:level+2)*(id===0?8:4.7)*clamp(v/18,.19,1)
+    // Bit 2 is rear left and bit 3 rear right. Both endpoints of a
+    // footprint must be dry, including when the car straddles a bank.
+    lastWet[id]|=c.wetMask
+    if(v>2&&c.air<.01&&(c.wetMask&12)!==12){
+      buildup[id]+=dt*(level===3?2.36:level+2)*(id===0?8:4.7)*clamp(v/18,.19,1)
       while(buildup[id]>=1){
         buildup[id]--
         for(const s of [-1,1]){
-          const u=x+sx*s*1.13,w=z+sz*s*1.13,y=c.y+.22
+          if(c.wetMask&(s<0?4:8))continue
+          const u=x+sx*s*tireOffset,w=z+sz*s*tireOffset,y=c.y+.22
           const t=rand()*.65+.64
           const drift=c.drift?1.32:1
-          spawn(c.wet?1:0,u,y,w,sx*s*1.44+1.1,(c.wet?2.82:1.04)*t,sz*s*2.35,(id?.92:.57)*t*drift,c.wet?.65:(level===3?3.14:1.37)*t,(id?.31:.16)*drift*(c.wet?1.5:level===3?.61:1))
-          if(level>0&&c.wet){
-            const wisp=rand(),mud=wisp<.28
-            spawn(mud?6:5,u,y,w,sx*s*(2.5+wisp)+sz*-1,1.6+wisp*3.86,sz*s*3+sx*2,.056+.091*rand(),.39+wisp*.32,.83)
-          }
-          if(!id&&level>0){
-            if(rand()<.51)spawn(c.wet?1:2,u,y,w,s*rand()*3,rand()*4,-sx*1.4,.046+rand()*.058,.47,.97)
-          }
+          spawn(0,u,y,w,sx*s*1.44+1.1,1.04*t,sz*s*2.35,(id?.92:.57)*t*drift,(level===3?3.14:1.37)*t,(id?.31:.16)*drift*(level===3?.61:1))
+          if(!id&&level>0&&rand()<.51)spawn(2,u,y,w,s*rand()*3,rand()*4,-sx*1.4,.046+rand()*.058,.47,.97)
         }
       }
-      if(p.y!==-99&&dist>.56&&dist<4&&!c.wet){
+      if(p.y!==-99&&dist>.56&&dist<4){
         const angle=Math.atan2(x-p.x,p.z-z)
         const y=elevation(x,z)
         for(const s of [-1,1]){
-          const X=(x+p.x)*.5+s*sx*1.084,Z=(z+p.z)*.5+s*sz*1.084
+          if(lastWet[id]&(s<0?4:8))continue
+          const X=(x+p.x)*.5+s*sx*tireOffset,Z=(z+p.z)*.5+s*sz*tireOffset
           pen.position.set(X,elevation(X,Z)+.047,Z)
           pen.rotation.set(-PI/2+Math.atan2(y-p.y,dist),-angle,0,'YXZ')
           pen.scale.set(c.drift||c.braking?.495:.407,dist+.071,1);pen.updateMatrix()
@@ -219,13 +242,16 @@ export function atmosphere(scene,world,models){
         marks.count=Math.min(512,markIndex);marks.instanceMatrix.needsUpdate=true
       }
     }
-    if(p.y===-99||dist>.56)p.set(x,elevation(x,z),z)
+    if(p.y===-99||dist>.56){
+      p.set(x,elevation(x,z),z)
+      lastWet[id]=c.wetMask
+    }
   }
   return {jets,reset(){
     jets.reset()
     for(const p of pool)p.life=0
     for(const p of last)p.y=-99
-    lastImpact.length=0;buildup.fill(0)
+    lastImpact.length=0;buildup.fill(0);lastWet.fill(0)
     marks.count=markIndex=wind=0
   },update(cars,focus,t,dt,level,menu){
     if(!menu)for(const car of cars){
@@ -236,7 +262,7 @@ export function atmosphere(scene,world,models){
       wind=.19
       const x=focus.x+rand()*65-37,z=focus.z+rand()*58-42
       spawn(4,x,elevation(x,z)+rand()*1.7,z,2.4,.16,.7,rand()*7+5,4,.051)
-      if(abs(focus.v)<3)spawn(0,focus.x+.54,focus.y+.46,focus.z+2.55,1,.54,1.4,.43,.85,.138)
+      if(abs(focus.v)<3&&!focus.wetMask)spawn(0,focus.x+.54,focus.y+.46,focus.z+2.55,1,.54,1.4,.43,.85,.138)
     }
     let count=0
     for(const p of pool){
@@ -247,7 +273,7 @@ export function atmosphere(scene,world,models){
       p.life-=step
       const t=1-p.life/p.max
       p.x+=p.vx*step;p.y+=p.vy*step;p.z+=p.vz*step
-      if(p.kind===1||p.kind===2||p.kind>4)p.vy-=dt*9.5
+      if(p.kind===2||p.kind===7)p.vy-=dt*9.5
       if(level===3&&(p.kind===0||p.kind===4)){
         // Entrain in a crosswind as the plume loses lift, then settle.
         const k=1-Math.exp(-dt*1.6)
@@ -255,7 +281,7 @@ export function atmosphere(scene,world,models){
         p.vy+=(-.31-p.vy)*k*.64
         p.y=Math.max(elevation(p.x,p.z)+.074,p.y)
       }
-      const size=p.kind===0?p.r*(1.+t*4.84):p.kind===1?p.r*(1+t):p.kind===3?p.r*(1+3*t):p.r
+      const size=p.kind===0?p.r*(1.+t*4.84):p.kind===3?p.r*(1+3*t):p.r
       a.setXYZW(count,p.x,p.y,p.z,size)
       b.setXYZW(count,clamp(1-t)*p.alpha*(p.kind===4?smooth(0,.35,t):1),p.kind,p.seed,t)
       count++

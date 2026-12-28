@@ -64,6 +64,7 @@ test('all six drivers finish three laps, cross water and land after jumps',()=>{
     maxAir=Math.max(maxAir,p.air)
     if(maxAir>.12&&p.numContact===4)landed=true
     ford||=p.wet
+    assert.ok(r.cars.every(c=>!c.ghost))
     assert.ok(Number.isFinite(p.y)&&p.y>=elevation(p.x,p.z)-.101)
     assert.ok(p.wheel.every(v=>v>=-.18&&v<=.11))
   }
@@ -160,10 +161,53 @@ test('Realistic clay, sand and water grip differ and airborne tires cannot deliv
     return {grip:p.grip,speed:p.v}
   }
   const clay=trial(false,false),sand=trial(true,false),water=trial(false,true)
-  assert.ok(clay.grip>sand.grip&&sand.grip>water.grip)
-  assert.ok(clay.speed>sand.speed&&sand.speed>water.speed)
+  assert.ok(clay.grip>sand.grip&&clay.grip>water.grip)
+  assert.ok(clay.speed>sand.speed&&clay.speed>water.speed)
   assert.equal(trial(false,false,true).speed,0)
 })
+// Resample the same flat patch under the car. Retain the gearbox, engine,
+// acceleration, yaw and slip between steps, removing grade and route changes.
+function patch(r,ford,k){
+  const c=r.player,x=ford?381:0,z=ford?-8:-30,y=elevation(x,z),loc=project(x,z)
+  Object.assign(c,{x,z,y,vy:0,ground:y,pitch:0,roll:0,numContact:4,loc,d:loc.d,gate:ford?7:1})
+  r.drive(c,k)
+  assert.ok(c.wet===ford&&!c.off&&!c.ghost&&!c.boost)
+}
+test('two seconds at full throttle from 25 m/s in third, no nitro, little lateral slip',()=>{
+  function trial(realistic,ford,turn=0){
+    const race=new Race(realistic),car=race.player
+    Object.assign(car,{v:25,gear:3,rpm:5050})
+    let slip=0
+    for(let i=0;i<2/dt;i++){
+      patch(race,ford,{...gas,turn})
+      slip=Math.max(slip,Math.abs(car.sideSpeed))
+    }
+    return {speed:car.v,slip}
+  }
+  for(const realistic of [false,true]){
+    const dry=trial(realistic,false),water=trial(realistic,true)
+    const loss=1-water.speed/dry.speed
+    const dryTurn=trial(realistic,false,.16),wetTurn=trial(realistic,true,.16)
+    console.log(realistic?'Realistic':'Arcade','dry/wet m/s',dry.speed,water.speed,
+      'loss %',100*loss,'peak lateral m/s at 16% steering',wetTurn.slip)
+    assert.ok(loss>=.05&&loss<=.10)
+    assert.equal(water.slip,0)
+    assert.ok(wetTurn.slip<.75&&wetTurn.slip<dryTurn.slip+.08)
+  }
+})
+test('water and wet clay dry over fifteen seconds after the last contact',()=>{
+  const race=new Race(),car=race.player
+  car.v=16
+  for(let i=0;i<1/dt;i++)patch(race,true,gas)
+  assert.equal(car.wetness,1)
+  assert.equal(car.mud,1)
+  for(let i=1;i<=15/dt;i++){
+    patch(race,false,idle)
+    assert.ok(Math.abs(car.wetness-(1-i*dt/15))<1e-8)
+  }
+  assert.ok(car.mud<1e-8)
+})
+
 test('Realistic AI takes all 36 gates, lands, dries out and finishes on its own',()=>{
   const r=new Race(true),p=r.player
   let airborne=false,landed=false,muddy=false,dry=false
@@ -238,4 +282,21 @@ test('Arcade retains immediate +17 on clay, Realistic jet works above tire grip'
     race.recover()
     assert.equal(p.flame+p.kick+p.boostTime,0)
   }
+})
+
+test('one stationary submerged tire coats the car until the last wheel clears the bank',()=>{
+  const r=new Race(),p=r.player
+  const x=381,z=18.9,y=elevation(x,z),loc=project(x,z)
+  assert.equal(wet(x,z),false)
+  for(const [yaw,mask] of [[Math.PI/4,1],[-3*Math.PI/4,8]]){
+    Object.assign(p,{x,z,y,yaw,ground:y,loc,d:loc.d,gate:7})
+    for(let i=0;i<1/dt;i++)r.drive(p,idle)
+    assert.equal(p.v,0)
+    assert.equal(p.wetMask,mask)
+    assert.equal(p.wetness,1)
+    assert.ok(p.mud>0)
+  }
+  patch(r,false,idle)
+  assert.equal(p.wetMask,0)
+  assert.equal(p.wetness,1-dt/15)
 })

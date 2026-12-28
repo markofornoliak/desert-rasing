@@ -1,4 +1,4 @@
-import {sin,cos,abs,mix,clamp,angle,wrap,atan2,hypot,min,max,sample,smooth,project,length,gateCount,profiles,elevation,wet,branchDistance,nearestBarrier} from './course.js'
+import {sin,cos,abs,mix,clamp,angle,wrap,atan2,hypot,min,max,sample,smooth,project,length,gateCount,profiles,elevation,wet,waterDepth,waterY,branchDistance,nearestBarrier} from './course.js'
 
 import {drivetrain,engineBrake} from './drivetrain.js'
 import {tireStep} from './traction.js'
@@ -7,6 +7,7 @@ const spacing=length/gateCount, lanes=[0,-.8,4.35,-5.15,-3.65,3.8], spots=[-32,-
 // Each driver has a different braking margin. Rotate the missed apex by lap.
 const late=[0,3,6,5,-2,2],corners=[496,773,882,1194,1320,1406,1810]
 export const contacts=[[-1,-1.47],[1,-1.47],[-1,1.47],[1,1.47]]
+export const tireOffset=1.124
 export const idle={turn:0,gas:0,brake:0}
 
 function place(c,d,offset){
@@ -15,7 +16,22 @@ function place(c,d,offset){
     pass:0,passSide:0,throttle:0,blip:0,lock:0,cut:0,gear:1,rpm:900,downshift:false,
     grip:.91,loadFront:.53,loadLeft:.5,roll:0,pitch:0,air:0,wet:false,spin:0,off:false,drift:false,hit:0,stuck:0,wrong:0,ax:0,
     boost:false,boostTime:0,squat:0,flame:0,kick:0,
-    loc:project(p.x,p.z),wheel:[0,0,0,0],numContact:4})
+    loc:project(p.x,p.z),wheel:[0,0,0,0],numContact:4,wetMask:0,immersion:[0,0,0,0]})
+}
+
+// Each bit represents a visually immersed tire, including parked cars. The
+// central chassis probe still selects resistance for the longitudinal model.
+export function sampleTires(c){
+  c.wetMask=0
+  if(abs(c.x-381)>46||abs(c.z+8)>29||!c.numContact)return
+  const a=cos(c.yaw),s=sin(c.yaw)
+  for(let i=0;i<4;i++){
+    const [side,z]=contacts[i],x=side*tireOffset
+    const tread=c.y+c.wheel[i]-z*sin(c.pitch)+side*sin(c.roll)
+    const depth=min(waterDepth(c.x+x*a-z*s,c.z+x*s+z*a),waterY-tread)
+    c.immersion[i]=max(0,depth)
+    if(depth>0)c.wetMask|=1<<i
+  }
 }
 
 // Retain the strongest crease on each panel. Body coordinates have +z aft.
@@ -38,7 +54,7 @@ export class Race{
     this.realistic=realistic
     this.cars=profiles.map((t,id)=>{
       const c={id,t,lane:lanes[id],gate:1,nitro:1,nitroLock:false,dust:0,shifts:0,laps:[],last:0,finish:0,ghost:0,
-        dents:new Float32Array(16),impact:null,mud:0,braking:false,position:6-id,score:spots[id]}
+        dents:new Float32Array(16),impact:null,mud:0,wetness:0,braking:false,position:6-id,score:spots[id]}
       place(c,spots[id],lanes[id])
       return c
     })
@@ -72,7 +88,7 @@ export class Race{
       for(let i=1;i<=7;i++){
         const ahead=sample(c.d+i*18)
         const curvature=abs(angle(ahead.theta-prev))/18
-        const safe=(wet(ahead.x,ahead.z)?4.95:8.85)*c.t.pace
+        const safe=(wet(ahead.x,ahead.z)?8.15:8.85)*c.t.pace
         const v2=safe/max(.0001,curvature)
         target=min(target,Math.sqrt(v2+max(0,i*18-32+delay)*10.4))
         prev=ahead.theta
@@ -140,9 +156,9 @@ export class Race{
     c.hit=max(0,c.hit-dt*3)
     if(c.impact&&c.impact.life>0)c.impact.life-=dt
     c.ghost=max(0,c.ghost-dt)
-    c.wet=wet(c.x,c.z)
+    c.wet=c.numContact>0&&wet(c.x,c.z)
     c.off=side>10.9&&branchDistance(c.loc)>5.5
-    const traction=c.wet?.65:c.off?.71:1
+    const traction=c.wet?.985:c.off?.71:1
     const contact=clamp(c.numContact*.33)
     const hand=k.drift&&speed>7&&contact>.1
     c.steer=mix(c.steer,k.turn,min(1,dt*(c.id?10:7.8)))
@@ -158,8 +174,6 @@ export class Race{
     c.squat=clamp(c.squat+(c.boost&&contact?dt/.15:-dt/.24))
     c.flame=c.boost?1:max(0,c.flame-dt/.08)
     c.nitro=clamp(c.nitro+(c.boost?-spend:dt*(c.drift?.14:.019)))
-    c.mud=clamp(c.mud+dt*(c.wet?min(speed*.043,.72):-.031))
-    c.dust=clamp(c.dust+dt*(c.wet?-.25:speed*.00018))
     const torque=drivetrain(c,k.gas,dt)
     c.braking=!!(k.brake||hand)
     if(this.realistic){
@@ -168,7 +182,7 @@ export class Race{
       let force=c.cut?0:k.gas*(v<-.3?16:12.9*torque*(1-.007*speed))+(c.boost?17:0)
       force-=k.brake?k.brake*(v>.35?21:6):engineBrake(c)
       if(hand)force-=Math.sign(v)*4.6
-      const drag=(c.off?.007:.0023)+(c.wet?.011:0)
+      const drag=c.wet?.0023+.00157:c.off?.007:.0023
       c.v=clamp(v+dt*(contact*force*traction-v*speed*drag-.018*v-Math.sin(c.pitch)*8.8),-10,74)
       if(!k.gas&&!k.brake&&speed<.1&&abs(c.pitch)<.08&&contact)c.v=0
       c.ax=mix(c.ax,(c.v-v)/dt,.047)
@@ -257,6 +271,11 @@ export class Race{
       }
       c.gate++
     }
+    sampleTires(c)
+    // The last tire leaving the water starts a 15-second drying interval.
+    c.wetness=c.wetMask?1:max(0,c.wetness-dt/15)
+    c.mud=c.wetMask?clamp(c.mud+dt*min(.15+speed*.115,2.1)):min(c.mud,c.wetness)
+    c.dust=clamp(c.dust+dt*(c.wetMask?-.25:speed*.00018))
     c.score=c.finish?4*length-c.finish*.1:c.d
   }
   tick(keys=idle,auto=false){

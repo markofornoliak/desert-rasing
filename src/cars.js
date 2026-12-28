@@ -2,7 +2,7 @@ import * as T from 'three'
 import {V,raw,color,Batch,decal,quad} from './mesh.js'
 import {sin,cos,PI,clamp,mix,abs,rng,elevation} from './course.js'
 import {tailpipes} from './exhaust.js'
-import {contacts} from './race.js'
+import {contacts,tireOffset} from './race.js'
 
 const alloy=[.91,.158,0],metal=[.65,.32,0],paint=[.47,.24,0],glass=[.57,.108,0],rubber=[.03,.86,0]
 const chrome=0xefe9d7,iron=0x4c4947,black=0x161415,seal=0x101419,cream=0xffedc4,red=0xe81c08
@@ -38,7 +38,7 @@ function shell(rows){
 }
 function customFinish(map,hero){
   const m=hero?new T.MeshPhysicalMaterial({vertexColors:true,clearcoat:.32,clearcoatRoughness:.18}):new T.MeshStandardMaterial({vertexColors:true})
-  const data={dents:{value:null},mud:{value:0},wear:{value:0},brake:{value:0},grit:{value:map},door:{value:decal("num")},numbered:{value:+hero}}
+  const data={dents:{value:null},mud:{value:0},wetness:{value:0},wear:{value:0},brake:{value:0},grit:{value:map},door:{value:decal("num")},numbered:{value:+hero}}
   m.onBeforeCompile=(s,renderer,finish)=>{
     Object.assign(s.uniforms,data)
     s.vertexShader=`
@@ -66,7 +66,7 @@ function customFinish(map,hero){
       #include <begin_vertex>
       vFinish=finish;localP=position;transformed-=crush;
     `)
-    s.fragmentShader='#include <jet_light>\nuniform vec4 dents[4];varying vec3 vFinish, localP;uniform float wear,brake,mud;uniform sampler2D grit,door;uniform float numbered;\n'+s.fragmentShader
+    s.fragmentShader='#include <jet_light>\nuniform vec4 dents[4];varying vec3 vFinish, localP;uniform float wear,brake,mud,wetness;uniform sampler2D grit,door;uniform float numbered;\n'+s.fragmentShader
       .replace('#include <roughnessmap_fragment>',`
         if(vFinish.z<-.5){
           float y=localP.y;
@@ -90,10 +90,16 @@ function customFinish(map,hero){
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.132,.043,.018),chip);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.163,.061),dust*step(vFinish.z,.1));
         float roughnessFactor=clamp(vFinish.y+dust*.42+chip*.35+.058*(fleck.b-.5),.08,1.);
-        float splatter=mud*paintZone*smoothstep(.35,.76,fleck.g*.62+scar*.38)
-            *(1.-smoothstep(.59,1.08+fleck.r*.29,localP.y));
+        float kick=exp(-abs(abs(localP.z-.28)-1.47)*2.);
+        float splatter=mud*paintZone*smoothstep(.41,.69,fleck.g*.62+scar*.38+.21*kick)
+            *(1.-smoothstep(.62,1.14+fleck.r*.36,localP.y));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.132,.044,.014)*(.57+fleck.b),splatter);
         roughnessFactor=mix(roughnessFactor,.24,splatter);`}
+        // The film spreads above the clay flecks. Lower roughness gives
+        // narrow moving reflections on the paint and damp mud alike.
+        float film=wetness*paintZone*(.28+.72*(1.-smoothstep(.63,1.71,localP.y)));
+        diffuseColor.rgb*=1.-.19*film;
+        roughnessFactor=mix(roughnessFactor,.08+.056*fleck.g,film);
         float bruise=0.;
         for(int i=0;i<4;i++){
           vec3 offset=(localP-dents[i].xyz)*vec3(.98,2.4,.98);
@@ -576,6 +582,7 @@ export function vehicle(scene,car,strata){
     }
     m.userData.data.dents.value=c.dents
     m.userData.data.mud.value=c.mud
+    m.userData.data.wetness.value=c.wetness
     m.userData.data.wear.value=c.dust;m.userData.data.brake.value=c.braking?1:0
     mesh.castShadow=hero||d<16+level*5
     tires.visible=near
@@ -590,7 +597,7 @@ export function vehicle(scene,car,strata){
           springs.setMatrixAt(i,w.matrix)
           w.scale.y=1
         }
-        w.position.set(x*1.124,.585+c.wheel[i],z)
+        w.position.set(x*tireOffset,.585+c.wheel[i],z)
         w.rotation.set(c.spin,i<2?-c.steer*.421:0,0,'YXZ')
         w.updateMatrix()
         tires.setMatrixAt(i,w.matrix)
