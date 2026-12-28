@@ -1,7 +1,6 @@
 import * as T from 'three'
 import {lens} from './lens.js'
 import {erode,boulder} from './geology.js'
-import waterFragment from './water.frag?raw'
 import {fittings} from './cars.js'
 import {plant,leaves,foreground,talus} from './plants.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
@@ -86,7 +85,7 @@ export async function loadUltra(){
     const lake=water.lake.material
     replace(water.lake,new T.ShaderMaterial({
       uniforms:{...lake.uniforms,panorama:{value:hdr},rotation:{value:rotation}},
-      vertexShader:lake.vertexShader,fragmentShader:waterFragment,
+      vertexShader:lake.vertexShader,fragmentShader:lake.fragmentShader,defines:{ULTRA:1},
       transparent:true,premultipliedAlpha:true,depthWrite:false
     }))
     set(scene,'environment',hdr)

@@ -16,15 +16,16 @@ export function surfaces(scene,world,renderer){
   const matrix=new T.Matrix4(),lastEye=V()
   const plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4()
   const hidden=[],simplified=[]
-  let reflectedLevel=-1
+  const lastRotation=new T.Quaternion()
+  let reflectedLevel=-1,lastFov=0,lastAspect=0
   const geo=new T.CircleGeometry(1,64)
-  const rx=44,rz=26
+  const rx=44,rz=26.5
   geo.rotateX(-PI/2);geo.scale(rx,1,rz)
   const waves=new Waves()
   const field=new T.DataTexture(new Uint8Array(waves.pixels.buffer),waves.width,waves.height)
   field.magFilter=field.minFilter=T.LinearFilter
   const u={...world.global,mirror:{value:buf.texture},ref:{value:matrix},field:{value:field},live:{value:0}}
-  const lake=new T.Mesh(geo,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
+  const lake=new T.Mesh(geo,new T.ShaderMaterial({uniforms:u,transparent:true,premultipliedAlpha:true,depthWrite:false,
     vertexShader:`varying vec3 p;varying vec4 at;uniform mat4 ref;
       uniform sampler2D field;
       uniform float quality;
@@ -72,8 +73,10 @@ export function surfaces(scene,world,renderer){
       const w=[192,320,384,896][level]
       buf.texture.type=level===3&&renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
       buf.setSize(w,w*9/16)
-    }else if(frame++%[4,4,2,1][level]&&u.live.value&&lastEye.distanceToSquared(cam.position)<81)return
-    lastEye.copy(cam.position)
+    }else if(frame++%[4,4,2,1][level]&&u.live.value&&lastEye.distanceToSquared(cam.position)<81
+      &&Math.abs(cam.quaternion.dot(lastRotation))>.9995&&abs(cam.fov-lastFov)<3&&cam.aspect===lastAspect)return
+    lastEye.copy(cam.position);lastRotation.copy(cam.quaternion)
+    lastFov=cam.fov;lastAspect=cam.aspect
     u.live.value=1
     // Oblique near plane keeps submerged tread from reflecting above the bank.
     plane.setComponents(0,1,0,-waterY).applyMatrix4(mirror.matrixWorldInverse)

@@ -14,6 +14,20 @@ uniform float quality;
 float shadows(){
   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
     DirectionalLightShadow sd=directionalLightShadows[0];
+    if(quality<.5){
+      // Low interpolates four depth comparisons over a single texel.
+      vec3 p=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;
+      if(any(greaterThan(abs(p-.5),vec3(.5))))return 1.;
+      vec2 texel=1./sd.shadowMapSize;
+      vec2 f=fract(p.xy*sd.shadowMapSize-.5);
+      vec2 uv=p.xy-f*texel;
+      float z=p.z+sd.shadowBias;
+      float a=mix(texture2DCompare(directionalShadowMap[0],uv,z),
+                  texture2DCompare(directionalShadowMap[0],uv+vec2(texel.x,0.),z),f.x);
+      float b=mix(texture2DCompare(directionalShadowMap[0],uv+vec2(0.,texel.y),z),
+                  texture2DCompare(directionalShadowMap[0],uv+texel,z),f.x);
+      return mix(1.,mix(a,b,f.y),sd.shadowIntensity);
+    }
     return getShadow(directionalShadowMap[0],sd.shadowMapSize,sd.shadowIntensity,sd.shadowBias,sd.shadowRadius,vDirectionalShadowCoord[0]);
   #else
     return 1.;
@@ -101,20 +115,6 @@ void main(){
   vec3 col=pigment*ao*(ambientAt(n)*vec3(.96,.92,.89)+sunFlux*(light*1.29))+spec*sunFlux*1.43;
   #ifndef CLIFF
   col+=jetLight(world,n);
-  // Project refracted sunlight into the bed material, below the water plane.
-  if(world.y<-.38 && wet>.9){
-    float depth=max(0.,-.38-world.y);
-    vec2 bed=world.xz+sunlight.xz*depth*.83;
-    float focus=0.;
-    if(quality>.5){
-      vec2 bend=texture2D(strata,bed*.063+time*vec2(.045,-.02)).rg;
-      vec2 cells=texture2D(strata,bed*.126+bend*.094-time*.022).gb;
-      focus=pow(1.-abs(cells.r-cells.g),12.);
-    }
-    vec3 sediment=col*vec3(.39,.89,.93);
-    col=mix(sediment,vec3(.017,.218,.173),smoothstep(.0,.176,depth));
-    col+=sunFlux*vec3(.135,.242,.133)*focus*smoothstep(.01,.12,depth)*(.4+.6*shadows());
-  }
   #endif
   gl_FragColor=vec4(desertAir(col,world),1.);
   #include <tonemapping_fragment>

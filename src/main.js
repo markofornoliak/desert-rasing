@@ -106,7 +106,6 @@ async function launch(){
     if(size!==sh.mapSize.x){
       sh.map?.dispose();sh.map=null;sh.mapSize.set(size,size)
     }
-    renderer.shadowMap.type=q===0?T.BasicShadowMap:T.PCFSoftShadowMap
     renderer.shadowMap.needsUpdate=true
     shadowTime=-1
     resizePending=true;quick=slow=0;meter.reset()
