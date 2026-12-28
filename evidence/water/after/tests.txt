@@ -1,0 +1,65 @@
+
+> dust-rush@1.0.0 test
+> node --test tests/*.test.js
+
+44100 Hz: 15.98 dB drop, 63.43 % above 300 Hz
+48000 Hz: 15.94 dB drop, 63.31 % above 300 Hz
+✔ 3500 rpm, full throttle to closed at 44100 Hz (125.855313ms)
+✔ 3500 rpm, full throttle to closed at 48000 Hz (96.663911ms)
+✔ passing car moves across the listener, falls in pitch and loses treble at distance (1.408506ms)
+✔ six engines, shift transients and canyon echo stay finite and below full scale (62.901957ms)
+✔ jet ignition, sustained roar and release are audible separately from the V8 (26.624328ms)
+Arcade 184.592 s, shortest reversal 0.525 s
+Realistic 212.525 s, shortest reversal 1.125 s
+✔ free revs on the grid and in the air, no drive torque at a shift, blip on downshift (4.50078ms)
+✔ coasting with the clutch engaged adds compression drag in both modes (11.508224ms)
+✔ no reversal within half a second across three laps and both handling modes (2434.774884ms)
+✔ all 16 jets follow the chassis, flicker independently and smoke once on burnout (16.353922ms)
+✔ indexed batches preserve every rendered corner and smooth normal (14.534786ms)
+✔ skip an off-screen mirror and retain the water at grazing views (8.251051ms)
+Arcade dry/wet m/s 37.097790710190885 34.25503266604266 loss % 7.662876925356398 peak lateral m/s at 16% steering 0.6409270738279927
+Realistic dry/wet m/s 37.98360193690196 34.902522499147835 loss % 8.111604167694232 peak lateral m/s at 16% steering 0.1107844621436631
+✔ projection wraps across the finish and preserves offsets (14.227349ms)
+✔ braking, reverse and throttle (35.808911ms)
+✔ nitro spends charge, drift increases slip and recovers charge (31.860772ms)
+✔ recovery cannot skip the next gate (0.668825ms)
+✔ barrier resolves penetration and motion (0.991059ms)
+✔ all six drivers finish three laps, cross water and land after jumps (1058.849545ms)
+✔ fixed-timestep runs are reproducible (122.35725ms)
+✔ both alternate lines can traverse a checkpoint without forcing recovery (353.740725ms)
+✔ assist is bounded and does not override intentional slides (0.714691ms)
+✔ shortcut steering targets repeat on all laps (0.495202ms)
+✔ a held empty tank cannot generate free nitro pulses (26.408041ms)
+✔ Realistic full pedal gives about 0.7 g on clay and loads the front axle (2.822521ms)
+✔ Realistic clay, sand and water grip differ and airborne tires cannot deliver torque (6.670927ms)
+✔ two seconds at full throttle from 25 m/s in third, no nitro, little lateral slip (94.368859ms)
+✔ water and wet clay dry over fifteen seconds after the last contact (20.683274ms)
+✔ Realistic AI takes all 36 gates, lands, dries out and finishes on its own (1345.212035ms)
+✔ car contact creases opposing panels, survives recovery and resets on restart (1.252939ms)
+✔ Realistic dry clay jet reaches +4 m/s² in 150 ms, including during gear changes (71.562699ms)
+✔ Arcade retains immediate +17 on clay, Realistic jet works above tire grip (0.832728ms)
+✔ one stationary submerged tire coats the car until the last wheel clears the bank (4.605089ms)
+✔ all 24 immersed tires are independent sources, including along a bank (5.886696ms)
+✔ spray flux scales quadratically with speed, gravity and air slow droplets (4.907407ms)
+✔ expired spray leaves the instance buffer even before hitting the surface (18.452661ms)
+✔ all scan channels are 2048 square, with a 2K Radiance panorama under budget (37.141145ms)
+✔ Ultra starts native up to UHD and scales down and back up with hysteresis (0.969293ms)
+✔ erosion shares edge vertices and leaves the base preset mesh untouched (58.886153ms)
+Depth 0.06 m, crest speed 0.718562874251497 expected 0.7672027111526654 m/s
+Depth 0.12 m, crest speed 1.0344827586206897 expected 1.0849884792015074 m/s
+Depth 0.21 m, crest speed 1.3793103448275863 expected 1.4353048456686823 m/s
+Wake at 5 m/s, half-angle 12.328399768766824 expected 12.53275417034432 deg
+Wake at 5 m/s, half-angle 12.328399768766824 expected 12.53275417034432 deg
+Wake at 20 m/s, half-angle 3.7965450224614288 expected 4.115383209145321 deg
+Wake at 20 m/s, half-angle 3.7965450224614288 expected 4.115383209145321 deg
+✔ measured travel between two probes follows sqrt(g H) within 10 percent (384.818672ms)
+✔ wedge only above c, moving sources leave a four-second foam trail (70.203535ms)
+✔ outer crests of a single moving tire diverge at asin(c/v) (164.856207ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8125.328366

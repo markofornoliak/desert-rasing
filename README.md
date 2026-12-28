@@ -42,7 +42,9 @@ The engine is synthesized. The recording search found individual revs and differ
 
 The default Arcade handling favors quick turns. **Settings → Driving mode → Realistic** adds tire grip limits, weight transfer and longer jumps. Brake before turning. Rivals hold a passing line, cover the inside and occasionally carry too much speed past an apex. Keep some room at the ramp and through the ford. Contact can leave [scratches and dents](evidence/v8/damage.jpg) and throw [fragments](evidence/v8/impact.jpg). Recovery preserves panel damage until the next race.
 
-![Side by side in the ford on Medium](evidence/v8/ford.jpg)
+![The fastback throws two fans of clay water on Medium](evidence/water/after/1-middle.jpg)
+
+Each moving wheel in the ford throws spray and leaves a short brown wake. Look for ripples from rivals ahead of you. Clay collects behind the wheels, and the paint dries over 15 seconds after the crossing. [Compare the entry, middle and exit on Low, Medium and Ultra](evidence/water/README.md).
 
 ## Measure this device
 
@@ -73,7 +75,8 @@ The Vite build targets modern Safari and uses relative asset paths. The two base
 |---|---|
 | `src/course.js`, `src/race.js`, `src/drivetrain.js`, `src/traction.js` | Course geometry, gates, shortcuts, vehicle dynamics, AI, recovery and standings |
 | `src/cars.js`, `src/mesh.js` | Procedural car bodies, wheels, fittings, material layers and batching |
-| `src/desert.js`, `src/effects.js`, `src/*.vert`, `src/*.frag` | Terrain, sky, scenery, planar water, trails, dust and color processing |
+| `src/desert.js`, `src/effects.js`, `src/*.vert`, `src/*.frag` | Terrain, sky, scenery, water rendering, trails, dust and color processing |
+| `src/spray.js`, `src/waves.js` | Tire immersion, spray trajectories, shallow-water waves and foam |
 | `src/ultra/`, `tools/ultra.py` | On-demand Ultra scene, material shaders, lighting, camera and optional asset rebake |
 | `src/main.js`, `src/measure.js`, `src/tour.js` | State, camera, fixed simulation clock, graphics settings, frame monitor and benchmark |
 | `src/ui.js`, `src/style.css` | HUD, touch and keyboard input, menus |

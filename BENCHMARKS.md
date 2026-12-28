@@ -2,6 +2,87 @@
 
 [Published game](https://markofornoliak.github.io/desert-rasing/)
 
+## Clay crossing
+
+[Frames, raw measurements and camera positions](evidence/water/README.md) · [Replay](tests/water.js)
+
+### Frame cost over water
+
+Both production builds used Node 24.22.3, Playwright 1.58.2 and Chromium 156.0.8078.79 on Linux. Chromium used **SwiftShader software rendering** on a two-CPU quota. The viewport was 640 × 360 with touch emulation and audio off. The Arcade driver starts on the grid and reaches the same course markers on each build. The new drag changes how fast the driver reaches them and which cars are visible.
+
+Starting at 1,016 m, the test advances 1/60 s per draw. Two warm-ups precede seven timed draws. Complete time includes the simulation, rendering and a one-pixel readback. The in-game monitor separately measures six intervals, CPU submission within the draw and WebGL queries on the software backend. Times are medians. Draw calls, triangles, JS heap and tracked resources come from the last sample. The heap excludes native and GPU allocations. The short sample includes mirror refreshes and scheduling noise.
+
+Columns compare `b74cde3` → `2ac7653`. With six intervals, the displayed p95 is the maximum.
+
+| Preset | Complete ms | Interval ms | Interval p95 ms | CPU ms | Timer ms | Calls | Triangles | JS heap MiB | Geometries / textures |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Low | 612.8 → 614.5 | 614.4 → 651.7 | 680.1 → 810.1 | 6.5 → 10.3 | 589.22 → 608.84 | 98 → 96 | 250,008 → 250,632 | 46.3 → 38.0 | 204/15 → 206/16 |
+| Medium | 733.4 → 791.8 | 735.8 → 794.0 | 1051.4 → 1019.1 | 6.8 → 8.3 | 713.64 → 779.48 | 144 → 141 | 551,436 → 541,472 | 42.9 → 46.6 | 175/18 → 172/19 |
+| Ultra | 5576.3 → 6154.6 | 5622.6 → 6260.1 | 5887.6 → 6616.9 | 9.0 → 15.5 | 5507.09 → 6105.7 | 200 → 201 | 1,453,426 → 1,534,772 | 75.8 → 80.4 | 178/37 → 180/38 |
+
+In this run median intervals increased by 6.1% on Low, 7.9% on Medium and 11.3% on Ultra. Median time inside the simulation step rose from 0.3 ms to 0.8 ms on Low and Medium and to 1.6 ms on Ultra. The [Ultra sample](evidence/water/after/3.json) includes a single 89.8 ms simulation step. All samples were retained.
+
+For a second Medium comparison, the [baseline](evidence/water/before/medium-repeat.json) and [water](evidence/water/after/medium-repeat.json) builds ran back to back with 15 draws each. Across 14 intervals the median went from 844.6 to 806.5 ms and p95 from 1,104.8 to 917.9 ms. Complete time went from 841.7 to 805.6 ms. CPU submission was 6.0 → 5.8 ms and the WebGL timer was 799.26 → 705.23 ms. The median simulation step went from 0.2 to 0.8 ms. The two comparisons of frame interval moved in opposite directions. The short, software-rendered samples cannot establish a consistent change in Medium frame time. At the end of the longer run the cars were at 1,023.17 and 1,024.89 m respectively.
+
+The separate Node benchmark drove three Arcade races per build. It measures two race ticks per sample and excludes wave simulation, spray and rendering. Median times were 0.047–0.050 ms [before](evidence/water/before/bench.txt) and 0.050–0.057 ms [after](evidence/water/after/bench.txt). The p95 ranges were 0.086–0.127 and 0.206–0.268 ms respectively.
+
+### Driving through water
+
+Each [handling trial](tests/physics.test.js) starts at 25 m/s in third gear at 5,050 rpm. It samples a flat patch at each of 240 physics ticks to isolate resistance from route length, slope and banking. The gearbox, throttle, acceleration and lateral motion continue through the two seconds. Full throttle is held without nitro or drift. A second pair of runs uses a constant steering input of 0.16.
+
+| Mode | Clay (m/s) | Water (m/s) | Speed loss | Peak lateral speed on water, straight / turning (m/s) |
+|---|---:|---:|---:|---:|
+| Arcade | 37.098 | 34.255 | 7.66% | 0 / 0.641 |
+| Realistic | 37.984 | 34.903 | 8.11% | 0 / 0.111 |
+
+The handling test checks the 5–10% range in each mode. The steering case limits lateral speed to 0.75 m/s and to within 0.08 m/s above the dry result. The grip and speed tests compare clay against sand and clay against water independently. A drying test follows the wetness for 1,800 dry ticks until the gloss and wet clay fade. The last submerged tire starts the drying clock when it leaves the water. A single stationary tire can keep the car wet. The longitudinal model still selects resistance at the centre of the car when it has ground contact.
+
+### Wave and spray checks
+
+The [wave test](tests/waves.test.js) releases a Gaussian ridge on a flat bed at each depth. It measures the time between the crest reaching two probes 4 m apart. The grid has 288 × 180 cells with 1/3 m spacing. A wave step takes four 1/120 s race ticks. The maximum Courant number is 0.144 at the centre, below the 0.7 limit. The solver uses a five-point Laplacian and a damping coefficient of 0.61 s⁻¹.
+
+| Depth (m) | √(gH) (m/s) | Measured (m/s) | Error |
+|---|---:|---:|---:|
+| 0.06 | 0.767 | 0.719 | −6.3% |
+| 0.12 | 1.085 | 1.034 | −4.7% |
+| 0.21 | 1.435 | 1.379 | −3.9% |
+
+Each moving tire contributes a trough and displaced water to the same field. Above the local wave speed the source normals use a half-angle of asin(c/v). A single tire traverses a constant-depth bed. The test locates the outer crest on each side at 5 and 21 m behind the wheel, then measures the angle from the change in lateral distance. At 5 m/s in 0.12 m of water the measured angle was 12.33° against 12.53° expected. At 20 m/s in 0.21 m it was 3.80° against 4.12° expected. Depth changes, overlapping wakes and grid resolution affect the crest seen on screen. The foam test checks that a trail survives three seconds and disappears by 4.1 s after the source stops.
+
+The [spray checks](tests/spray.test.js) count 24 distinct sources with six moving cars in water, then exclude a stationary car, an airborne car and a dry axle. At fixed immersion doubling speed from 12 to 24 m/s gives four times the particle output within sampling tolerance. The integration test checks vertical acceleration of −9.81 m/s² without drag and additional deceleration when drag is enabled.
+
+### Races, controls and layouts
+
+- [All 40 tests passed](evidence/water/after/tests.txt), including the driving, wave, spray, alternate line and recovery cases. The production build succeeded. Vite still warns about the 510.76 kB shared engine chunk.
+- In the [three-lap checks](evidence/water/after/races.json), all six cars passed 36 gates without recovery in each mode in both browsers. Simulated times ranged from 172.66 to 201.68 s in Arcade and 207.87 to 221.88 s in Realistic.
+- The [controls suite](tests/controls.js) passed in Chromium 156 and Playwright WebKit 26.0 on Linux at the local `/desert-rasing/` subpath. It covered keyboard input, touch controls, pause, recovery, restart, nitro depletion and reactivation, preset changes and WebGL context restoration. Chromium checked two and three simultaneous touch contacts.
+- The [visual drive](evidence/water/README.md#touch-and-desktop-layouts) covered the grid, jump, arch, crossing and far bank at 844 × 390 with touch in WebKit and 1280 × 720 in Chromium. The controls suite also captured portrait and tablet menus at 390 × 844 and 1024 × 768. WebKit exercised the normal animation loop at 720 × 360. Its separate [Medium tour](evidence/water/after/webkit-tour.json) recorded median intervals of 164, 148 and 127 ms for Dry lake, Jump and Oasis. The WebGL timer was unavailable. The tour uses animation timestamps, different track positions and no synchronous pixel readback.
+- These checks used software rendering and simulated viewports. Sustained Medium performance, real Safari, hardware GPU cost, battery use and thermal behavior on a phone remain unverified.
+
+### Reproduce the crossing
+
+Serve separate production builds of `b74cde3` and `water` on localhost ports 4174 and 4173 respectively. The commands below assume both servers mount the game under `/desert-rasing/`. For a Vite preview mounted at the root, remove that path from both URLs. Run the new replay script from the water checkout against both servers. Set `CHROMIUM` to a system executable if needed.
+
+```sh
+npm ci
+npm test
+npm run bench
+npm run build
+# Start the static servers in separate terminals.
+BASE=http://127.0.0.1:4174/desert-rasing/
+export URL=http://127.0.0.1:4173/desert-rasing/
+URL="$BASE" OUTPUT=qa-output/before node tests/water.js
+OUTPUT=qa-output/after node tests/water.js
+URL="$BASE" LEVELS=1 N=15 OUTPUT=qa-output/repeat-before node tests/water.js
+LEVELS=1 N=15 OUTPUT=qa-output/repeat-after node tests/water.js
+node tests/controls.js
+WEBKIT=1 node tests/controls.js
+WEBKIT=1 DRIVE=1 TOUCH=1 W=844 H=390 OUTPUT=qa-output/touch/ node tests/visual.js
+DRIVE=1 W=1280 H=720 OUTPUT=qa-output/desktop/ node tests/visual.js
+WEBKIT=1 node tests/live.js
+WEBKIT=1 node tests/tour.js
+```
+
 ## Nitro and exhaust
 
 Compared main at `238593b` with `nitro-exhaust` at `fd4e433`. The tests ran on Linux with Node 24.22.3, Playwright 1.58.2 and Chromium 156.0.8078.79. All WebGL times in this section come from **SwiftShader software rendering** on a two-CPU quota. The machine had no physical GPU. [Frames and audio](evidence/nitro/README.md) · [Raw measurements](evidence/nitro/measurements.json).

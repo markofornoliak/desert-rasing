@@ -1,0 +1,91 @@
+{
+  "preset": "Medium",
+  "viewport": [
+    720,
+    360
+  ],
+  "devicePixelRatio": 1,
+  "scenes": [
+    {
+      "name": "Dry lake",
+      "elapsedMs": 2618,
+      "sampleFrames": 16,
+      "frames": 16,
+      "ms": 164,
+      "p95": 244,
+      "cpu": 117,
+      "gpu": null,
+      "gpuSamples": 0,
+      "heap": null,
+      "draw": {
+        "frame": 64,
+        "calls": 120,
+        "triangles": 372936,
+        "points": 0,
+        "lines": 0
+      },
+      "mem": {
+        "geometries": 181,
+        "textures": 17
+      },
+      "pixels": [
+        720,
+        360
+      ]
+    },
+    {
+      "name": "Jump",
+      "elapsedMs": 2564,
+      "sampleFrames": 18,
+      "frames": 18,
+      "ms": 148,
+      "p95": 187,
+      "cpu": 99,
+      "gpu": null,
+      "gpuSamples": 0,
+      "heap": null,
+      "draw": {
+        "frame": 111,
+        "calls": 85,
+        "triangles": 295286,
+        "points": 0,
+        "lines": 0
+      },
+      "mem": {
+        "geometries": 185,
+        "textures": 17
+      },
+      "pixels": [
+        720,
+        360
+      ]
+    },
+    {
+      "name": "Oasis",
+      "elapsedMs": 2534,
+      "sampleFrames": 20,
+      "frames": 20,
+      "ms": 127,
+      "p95": 169,
+      "cpu": 90,
+      "gpu": null,
+      "gpuSamples": 0,
+      "heap": null,
+      "draw": {
+        "frame": 173,
+        "calls": 100,
+        "triangles": 297148,
+        "points": 0,
+        "lines": 0
+      },
+      "mem": {
+        "geometries": 235,
+        "textures": 19
+      },
+      "pixels": [
+        720,
+        360
+      ]
+    }
+  ]
+}

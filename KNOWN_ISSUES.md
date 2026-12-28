@@ -2,6 +2,13 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Clay crossing
+
+- All cars write into a 1/3 m grid. The solver limits breaking crests to 72% of local depth and clears the residual wave field eight seconds after the last source. Small ripples and the spray shape are approximate. Foam fades in place. The water does not transport sediment downstream.
+- Ultra displaces the mesh. The other presets shade the wave slopes on a plane. The planar mirror excludes airborne spray, and shallow-water transmission uses the bed already drawn behind the surface. The Low preset composites directly into the display buffer. The blend from mirror to sky can leave a pale band at the [right edge on Ultra](evidence/water/after/3-middle.jpg).
+- Drag uses the ground surface beneath the car centre. Each wheel controls its own spray and wake, so the first splash can precede the change in drag at the bank.
+- The spray pool limits simultaneous droplets under heavy traffic. The quadratic speed law applies to emission before recycling. The [software measurements](BENCHMARKS.md#clay-crossing) cannot establish sustained Medium performance on a phone.
+
 ## Nitro and exhaust
 
 - Low draws directly into the display buffer with four flame samples and no local heat distortion. Other presets use the existing half-float path where EXT_color_buffer_float is available, with an 8-bit fallback. Very bright overlaps can clip on the fallback.
@@ -21,14 +28,14 @@ See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
 - The compressed download is much smaller than the working set. Fifteen decoded 2048² RGBA8 textures with full mip chains alone would take about 320 MiB, before render targets, the panorama, browser copies or geometry. This is a storage estimate. Test GPU memory and sustained pacing on target devices before recommending Ultra on mobile.
 - Compiling the first Ultra frame and building the HDR environment can stall. On slow systems dynamic resolution reduces pixel work but leaves the detailed geometry intact. The optional profile and QA modes deliberately keep resolution fixed.
-- The [photo comparison](evidence/ultra/README.md) identifies repeated silhouettes, simplified sky scattering and cleaner ground cover. Local rock reflections on paint are approximated by the rotated sky and ground bounce. The planar water mirror omits particles. The wake follows the player. Motion blur follows the camera and can miss independently moving opponents.
+- The [photo comparison](evidence/ultra/README.md) identifies repeated silhouettes, simplified sky scattering and cleaner ground cover. Local rock reflections on paint are approximated by the rotated sky and ground bounce. Motion blur follows the camera and can miss independently moving opponents.
 - The added small rubble is decorative. Reset and collisions follow the same course as the other presets. New wear uses the existing dust and mud levels and does not simulate individual droplets remaining on a panel.
 
 ## Original presets
 
 - The look is stylized. Cliffs use procedural strata. Some far ridges, rock clusters and cacti repeat, and distant car detail changes at a distance threshold. The dust uses lit, pooled billboards, so overlapping plumes can look flat or obscure a competitor.
 - Height fog, atmospheric color and a small set of screen samples approximate volumetric light. Shadows combine a moving directional map, contact cards and painted shading under the arch. The sun can cause visible aliasing on fine railings and tire lettering.
-- Low skips the film pass and uses simple car silhouettes plus sky in a 192-pixel-wide mirror. Higher presets also reflect cliffs and selected props. The mirror omits dust. Low and Medium can reuse a reflection for three frames and High for one. Fast turns and close passes can reveal this delay. Refraction samples a modeled lake bed, and only the player generates the circular wake field. Every nearby driver emits spray.
+- Low skips the film pass and uses simple car silhouettes plus sky in a 192-pixel-wide mirror. Higher presets also reflect cliffs and selected props. Low and Medium can reuse a reflection for three frames and High for one. Sudden camera turns force a refresh. Fast passes can still reveal the delay. The mirror switches off beyond 58 m from the centre on Low and 123 m on higher presets. The transition can be visible on approach.
 - Material maps are packed and JPEG-compressed for delivery. They expand to ordinary textures on the GPU. Native ASTC or KTX2 transcoding is still open. Surface metalness and roughness combine per-vertex attributes with procedurally sampled wear.
 - The speed effect is a screen-space approximation. Motion vectors, full volumetric scattering, global illumination and a dedicated subsurface scattering pass are outside the current renderer.
 

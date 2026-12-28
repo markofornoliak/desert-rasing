@@ -1,5 +1,13 @@
 # Dust Rush changes
 
+## Clay crossing
+
+- Replaced the circular player wake with waves, four seconds of brown foam and spray from the moving, submerged tires of all six cars. The front tires raise a bow wave, both axles throw sideways fans and the rear pair leaves two jets. [Compare the in-game frames](evidence/water/README.md).
+- Changed the blue-green ford to suspended clay on every preset. Water depth reaches 0.21 m. The shaders use Schlick reflection with F₀ = 0.02 and an absorption coefficient of 20 m⁻¹. Removed the caustic light pattern and the extra mirror boost.
+- Added wet highlights and clay on the cars, with a 15-second drying period. Reduced water drag and restored most of the lateral grip in Arcade and Realistic. [Driving and wave tests](BENCHMARKS.md#clay-crossing).
+- Filtered Low shadows and refreshed the planar reflection on sudden camera turns. Ultra also displaces the surface geometry. Lower presets retain the waves in the shading and reduce the spray count.
+- Added the worker, reviewer and tester roles in `.codex/agents/` and a replay for measuring the crossing at fixed course markers.
+
 ## Nitro and exhaust
 
 - Added 16 individual jets across six vehicles. The hot gas lights the body and ground, distorts the image behind the flame on Medium through Ultra and leaves a brief smoke puff. [Frame sequences and audio](evidence/nitro/README.md).

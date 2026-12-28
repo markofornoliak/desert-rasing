@@ -2,6 +2,12 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Clay crossing follow-up
+
+1. Measure Medium on physical phones through three consecutive crossings with the pack. Record frame intervals, GPU query availability, temperature and resolution changes. Compare the wet segment with dry driving in the same race.
+2. Check the visibility of the leading tires and the rear lights in close traffic. Compare the [recorded views](evidence/water/README.md) with steering, nitro, reverse and camera shake enabled on a touch screen.
+3. Check the mirror at the edge of the view during fast turns. Compare a wider reflection camera against the current blend to sky, especially at the far bank on Ultra. Measure the extra draw cost before changing the reflection budget.
+
 ## Nitro follow-up
 
 1. Replay [the ignition sequence](evidence/nitro/README.md) at 30, 60 and 120 Hz on physical devices. Inspect short bursts for temporal aliasing and check contrast on the 8-bit fallback.
