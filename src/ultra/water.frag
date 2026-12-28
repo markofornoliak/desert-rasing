@@ -1,7 +1,7 @@
 #include <common>
 uniform sampler2D mirror,strata,panorama;
 uniform mat3 rotation;
-uniform vec3 wake;
+uniform sampler2D field;
 uniform float time,live;
 varying vec3 p;
 varying vec4 at;
@@ -12,10 +12,10 @@ void main(){
   float depth=max(0.,.21-.26*dot(bank,bank));
   vec2 wave=texture2D(strata,q*.083+time*vec2(.014,.028)).gb+
             texture2D(strata,q*.047-time*.021).gb-1.;
-  vec2 radial=q-wake.xy;
-  float r=length(radial);
-  vec2 wakeSlope=radial/max(.01,r)*sin(r*6.-time*11.)*exp(-r*.34)*min(wake.z*.034,1.);
-  vec3 n=normalize(vec3(wave.x*.086,1.,wave.y*.086)+vec3(wakeSlope.x,0.,wakeSlope.y)*.14);
+  vec4 wake=texture2D(field,(q-vec2(381.,-8.))/vec2(96.,60.)+.5);
+  vec2 slope=(wake.rg*255.-128.)/256.+wave*.086;
+  vec3 n=normalize(vec3(slope.x,1.,slope.y));
+  float foam=wake.b*smoothstep(.24,.69,texture2D(strata,q*.53+wave*.16).r);
   vec3 eye=normalize(cameraPosition-p);
   float fresnel=.02+.98*pow(1.-clamp(dot(n,eye),0.,1.),5.);
   vec2 skyUv=equirectUv(rotation*reflect(-eye,n));
@@ -32,4 +32,5 @@ void main(){
   vec3 silt=vec3(.041,.032,.019);
   float coverage=smoothstep(.0,.012,depth);
   gl_FragColor=coverage*vec4(fresnel*reflected+(1.-fresnel)*(1.-T)*silt,1.-(1.-fresnel)*T);
+  gl_FragColor=mix(gl_FragColor,coverage*vec4(.34,.17,.073,1.),foam*.84);
 }

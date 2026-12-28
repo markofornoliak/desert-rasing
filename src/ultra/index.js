@@ -82,6 +82,7 @@ export async function loadUltra(){
     world.vista.add(group)
     undo.push(()=>world.vista.remove(group))
     replace(world.sky,sky(world.sky.material,hdr,global,rotation))
+    geometry(water.lake,new T.PlaneGeometry(88,53,264,159).rotateX(-Math.PI/2))
     const lake=water.lake.material
     replace(water.lake,new T.ShaderMaterial({
       uniforms:{...lake.uniforms,panorama:{value:hdr},rotation:{value:rotation}},

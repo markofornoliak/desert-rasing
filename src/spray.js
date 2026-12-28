@@ -1,8 +1,7 @@
 import * as T from 'three'
-import {waterY,waterDepth,sin,cos,abs,min,clamp,rng} from './course.js'
+import {gravity,waterY,waterDepth,sin,cos,abs,min,clamp,rng} from './course.js'
 import {contacts,dt} from './race.js'
 
-export const gravity=9.81
 // Visit each immersed patch once per physics tick, including off-screen AI.
 // Transform the tire centres at the same track width as the rendered wheels.
 export function forWetWheels(cars,visit){
@@ -17,7 +16,7 @@ export function forWetWheels(cars,visit){
       if(depth<=0)continue
       const along=car.v-x*car.omega,across=car.sideSpeed-z*car.omega
       const speed=Math.hypot(along,across)
-      if(speed>.05)visit(car.id*4+i,u,w,depth,speed,along,s,a)
+      if(speed>.05)visit(car.id*4+i,u,w,depth,speed,along,s,a,across)
     }
   }
 }

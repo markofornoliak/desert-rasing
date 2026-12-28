@@ -2,6 +2,7 @@ import * as T from 'three'
 import {V,decal,seesPond} from './mesh.js'
 import {sin,cos,rng,clamp,abs,hypot,elevation,waterY,PI,smooth} from './course.js'
 import {spray,forWetWheels} from './spray.js'
+import {Waves} from './waves.js'
 import waterShader from './water.frag?raw'
 import finish from './finish.frag?raw'
 import exhaustShader from './exhaust.frag?raw'
@@ -12,34 +13,48 @@ T.ShaderChunk.basin_aa=aa
 const rand=rng(7)
 export function surfaces(scene,world,renderer){
   const mirror=new T.PerspectiveCamera(),target=V(),buf=new T.WebGLRenderTarget(384,216)
-  const matrix=new T.Matrix4(),wake=V(),lastEye=V()
+  const matrix=new T.Matrix4(),lastEye=V()
   const plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4()
   const hidden=[],simplified=[]
   let reflectedLevel=-1
   const geo=new T.CircleGeometry(1,64)
   const rx=44,rz=26
   geo.rotateX(-PI/2);geo.scale(rx,1,rz)
-  const u={...world.global,mirror:{value:buf.texture},ref:{value:matrix},wake:{value:wake},live:{value:0}}
+  const waves=new Waves()
+  const field=new T.DataTexture(new Uint8Array(waves.pixels.buffer),waves.width,waves.height)
+  field.magFilter=field.minFilter=T.LinearFilter
+  const u={...world.global,mirror:{value:buf.texture},ref:{value:matrix},field:{value:field},live:{value:0}}
   const lake=new T.Mesh(geo,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
     vertexShader:`varying vec3 p;varying vec4 at;uniform mat4 ref;
-      void main(){vec4 point=modelMatrix*vec4(position,1.);p=point.xyz;at=ref*point;gl_Position=projectionMatrix*viewMatrix*point;}`,
+      uniform sampler2D field;
+      uniform float quality;
+      void main(){
+        vec4 point=modelMatrix*vec4(position,1.);
+        if(quality>2.5){
+          vec2 uv=position.xz/vec2(96.,60.)+.5;
+          point.y+=(texture2D(field,uv).a*255.-128.)/800.;
+        }
+        p=point.xyz;at=ref*point;gl_Position=projectionMatrix*viewMatrix*point;
+      }`,
     fragmentShader:waterShader
   }))
   lake.position.set(381,waterY,-8);scene.add(lake)
-  const jets=spray(scene,world.global)
+  const splashes=spray(scene,world.global)
   let frame=0,quality
-  function disturb(index,x,z,depth,speed,along,s,a){
-    jets.emit(index,x,z,depth,speed,along,s,a,quality)
+  function disturb(index,x,z,depth,speed,along,s,a,across){
+    waves.disturb(x,z,depth,speed,(along*s+across*a)/speed,(along*a-across*s)/speed,(index%4<2)===(along>0))
+    splashes.emit(index,x,z,depth,speed,along,s,a,quality)
   }
-  return {lake,clear:jets.reset,tick(cars,level){
+  return {lake,clear(){splashes.reset();waves.clear()},tick(cars,level){
     quality=level
-    jets.tick(level)
+    splashes.tick(level)
     forWetWheels(cars,disturb)
-  },reset(){buf.dispose();u.live.value=0;reflectedLevel=-1},dispose(){buf.dispose()},update(cam,car,level,menu){
+    waves.tick()
+  },reset(){buf.dispose();u.live.value=0;reflectedLevel=-1},dispose(){buf.dispose();field.dispose()},update(cam,car,level,menu){
     const dist=hypot(car.x-381,car.z+8)
     lake.visible=!menu&&dist<210&&seesPond(world.frustum,lake.position,rx,rz)
-    jets.draw(!menu&&dist<120)
-    wake.set(car.x,car.z,abs(car.v))
+    splashes.draw(!menu&&dist<120)
+    if(lake.visible&&waves.dirty){waves.pack();field.needsUpdate=true}
     if(!lake.visible||dist>(level?123:58)){
       u.live.value=0;return
     }
