@@ -14,7 +14,7 @@ Sample blendScan(Sample a, Sample b, float weight) {
 uniform sampler2D rockColor, rockNormal, rockSurface;
 uniform sampler2D faceColor, faceNormal, faceSurface;
 Sample stone(vec2 uv, vec3 u, vec3 v) {
-  vec3 n=texture2D(rockNormal,uv).rgb*2.-1.;
+  vec2 n=texture2D(rockNormal,uv).rg*2.-1.;
   return Sample(texture2D(rockColor,uv).rgb, u*n.x+v*n.y, texture2D(rockSurface,uv).rgb);
 }
 Sample surface(vec3 p, vec3 n) {
@@ -34,8 +34,15 @@ Sample surface(vec3 p, vec3 n) {
     q*=vec3(.105,.205,.105);
   #endif
   const vec3 X=vec3(1.,0.,0.),Y=vec3(0.,1.,0.),Z=vec3(0.,0.,1.);
-  Sample a=stone(q.zy,Z,Y),b=stone(q.xz,X,Z),c=stone(q.xy,X,Y);
-  Sample r=blendScan(blendScan(a,b,weights.y/max(.0001,weights.x+weights.y)),c,weights.z);
+  // Distant walls retain bedding and weathering. Fade the triplanar
+  // fine grain before skipping its nine samples at the far end.
+  float detail=1.-smoothstep(104.,185.,length(p-cameraPosition));
+  Sample r=Sample(vec3(.39,.29,.22),vec3(0.),vec3(.86,.78,.5));
+  if(detail>0.){
+    Sample a=stone(q.zy,Z,Y),b=stone(q.xz,X,Z),c=stone(q.xy,X,Y);
+    Sample nearRock=blendScan(blendScan(a,b,weights.y/max(.0001,weights.x+weights.y)),c,weights.z);
+    r=blendScan(r,nearRock,detail);
+  }
   #ifndef RUBBLE
     // Metre-scale jointing is independent of the fine sandstone. Keep
     // horizontal bedding continuous across corners of a wall.

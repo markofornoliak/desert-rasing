@@ -18,7 +18,7 @@ try{
       Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
       localStorage.setItem('dr.sound','false')
     })
-    await p.goto(URL+'?qa')
+    await p.goto(URL+'?qa'+(process.env.RGBA?'&rgba':''))
     await p.waitForSelector('#start:enabled',{timeout:90000})
     const log=await p.evaluate(async level=>{
       const gl=document.querySelector('#view').getContext('webgl2')
@@ -49,16 +49,21 @@ try{
     await shot('dust',3)
     log.timing=await p.evaluate(async n=>{
       const gl=document.querySelector('#view').getContext('webgl2'),pixel=new Uint8Array(4)
-      const times=[]
+      const times=[],starts=[]
       for(let i=-2;i<n;i++){
         await new Promise(requestAnimationFrame)
         if(!i)qa.reset()
         const t=performance.now()
+        if(i>=0)starts.push(t)
         qa.step(1/60,true);qa.frame()
         gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
         if(i>=0)times.push(+(performance.now()-t).toFixed(2))
       }
-      return {times,...qa.info}
+      const intervals=starts.slice(1).map((t,i)=>+(t-starts[i]).toFixed(2))
+      const sorted=intervals.slice().sort((a,b)=>a-b)
+      const elapsed=intervals.reduce((sum,t)=>sum+t,0)
+      return {times,intervals,...qa.info,p99:sorted[Math.floor(sorted.length*.99)],
+        fps:1000*intervals.length/elapsed,missed60:intervals.reduce((s,t)=>s+Math.max(0,Math.round(t*.06)-1),0)}
     },+N)
     if(!QUICK){
       await shot('jump',7.22-3-(+N+2)/60)

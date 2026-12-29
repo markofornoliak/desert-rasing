@@ -15,6 +15,22 @@ const rand=rng(2572944781),noise=createNoise2D(rng(19))
 const dice=(a,b)=>a+rand()*(b-a)
 const up=V(0,1,0)
 const tau=2*PI
+// Shared between the near, far and spine batches. Reject whole patches
+// outside the draw radius before touching individual instance matrices.
+const patches=new WeakMap()
+function spatialPatches(items){
+  if(patches.has(items))return patches.get(items)
+  const cells=new Map()
+  for(const item of items){
+    const e=item.elements,x=Math.floor(e[12]/32),z=Math.floor(e[14]/32)
+    const key=x*4096+z
+    if(!cells.has(key))cells.set(key,{x:32*x+16,z:32*z+16,list:[]})
+    cells.get(key).list.push(item)
+  }
+  const groups=[...cells.values()]
+  patches.set(items,groups)
+  return groups
+}
 export async function desert(scene,renderer,decalsReady){
   const loader=new T.TextureLoader()
   const [strata,playa]=await Promise.all(['strata','playa'].map(name=>loader.loadAsync('./'+name+'.jpg')))
@@ -85,21 +101,25 @@ export async function desert(scene,renderer,decalsReady){
           let total=0,casts=false
           const detailRange=(type<4?18:type<=5?30:19)+level*9
           const range=fine?15+level*5:(type<4?85:type<6?165:65)*(.67+.24*level)
-          for(const obj of items){
-            const e=obj.elements
-            bounds.center.set(e[12],e[13]+e[5],e[14])
-            bounds.radius=type===4||type===5?4.7:Math.max(1,e[5]*2.4)
-            const ds=cam.position.distanceToSquared(bounds.center)
-            if(ds>range*range||ds>1296&&!frustum.intersectsSphere(bounds))continue
-            if(!fine&&far!==undefined&&far!==(ds>detailRange**2))continue
-            if(ds<1250)casts=true
-            if(type<4&&e[5]<.24&&ds>(level+1)*430)continue
-            if(obj.cactus!==undefined&&breaks.broken.has(obj.cactus)){
-              const hit=breaks.active.get(obj.cactus)
-              if(hit)m.setMatrixAt(total++,pieces.bend(obj,hit,time))
-              continue
+          const limit=range+Math.SQRT2*16
+          for(const patch of spatialPatches(items)){
+            if((cam.position.x-patch.x)**2+(cam.position.z-patch.z)**2>limit*limit)continue
+            for(const obj of patch.list){
+              const e=obj.elements
+              bounds.center.set(e[12],e[13]+e[5],e[14])
+              bounds.radius=type===4||type===5?4.7:Math.max(1,e[5]*2.4)
+              const ds=cam.position.distanceToSquared(bounds.center)
+              if(ds>range*range||ds>1296&&!frustum.intersectsSphere(bounds))continue
+              if(!fine&&far!==undefined&&far!==(ds>detailRange**2))continue
+              if(ds<1250)casts=true
+              if(type<4&&e[5]<.24&&ds>(level+1)*430)continue
+              if(obj.cactus!==undefined&&breaks.broken.has(obj.cactus)){
+                const hit=breaks.active.get(obj.cactus)
+                if(hit)m.setMatrixAt(total++,pieces.bend(obj,hit,time))
+                continue
+              }
+              m.setMatrixAt(total++,obj)
             }
-            m.setMatrixAt(total++,obj)
           }
           m.count=total
           m.visible=!!total

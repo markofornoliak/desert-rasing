@@ -17,9 +17,9 @@ export function lens({buf,u,msaa}){
   buf.depthTexture=depth
   return {scatter,finish,target,
     resize(w,h){
-      // Avoid allocating a 4x multisample HDR + depth pair at UHD. Edge
-      // filtering still runs at every resolution.
-      const samples=w*h<=2850000?msaa:0
+      // The display-space edge filter is always active. Keep a QA-only
+      // reference path for measuring HDR multisample and depth resolves.
+      const samples=this.forceMSAA&&w*h<=2850000?msaa:0
       if(buf.samples!==samples){buf.dispose();buf.samples=samples}
       target.setSize(Math.ceil(w/4),Math.ceil(h/4))
     },

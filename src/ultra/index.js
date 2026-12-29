@@ -6,16 +6,50 @@ import {plant,leaves,foreground,talus} from './plants.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {illuminate,orient,terrain} from './light.js'
 
-async function scans(){
+// Every normal lookup consumes tangent X and Y only. Keep both bytes at
+// full resolution in RG8 (including mip levels), with the original JPEG as
+// a fallback if the browser cannot allocate a decoding canvas.
+function packNormal(source){
+  const canvas=document.createElement('canvas')
+  const {width,height}=source.image
+  canvas.width=width;canvas.height=height
+  try{
+    const ctx=canvas.getContext('2d',{willReadFrequently:true})
+    if(!ctx)return source
+    ctx.drawImage(source.image,0,0)
+    const bytes=ctx.getImageData(0,0,width,height).data
+    const rg=new Uint8Array(width*height*2)
+    for(let i=0,j=0;i<bytes.length;i+=4){
+      rg[j++]=bytes[i];rg[j++]=bytes[i+1]
+    }
+    const tex=new T.DataTexture(rg,width,height,T.RGFormat)
+    tex.flipY=true;tex.generateMipmaps=true
+    tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter
+    tex.needsUpdate=true
+    source.dispose()
+    return tex
+  }catch{return source}
+  finally{canvas.width=canvas.height=1}
+}
+
+async function scans(pack){
   const loader=new T.TextureLoader(),maps={}
   const jobs=['earth','sand','mud','rock','face'].flatMap(name=>['Color','Normal','Surface'].map(async channel=>{
-    const tex=await loader.loadAsync('./ultra/'+name+'-'+channel.toLowerCase()+'.jpg')
+    const source=await loader.loadAsync('./ultra/'+name+'-'+channel.toLowerCase()+'.jpg')
+    const tex=pack&&channel==='Normal'?packNormal(source):source
     tex.wrapS=tex.wrapT=T.RepeatWrapping
     tex.anisotropy=2
     if(channel==='Color')tex.colorSpace=T.SRGBColorSpace
     maps[name+channel]={value:tex}
   }))
-  const [hdr]=await Promise.all([new HDRLoader().loadAsync('./ultra/sunset.hdr'),...jobs])
+  const downloads=await Promise.allSettled([new HDRLoader().loadAsync('./ultra/sunset.hdr'),...jobs])
+  const failure=downloads.find(job=>job.status==='rejected')
+  if(failure){
+    downloads[0].value?.dispose()
+    for(const {value} of Object.values(maps))value.dispose()
+    throw failure.reason
+  }
+  const hdr=downloads[0].value
   hdr.mapping=T.EquirectangularReflectionMapping
   hdr.wrapS=T.RepeatWrapping
   // PureSky mirrors the sky below the horizon. Replace that with ground
@@ -38,8 +72,8 @@ async function scans(){
 
 // Load off the active scene. A selection made during a download can
 // discard this result without mutating any of the other presets.
-export async function loadUltra(){
-  const assets=await scans()
+export async function loadUltra(pack=true){
+  const assets=await scans(pack)
   return {dispose:assets.dispose,install(scene,world,models,hooks,water,grade){
     const {light}=world,{hdr,maps}=assets
     const contact=models.map(()=>new T.Vector4())

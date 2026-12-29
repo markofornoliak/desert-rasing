@@ -37,14 +37,18 @@ export function monitor(renderer){
       pending.length=history.length=gpu.length=0;previous=0;frames=0
     },
     dispose(){for(const q of pending)gl.deleteQuery(q);pending.length=0},
-    read(){
+    read(budget=1000/60){
       function pct(arr,p=.5){
         if(!arr.length)return null
         arr.sort((a,b)=>a-b)
         return +arr[Math.floor(arr.length*p)].toFixed(2)
       }
       const ms=history.map(x=>x.ms)
-      return {frames:history.length,ms:pct(ms),p95:pct(ms,.95),cpu:pct(history.map(x=>x.cpu)),gpu:pct(gpu.slice()),
+      const elapsed=ms.reduce((a,b)=>a+b,0)
+      const missed=ms.reduce((n,x)=>n+Math.max(0,Math.round(x/budget)-1),0)
+      return {frames:history.length,ms:pct(ms),p95:pct(ms,.95),p99:pct(ms,.99),
+        fps:elapsed?+(1000*ms.length/elapsed).toFixed(2):null,budget,missed,
+        missedRatio:missed/Math.max(1,missed+ms.length),cpu:pct(history.map(x=>x.cpu)),gpu:pct(gpu.slice()),
         gpuSamples:gpu.length,heap:performance.memory?.usedJSHeapSize??null,
         draw:{...renderer.info.render},mem:{...renderer.info.memory},pixels:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
     }

@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto'
 const {URL='http://127.0.0.1:4173/',PRIOR,CHROMIUM,WEBKIT,OUTPUT='qa-output/ultra'}=process.env
 const browser=WEBKIT?await webkit.launch():await chromium.launch({executablePath:CHROMIUM,
   args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-dev-shm-usage']})
-const issues=[],log={}
+const issues=[],log={},colors=[]
 mkdirSync(OUTPUT,{recursive:true})
 async function open(url,width){
   const page=await browser.newPage({viewport:{width,height:width*9/16}})
@@ -40,10 +40,25 @@ async function regression(){
   for(const url of [PRIOR,URL]){
     const page=await open(url,512)
     await page.evaluate(()=>{document.querySelector('#start').click();window.qa.setGrid()})
-    const frames=[]
+    const frames=[],tones=[]
     for(const level of [0,1,2]){
       await select(page,level)
       frames.push(await pixels(page))
+      if(process.env.ART_REVIEW)tones.push(await page.evaluate(()=>{
+        const gl=document.querySelector('#view').getContext('webgl2')
+        qa.frame()
+        const n=gl.drawingBufferWidth*gl.drawingBufferHeight,data=new Uint8Array(4*n)
+        gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,data)
+        let teal=0,amber=0,light=0,clip=0
+        for(let i=0;i<data.length;i+=4){
+          const r=data[i],g=data[i+1],b=data[i+2]
+          if(g>r+55&&b>r+49&&g>90)teal++
+          if(r>g+32&&g>b+22)amber++
+          light+=.2126*r+.7152*g+.0722*b
+          if(Math.min(r,g,b)>249)clip++
+        }
+        return {teal:teal/n,amber:amber/n,light:light/n,clip:clip/n}
+      }))
     }
     assert.equal((await requests(page)).filter(isUltra).length,0)
     if(url===URL){
@@ -52,11 +67,20 @@ async function regression(){
       await select(page,2)
       assert.equal(await pixels(page),frames[2],'High must restore exactly after Ultra')
     }
-    hashes.push(frames)
+    hashes.push(frames);colors.push(tones)
     await page.close()
   }
-  assert.deepEqual(hashes[0],hashes[1])
-  console.log('Low, Medium and High match baseline and High restores after Ultra',hashes[1])
+  console.log(JSON.stringify({hashes,colors}))
+  if(process.env.ART_REVIEW){
+    // Retain exact restoration within this build. Across the intentional
+    // relight guard the palette, car coverage, luminance and highlights.
+    for(const [i,t] of colors[1].entries()){
+      const ref=colors[0][i]
+      assert.ok(t.teal>ref.teal*.72&&t.amber>ref.amber*.8)
+      assert.ok(Math.abs(t.light-ref.light)<23&&t.clip<.025)
+    }
+  }else assert.deepEqual(hashes[0],hashes[1])
+  console.log('Grid comparison passed. High restores exactly after Ultra')
 }
 
 const shots=[

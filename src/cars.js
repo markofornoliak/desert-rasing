@@ -120,6 +120,8 @@ function customFinish(map,hero){
       .replace('#include <opaque_fragment>',`
         ${finish?'':`float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
         outgoingLight+=rim*paintZone*vec3(.19,.178,.135)*(1.-dust);`}
+        // Soft skylight under the louvers keeps the teal paint readable in shade.
+        outgoingLight+=numbered*paintZone*diffuseColor.rgb*vec3(.11,.24,.255)*(1.-dust);
         outgoingLight+=smoothstep(.04,.40,vFinish.x)*jetLight(basinPoint,inverseTransformDirection(normal,viewMatrix));
         #include <opaque_fragment>`)
       .replace('#include <metalnessmap_fragment>','float metalnessFactor=vFinish.x*(1.-dust*.7);')
@@ -301,7 +303,7 @@ function coupe(b,C,id,group){
   for(let i=0;i<10;i++){
     const t=i/9
     b.box(id?0x323133:0x22252a,0,1.709-t*.442,.532+t*1.176,1.498+t*.16,.034,.144,.012,metal,.085)
-    b.box(id?iron:chrome,0,1.718-t*.442,.604+t*1.176,1.5+t*.16,.016,.018,0,alloy)
+    b.box(id?iron:chrome,0,1.718-t*.442,.604+t*1.176,1.5+t*.16,hero?.022:.016,hero?.024:.018,0,alloy)
   }
   for(const x of [-.792,-.264,.264,.792]){
     b.tube(hero?chrome:iron,[x*.95,1.724,.509],[x*1.05,1.261,1.832],.014,.016,alloy,6)

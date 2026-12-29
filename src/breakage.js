@@ -17,7 +17,13 @@ export function breakage(group){
       const sink=smooth(.68,1.3,t)*p.h*.42
       rot.makeRotationAxis(axis.set(dz,0,-dx),angle)
       fall.copy(obj).setPosition(0,0,0).premultiply(rot)
-      fall.setPosition(p.x+dx*slide,p.y+.13-sink+.38*power*Math.sin(Math.min(1,t*2)*Math.PI),p.z+dz*slide)
+      // Flex before the stem tears free. The cut end only lifts after
+      // the initial bend, avoiding a vertical pop on first contact.
+      const bend=(.065+power*.09)*Math.sin(Math.PI*clamp(t/.155))
+      fall.elements[4]+=dx*bend*obj.elements[5]
+      fall.elements[6]+=dz*bend*obj.elements[5]
+      const base=obj.elements[13]+smooth(.06,.17,t)*(p.y+.13-obj.elements[13])
+      fall.setPosition(p.x+dx*slide,base-sink+.38*power*Math.sin(Math.min(1,t*2)*Math.PI),p.z+dz*slide)
       return fall
     },
     update(breaks,time){

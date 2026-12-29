@@ -6,7 +6,7 @@ import {desert} from './desert.js'
 import {vehicle} from './cars.js'
 import {Race,dt} from './race.js'
 import {clamp,sin,cos,elevation,basin,sample,length,angle,abs,project,hypot,smooth,mix,nearestBarrier} from './course.js'
-import {ultraRatio,resolutionController} from './resolution.js'
+import {pixelRatio,resolutionController,adaptiveQuality,refreshBudget} from './resolution.js'
 import {monitor} from './measure.js'
 import {surfaces,atmosphere,film} from './effects.js'
 import {haptics} from './cacti.js'
@@ -18,7 +18,7 @@ const qa=params.has('qa'),benchmark=!qa&&params.has('benchmark')
 let canvas=$('#view')
 const pauseFrame=()=>new Promise(r=>requestAnimationFrame(r))
 const preset=['Low','Medium','High','Ultra']
-const choose=()=>matchMedia('(pointer:coarse)').matches?1:2
+
 async function launch(){
   // A GPU process may still be releasing an old context after navigation.
   // Three needs valid attributes during construction, even when getContext
@@ -35,6 +35,25 @@ async function launch(){
     gl=null
   }
   if(!gl)throw Error('WebGL 2 is unavailable.')
+  const maxLevel=gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096?0:
+    !gl.getExtension('EXT_color_buffer_float')||gl.getParameter(gl.MAX_SAMPLES)<4?1:2
+  const choose=()=>Math.min(maxLevel,matchMedia('(pointer:coarse)').matches?1:2)
+  const autoQuality=adaptiveQuality(maxLevel)
+  let budget=1000/60
+  // Sample during loading, before the first expensive scene submission.
+  function calibrate(){
+    const intervals=[]
+    let previous
+    function tick(now){
+      if(document.hidden)return
+      if(previous)intervals.push(now-previous)
+      previous=now
+      if(intervals.length<16)requestAnimationFrame(tick)
+      else budget=refreshBudget(intervals)
+    }
+    requestAnimationFrame(tick)
+  }
+  calibrate()
   const renderer=new T.WebGLRenderer({canvas,context:gl})
   renderer.info.autoReset=false
   renderer.toneMapping=T.ACESFilmicToneMapping
@@ -46,16 +65,14 @@ async function launch(){
   let race=new Race(),mode='menu',time=0,last=0,quality=options.auto?choose():options.level,scale=1
   let wait=0,acc=0,frozen=false,contextLost=false,disposed=false,resizePending=true,frameId
   const demo={...race.player,x:0,z:30,y:elevation(0,30),yaw:0}
-  let ultra,request=0,adjustScale
+  let omit,ultra,request=0,adjustScale
   const resize=()=>{
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
     camera.aspect=w/h
     camera.updateProjectionMatrix()
-    const cap=[500000,940000,1700000][quality]
-    const native=quality===3?ultraRatio(w,h,devicePixelRatio):
-      Math.min(devicePixelRatio,[1,1.35,1.68][quality],Math.sqrt(cap/(w*h)))
-    const ratio=qa?1:native*scale
+    const native=pixelRatio(quality,w,h,devicePixelRatio)
+    const ratio=qa?(omit==='pixels'?.75:1):native*scale
     renderer.setPixelRatio(ratio)
     renderer.setSize(w,h,false)
     ultra?.lens.resize(canvas.width,canvas.height)
@@ -76,18 +93,18 @@ async function launch(){
   $('#progress').value=84
   await document.fonts.ready
   await pauseFrame()
-  let meter=monitor(renderer),nextRead=0,slow=0,quick=0,shadowTime=-1,previousMode=null
+  let meter=monitor(renderer),nextRead=0,shadowTime=-1,previousMode=null
   const notice=document.createElement('div')
   notice.id='graphicsNotice'
   notice.setAttribute('role','status')
   document.body.appendChild(notice)
-  async function selectQuality(q){
+  async function selectQuality(q,startScale=1){
     const ticket=++request
     notice.textContent=''
     if(q===3&&!ultra){
       notice.textContent='Loading Ultra…'
       try{
-        const assets=await import('./ultra/index.js').then(m=>m.loadUltra())
+        const assets=await import('./ultra/index.js').then(m=>m.loadUltra(!(qa&&params.has('rgba'))))
         if(disposed||ticket!==request){assets.dispose();return}
         ultra=assets.install(scene,world,models,finishes,water,grade)
         notice.textContent=''
@@ -102,14 +119,14 @@ async function launch(){
     }else if(q!==3&&ultra){
       ultra.dispose();ultra=null
     }
-    quality=q;scale=1
+    quality=q;scale=startScale
     const sh=world.light.shadow,size=[512,1024,1536,2048][q]
     if(size!==sh.mapSize.x){
       sh.map?.dispose();sh.map=null;sh.mapSize.set(size,size)
     }
     renderer.shadowMap.needsUpdate=true
     shadowTime=-1
-    resizePending=true;quick=slow=0;meter.reset()
+    resizePending=true;meter.reset();last=0
   }
   if(benchmark){
     const fixed=preset.findIndex(name=>name.toLowerCase()===params.get('benchmark').toLowerCase())
@@ -200,7 +217,7 @@ async function launch(){
     motor.reset()
     race=new Race(options.realistic,world.field);snap();dust.reset();water.clear();keys.clear()
     wait=4.35;last=0;frozen=false;setMode('intro')
-    meter.reset();ui.close();hud(race,wait,0)
+    autoQuality.reset();meter.reset();ui.close();hud(race,wait,0)
   }
   function resume(){
     if(contextLost)return
@@ -227,7 +244,7 @@ async function launch(){
   }
   function changed(key){
     if(key==='sound')motor.activate(options.sound&&!frozen)
-    if(key==='auto'||key==='level')selectQuality(options.auto?choose():options.level)
+    if(key==='auto'||key==='level'){autoQuality.reset();selectQuality(options.auto?choose():options.level)}
     $('#stats').hidden=!options.stats
   }
   keys=input({driving:()=>!frozen&&(mode==='race'||mode==='intro'),menu:()=>mode==='menu'&&!ui.visible(),start,escape,recover})
@@ -236,7 +253,7 @@ async function launch(){
   addEventListener('blur',background)
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)background()
-    else{last=0;meter.reset();if(!frozen)motor.activate(options.sound&&!!motor.ctx)}
+    else{last=0;meter.reset();autoQuality.reset();calibrate();if(!frozen)motor.activate(options.sound&&!!motor.ctx)}
   })
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();contextLost=true;background()
@@ -284,34 +301,30 @@ async function launch(){
       }
     }
   }
-  function readStats(){
-    if(benchmark||!(options.stats||(options.auto||ultra)&&!qa)||time<nextRead||frozen)return
-    const m=meter.read()
-    nextRead=time+.88
-    if(!m.ms)return
+  function readStats(now){
+    if(benchmark||qa||frozen||document.hidden||now<nextRead||!(options.stats||options.auto||ultra))return
+    const m=meter.read(budget)
+    if(m.frames<5)return
+    nextRead=now+900
+    // Non-overlapping windows prevent a single compile stall being counted twice.
+    meter.reset()
     if(options.stats){
       $('#stats').hidden=false
-      $('#stats').textContent=preset[quality]+'  '+Math.round(1000/m.ms)+' fps  '+m.ms+' ms  CPU '+m.cpu+'  GPU '+(m.gpu??'—')+'  '+m.pixels.join('×')
+      $('#stats').textContent=preset[quality]+'  '+Math.round(m.fps)+' fps  '+m.ms+' ms  CPU '+m.cpu+'  GPU '+(m.gpu??'—')+'  '+m.pixels.join('×')
     }
-    if(ultra&&!qa){
-      const next=adjustScale(scale,m)
-      if(next!==scale){scale=next;resizePending=true;meter.reset()}
-      return
+    let next=scale
+    if(ultra)next=adjustScale(scale,m,budget)
+    else if(options.auto){
+      const choice=autoQuality.sample(quality,scale,m,budget)
+      if(choice.level!==quality){
+        // Keep the pixel count continuous across a preset boundary.
+        const native=pixelRatio(choice.level,canvas.clientWidth,canvas.clientHeight,devicePixelRatio)
+        selectQuality(choice.level,clamp(renderer.getPixelRatio()/native,.6,1))
+        return
+      }
+      next=choice.scale
     }
-    if(!options.auto||qa||m.frames<24)return
-    const limit=quality===0?34:22
-    const heavy=m.ms>limit||m.p95>limit*1.8
-    slow=heavy?slow+1:0;quick=!heavy&&m.ms<17.5&&m.p95<23?quick+1:0
-    if(slow>=2){
-      if(scale>.72&&m.cpu<limit*.82){scale=Math.max(.71,scale-.095);resizePending=true}
-      else if(quality>0)selectQuality(quality-1)
-      slow=0;meter.reset()
-    }
-    if(quick>10){
-      if(scale<1){scale=Math.min(1,scale+.05);resizePending=true}
-      else if(quality<2)selectQuality(quality+1)
-      quick=0;meter.reset()
-    }
+    if(next!==scale){scale=next;resizePending=true}
   }
   function frame(now,forced){
     if(disposed)return
@@ -320,7 +333,7 @@ async function launch(){
     if((frozen||mode==='results')&&!resizePending&&!qa)return
     meter.begin(now)
     if(resizePending||qa&&canvas.clientWidth/canvas.clientHeight!==camera.aspect)resize()
-    const delta=frozen?0:forced??(last?Math.min(.1,(now-last)/1000):0)
+    const delta=frozen?0:forced??(last?Math.min(.25,(now-last)/1000):0)
     last=now;time+=delta
     simulate(delta,benchmark)
     const menu=mode==='menu'
@@ -345,12 +358,15 @@ async function launch(){
     renderer.shadowMap.autoUpdate=false
     const dirty=shadowTime<0||time-shadowTime>=update||previousMode!==mode
     world.relief.update(quality,menu)
-    water.update(camera,p,quality,menu)
-    if(dirty){renderer.shadowMap.needsUpdate=true;shadowTime=time}
+    if(omit!=='mirror')water.update(camera,p,quality,menu)
+    if(omit==='particles')dust.plumes.visible=false
+    if(omit==='rocks')world.cliffs.visible=false
+    if(dirty&&omit!=='shadow'){renderer.shadowMap.needsUpdate=true;shadowTime=time}
     previousMode=mode
-    grade.render(scene,camera,p,quality,ultra?.lens)
+    grade.render(scene,camera,p,quality,ultra?.lens,omit==='post')
+    if(omit==='particles')dust.plumes.visible=true
     meter.end()
-    readStats()
+    readStats(now)
   }
   // Manual draws in deterministic QA mode only. No automated driving in regular sessions.
   if(qa)window.qa={get camera(){return [...camera.matrixWorld.elements,...camera.projectionMatrix.elements]},get info(){return meter.read()},reset:()=>meter.reset(),get state(){
@@ -358,6 +374,9 @@ async function launch(){
     return {broken:race.breaks?.count,mode,frozen,realistic:race.realistic,wait,d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,
       rpm:c.rpm,gear:c.gear,engine:motor.engine?.node.constructor.name,
       audio:motor.ctx?.state,wet:c.wet,quality,lost:contextLost,renderer:gl.getParameter(gl.RENDERER)}
+  },omit:pass=>{
+    omit=pass;resizePending=true
+    if(ultra)ultra.lens.forceMSAA=pass==='msaa'
   },approachCactus:()=>{
     const plant=world.field.plants.find(p=>p.x===15&&p.z===-21)
     const p=race.player,x=plant.x+1.12,z=plant.z+7
@@ -421,7 +440,7 @@ async function launch(){
           dust.update(race.cars,race.player,time,1/60,quality,false)
         }
       },
-      reset:()=>meter.reset(),read:()=>meter.read(),
+      reset:()=>meter.reset(),read:()=>meter.read(budget),
       draw:(now)=>{
         if(disposed||document.hidden||contextLost||frozen)return false
         frame(now)

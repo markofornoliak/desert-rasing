@@ -76,10 +76,10 @@ export function surfaces(scene,world,renderer){
     matrix.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
     if(reflectedLevel!==level){
       reflectedLevel=level
-      const w=[192,320,384,896][level]
+      const w=[192,320,384,768][level]
       buf.texture.type=level===3&&renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
       buf.setSize(w,w*9/16)
-    }else if(frame++%[4,4,2,1][level]&&u.live.value&&lastEye.distanceToSquared(cam.position)<81
+    }else if(frame++%(dist>61?[6,6,4,3][level]:[4,4,2,1][level])&&u.live.value&&lastEye.distanceToSquared(cam.position)<36
       &&Math.abs(cam.quaternion.dot(lastRotation))>.9995&&abs(cam.fov-lastFov)<3&&cam.aspect===lastAspect)return
     lastEye.copy(cam.position);lastRotation.copy(cam.quaternion)
     lastFov=cam.fov;lastAspect=cam.aspect
@@ -153,7 +153,7 @@ export function atmosphere(scene,world,models){
     varying vec2 fogUV;varying vec4 state;varying float sun;varying vec3 plume;
     void main(){
       vec2 p=fogUV*2.-1.;
-      if(dot(p,p)>1.35)discard;
+      if(state.x<.002||dot(p,p)>1.35)discard;
       vec2 tex=p*.31+state.z+vec2(0.,-time*.041-state.w*.14);
       vec3 n=texture2D(strata,tex).rgb;
       float den=clamp(1.0-dot(p,p)+.7*(n.r-.51),0.,1.);
@@ -255,7 +255,7 @@ export function atmosphere(scene,world,models){
       lastWet[id]=c.wetMask
     }
   }
-  return {jets,snap({plant:p,power,dx,dz}){
+  return {plumes,jets,snap({plant:p,power,dx,dz}){
     for(let i=0;i<3;i++)spawn(0,p.x,p.y+.2,p.z,dx*(i+power*4),.6+power,dz*(i+power*4),.58+.21*i,.46+power*.22,.19+power*.21)
   },reset(){
     jets.reset();rand=rng(7);next=0
@@ -296,7 +296,11 @@ export function atmosphere(scene,world,models){
       b.setXYZW(count,clamp(1-t)*p.alpha*(p.kind===4?smooth(0,.35,t):1),p.kind,p.seed,t)
       count++
     }
-    geo.instanceCount=count;a.needsUpdate=b.needsUpdate=true
+    geo.instanceCount=count
+    plumes.visible=count>0
+    if(count)for(const attr of [a,b]){
+      attr.clearUpdateRanges();attr.addUpdateRange(0,count*4);attr.needsUpdate=true
+    }
   }}
 }
 export function film(renderer,world){
@@ -310,7 +314,7 @@ export function film(renderer,world){
   const mat=new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,
     vertexShader:'varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:finish})
   const m=new T.Mesh(new T.PlaneGeometry(2,2),mat);scene.add(m)
-  return {buf,u,msaa,reset(){buf.dispose()},dispose(){buf.dispose();m.geometry.dispose();mat.dispose()},render(s,c,p,quality,lens){
+  return {buf,u,msaa,reset(){buf.dispose()},dispose(){buf.dispose();m.geometry.dispose();mat.dispose()},render(s,c,p,quality,lens,skipPost){
     const w=renderer.domElement.width,h=renderer.domElement.height
     if(quality===0){if(buf.width>2)buf.setSize(2,2);renderer.render(s,c);return}
     buf.setSize(w,h)
@@ -318,6 +322,7 @@ export function film(renderer,world){
     c.updateMatrixWorld()
     u.glow.value.copy(world.global.sunlight.value).multiplyScalar(330).add(c.position).project(c)
     renderer.setRenderTarget(buf);renderer.render(s,c)
+    if(skipPost){renderer.setRenderTarget(null);return}
     if(lens){
       lens.update(c,p,w,h)
       m.material=lens.scatter
