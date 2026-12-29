@@ -5,10 +5,21 @@ T.ShaderChunk.jet_light=jetLight
 T.ShaderChunk.basin_light=lightCode
 
 export function lightRig(scene,global){
+  // Periodic world-space density, independent of the tire emission budget.
+  const data=new Uint8Array(64*64)
+  for(let i=0;i<data.length;i++){
+    const u=(i%64)*Math.PI/32,v=(i>>6)*Math.PI/32
+    data[i]=128+48*Math.cos(u+2*v)+42*Math.sin(3*u-v)+26*Math.cos(4*u+5*v)
+  }
+  const density=new T.DataTexture(data,64,64,T.RedFormat)
+  density.wrapS=density.wrapT=T.RepeatWrapping
+  density.magFilter=density.minFilter=T.LinearFilter;density.needsUpdate=true
+  global.density={value:density}
+  global.haze={value:1}
   global.jetLights={value:Array.from({length:16},()=>new T.Vector4())}
   global.jetCount={value:0}
   const sun=new T.DirectionalLight(0xffd2a3,3.8)
-  const fill=new T.HemisphereLight(0xfff0e2,0xe2926c,1.44)
+  const fill=new T.HemisphereLight(0xfff3e5,0xf6a372,1.56)
   scene.add(sun,sun.target,fill)
   const flux=(c,power)=>({value:c.clone().multiplyScalar(power/Math.PI)})
   Object.assign(global,{sunFlux:flux(sun.color,sun.intensity),skyFlux:flux(fill.color,fill.intensity),soilFlux:flux(fill.groundColor,fill.intensity)})

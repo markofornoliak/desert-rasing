@@ -49,9 +49,9 @@ Sample surface(vec3 p, vec3 n) {
     r.props.xy=mix(r.props.xy,joints.xy,amount*.65);
     r.props.x*=mix(.53,1.,smoothstep(.19,.62,joints.z));
   #endif
-  vec3 oxide=mix(vec3(.38,.09,.062),vec3(.84,.34,.19),band);
+  vec3 oxide=mix(vec3(.73,.154,.055),vec3(1.46,.53,.19),band);
   oxide=mix(oxide,vec3(.82,.73,.63),.31*max(n.y,0.)+.19*smoothstep(.67,.8,bed.g));
-  r.color*=oxide*(.72+.55*broad.g);
+  r.color*=oxide*(.88+.67*broad.g);
   r.props.x*=terrain.z*mix(.68,1.,seam);
   r.slope-=dot(n,r.slope)*n;
   r.slope+=vec3(0.,1.,0.)*(bed.b-.5)*.51;
@@ -59,6 +59,7 @@ Sample surface(vec3 p, vec3 n) {
 }
 #else
 uniform vec4 contact[6];
+uniform sampler2D playa;
 uniform sampler2D earthColor,earthNormal,earthSurface;
 uniform sampler2D sandColor,sandNormal,sandSurface;
 uniform sampler2D mudColor,mudNormal,mudSurface;
@@ -82,11 +83,19 @@ Sample surface(vec3 p,vec3 n) {
   float road=1.-smoothstep(7.,13.,min(terrain.x,terrain.y*1.5)+patchNoise.b*2.);
   float cover=smoothstep(.4,.645,.53*land.r+.49*patchNoise.r+.21*(1.-road)+.24*(sand.props.z-r.props.z));
   r=blendScan(r,sand,cover);
-  r.color*=vec3(1.,.88,.8)*(.53+land.g*.83+patchNoise.b*.27);
+  // Retain the large polygonal salt plates beneath the scanned grain.
+  vec3 plate=texture2D(playa,p.xz*.099+.39*land.gr+.083*patchNoise.rg).rgb;
+  float dry=road*(1.-smoothstep(27.,86.,length(cameraPosition-p)));
+  r.slope.xz+=(plate.rg-.5)*1.6*dry;
+  float rut=abs(fract((terrain.x+.36*patchNoise.g)*.47)-.5);
+  float edge=smoothstep(.04,.12,rut)*(1.-smoothstep(.12,.22,rut));
+  r.color*=vec3(1.82,1.05,.44)*(.71+land.g*.83+patchNoise.b*.27);
+  r.color*=1.+dry*((plate.b-.55)*1.65+.14*edge*patchNoise.b-.085*(1.-smoothstep(.03,.13,rut)));
+  r.props.y=clamp(r.props.y+.1*dry,.53,.97);
   float bank=length((p.xz-vec2(381.,-8.))/vec2(48.,29.));
   float wet=1.-smoothstep(.88,1.22,bank+.15*(patchNoise.b-.5));
   Sample mud=soil(mudColor,mudNormal,mudSurface,q*.51,mat2(1.),eye);
-  mud.color*=mix(.68,.24,wet);
+  mud.color*=vec3(1.8,1.13,.77)*mix(.91,.42,wet);
   mud.props.y=mix(mud.props.y,.28,wet);
   r=blendScan(r,mud,wet);
   r.props.x*=terrain.z;

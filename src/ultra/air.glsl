@@ -1,4 +1,6 @@
 uniform vec3 sunlight;
+uniform float haze;
+uniform sampler2D density;
 uniform float rockPixel;
 uniform sampler2D rockDepth;
 uniform mat4 rockProj;
@@ -21,7 +23,8 @@ vec3 aerial(vec3 lit,vec3 p){
   float d=max(.001,length(ray));
   float mu=max(0.,dot(ray/d,sunlight));
   float thickness=max(0.,d-5.)*exp(-max(0.,p.y*.48+cameraPosition.y*.52)*.009);
-  vec3 transmission=exp(-thickness*vec3(.00134,.00173,.00224));
-  vec3 horizon=mix(vec3(.51,.44,.47),vec3(1.38,.74,.38),pow(mu,7.));
+  thickness*=haze*(.8+.46*texture2D(density,(cameraPosition.xz+p.xz)*.0028).r);
+  vec3 transmission=exp(-thickness*vec3(.0026,.00295,.00335));
+  vec3 horizon=mix(vec3(1.06,.495,.166),vec3(1.94,.96,.33),pow(mu,7.));
   return mix(horizon,lit,transmission*(1.-smoothstep(530.,830.,d)));
 }

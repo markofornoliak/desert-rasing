@@ -28,6 +28,7 @@ const coating=`
   float roughnessFactor=mix(vFinish.y,.83,dust+chip*.12);
   roughnessFactor=mix(roughnessFactor,.38,splatter);
   roughnessFactor=mix(roughnessFactor,.9,gap);
+  diffuseColor.rgb*=1.+.17*paintZone*(1.-splatter);
   float lacquer=paintZone*(1.-dust)*(1.-splatter)*(1.-gap)*(1.-chip);
 `
 const lamps=`
@@ -37,7 +38,7 @@ const lamps=`
       float radius=length(vec2(abs(localP.x)-.797,localP.y-.931));
       float rib=cos(radius*491.)*(1.-smoothstep(.003,.014,fwidth(radius)));
       float reflector=exp(-radius*9.)+.52*exp(-abs(radius-.121)*120.);
-      power*=(.24+reflector+.14*rib)*(1.+brake*4.2);
+      power*=(.34+reflector+.14*rib)*(1.+brake*4.2);
       diffuseColor.rgb*=vec3(.71,.71,.67);
     }
     totalEmissiveRadiance+=power*diffuseColor.rgb;

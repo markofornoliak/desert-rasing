@@ -75,10 +75,10 @@ void main(){
     float track=1.-smoothstep(8.,13.,path.x+patches.b*2.-landscape.g);
     float wash=1.-smoothstep(3.,7.,path.y+patches.b*2.);
     track=max(track,wash*.8);
-    float close=1.-smoothstep(17.,62.,d);
+    float close=1.-smoothstep(22.,78.,d);
     vec2 tile=p*.116+(patches.rg-.5)*.121+(landscape.rg-.5)*.447;
     vec3 clay=texture2D(playa,tile).rgb;
-    if(quality>1.5 && d<15.)clay=texture2D(playa,tile+v.xz*(clay.b-.5)*.0024).rgb;
+    if(quality>1.5)clay=texture2D(playa,tile+v.xz*(clay.b-.5)*.0024*(1.-smoothstep(10.,21.,d))).rgb;
     if(quality>.5){
       // Independent, rotated bedding with the normals brought back to world XZ.
       const mat2 turn=mat2(.8,.6,-.6,.8);
@@ -98,10 +98,10 @@ void main(){
     pigment=mix(vec3(.735,.24,.062),vec3(.535,.124,.033),landscape.g*.66+track*.44);
     pigment=mix(pigment,vec3(.965,.431,.135),.22*patches.b+.23*patches.g+.071*ripples+.25*dune);
     float ruts=abs(fract((path.x+patches.r*.35)*.48)-.5);
-    float tire=(1.-smoothstep(.028,.12,ruts))*(1.-smoothstep(4.,8.,path.x))*track;
+    float tire=(1.-smoothstep(.028,.12+(grain.b-.5)*.098,ruts))*(1.-smoothstep(4.,8.,path.x))*track;
     float wet=1.-smoothstep(.89,1.34,length((p-vec2(381.,-8.))/vec2(48.,29.))+(patches.b-.5)*.20);
     ao=baseAO*(.735+.33*patches.r+.16*grain.g+.129*(chips-.5))*
-       (1.+(clay.b-.55)*cracks*1.53)*(.98-.11*tire)*(1.-wet*.49);
+       (1.+(clay.b-.55)*cracks*1.53)*(1.-.14*tire+.048*track*grain.r)*(1.-wet*.49);
     float sh=shadows();
     vec2 gap=p-vec2(180.3,-332.1);
     float arch=(1.-smoothstep(4.,12.,abs(gap.x-gap.y*.272-2.)))*(1.-smoothstep(17.,31.,abs(gap.y)));

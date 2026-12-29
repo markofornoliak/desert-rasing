@@ -11,15 +11,16 @@ varying vec4 at;
 
 vec3 reflection(vec3 eye,vec3 n){
   // The planar mirror already contains the lit sky, sun and cars.
-  vec2 where=at.xy/max(at.w,.001)*.5+.5+n.xz*.11;
+  vec2 where=at.xy/max(at.w,.001)*.5+.5+n.xz*.076;
   vec2 edge=abs(where-.5);
-  float weight=live*(1.-smoothstep(.425,.5,max(edge.x,edge.y)));
+  float weight=live*(1.-smoothstep(.462,.499,max(edge.x,edge.y)));
   if(weight>=1.)return texture2D(mirror,where).rgb;
   vec3 ray=reflect(-eye,n);
   #ifdef ULTRA
     vec2 uv=equirectUv(rotation*ray);
     uv.y=max(uv.y,.501);
-    vec3 sky=texture2D(panorama,uv).rgb*vec3(.44,.364,.30);
+    vec3 sky=mix(skyHorizon(dot(ray,sunlight)),vec3(.056,.196,.39),1.-exp(-max(0.,ray.y)*7.));
+    sky=mix(sky,min(vec3(1.7),texture2D(panorama,uv).rgb*.38),.2);
   #else
     vec3 sky=mix(skyHorizon(dot(ray,sunlight)),vec3(.056,.196,.39),1.-exp(-max(0.,ray.y)*7.));
   #endif
@@ -40,15 +41,16 @@ void main(){
   vec3 eye=normalize(cameraPosition-p);
   float fresnel=.02+.98*pow(1.-clamp(dot(n,eye),0.,1.),5.);
   vec3 through=refract(-eye,n,1./1.333);
-  float T=exp(-20.*depth/max(.001,dot(-through,n)));
+  float cloud=smoothstep(.04,.77,wake.b+.21*ripple.x);
+  float T=exp(-(14.+cloud*12.)*depth/max(.001,dot(-through,n)));
   // Leave (1-F) T of the bed in the framebuffer. Suspended red clay
   // contributes the absorbed part of the transmitted light.
   vec3 light=skyFlux+sunFlux*max(0.,dot(n,sunlight));
-  vec3 silt=vec3(.214,.112,.053)*light;
+  vec3 silt=mix(vec3(.175,.111,.065),vec3(.334,.155,.056),cloud)*light;
   vec3 radiance=fresnel*reflection(eye,n)+(1.-fresnel)*(1.-T)*silt;
   float opacity=1.-(1.-fresnel)*T;
   float froth=wake.b*smoothstep(.28,.71,texture2D(strata,q*.66+ripple*.16).r);
-  float foam=froth*.86;
+  float foam=froth*(.63+.29*smoothstep(.012,.07,abs(wake.a-.5)));
   radiance=mix(radiance,vec3(.62,.38,.178)*light,foam);
   opacity=mix(opacity,1.,foam);
   gl_FragColor=vec4(radiance/max(.001,opacity),smoothstep(.0,.012,depth)*opacity);

@@ -1,7 +1,8 @@
 // Linear radiance until the final ACES pass. Both hemispheres and the sun
 // reference the same Three.js lights that illuminate the physical materials.
 uniform vec3 sunlight, sunFlux, skyFlux, soilFlux;
-uniform float mist;
+uniform float mist,haze;
+uniform sampler2D density;
 float cliffLight(vec3 p);
 vec3 ambientAt(vec3 n){
   return mix(soilFlux,skyFlux,.5+.5*n.y);
@@ -15,6 +16,7 @@ vec3 desertAir(vec3 lit,vec3 p){
   float mu=clamp(dot(ray/d,sunlight),0.,1.);
   float dust=exp(-max(0.,p.y*.62+cameraPosition.y*.38)*.010);
   float thickness=max(0.,d-8.)*mix(.32,1.,smoothstep(12.,112.,d))*(.00225+.00165*pow(mu,5.))*dust;
+  thickness*=haze*(.8+.46*texture2D(density,(cameraPosition.xz+p.xz)*.0028).r);
   float fog=1.-exp(-thickness);
   vec3 air=mix(lit,skyHorizon(mu),min(.994,fog+smoothstep(510.,790.,d)*.6));
   if(mist>0.){

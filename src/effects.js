@@ -11,7 +11,7 @@ import {exhaust} from './exhaust.js'
 import aa from './aa.glsl?raw'
 T.ShaderChunk.basin_aa=aa
 
-const rand=rng(7)
+
 export function surfaces(scene,world,renderer){
   const mirror=new T.PerspectiveCamera(),target=V(),buf=new T.WebGLRenderTarget(384,216)
   const matrix=new T.Matrix4(),lastEye=V()
@@ -45,7 +45,7 @@ export function surfaces(scene,world,renderer){
   let frame=0,quality
   function disturb(index,x,z,depth,speed,along,s,a,across){
     waves.disturb(x,z,depth,speed,(along*s+across*a)/speed,(along*a-across*s)/speed,(index%4<2)===(along>0))
-    splashes.emit(index,x,z,depth,speed,along,s,a,quality)
+    splashes.emit(index,x,z,depth,speed,along,s,a,quality,across)
   }
   return {lake,invalidate(){u.live.value=0},clear(){splashes.reset();waves.clear()},tick(cars,level){
     quality=level
@@ -67,6 +67,11 @@ export function surfaces(scene,world,renderer){
     mirror.position.copy(cam.position);mirror.position.y=2*waterY-cam.position.y
     mirror.lookAt(target.add(mirror.position))
     mirror.projectionMatrix.copy(cam.projectionMatrix)
+    // Overscan both axes so perturbed edge rays see the opposite bank
+    // instead of crossing the transition to the fallback sky on turns.
+    const projection=mirror.projectionMatrix.elements
+    projection[0]*=.78;projection[5]*=.78
+    projection[8]*=.78;projection[9]*=.78
     mirror.updateMatrixWorld()
     matrix.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
     if(reflectedLevel!==level){
@@ -115,6 +120,7 @@ export function surfaces(scene,world,renderer){
 }
 
 export function atmosphere(scene,world,models){
+  let rand=rng(7)
   const cap=410
   const pool=Array.from({length:cap},()=>({life:0}))
   let next=0
@@ -147,6 +153,7 @@ export function atmosphere(scene,world,models){
     varying vec2 fogUV;varying vec4 state;varying float sun;varying vec3 plume;
     void main(){
       vec2 p=fogUV*2.-1.;
+      if(dot(p,p)>1.35)discard;
       vec2 tex=p*.31+state.z+vec2(0.,-time*.041-state.w*.14);
       vec3 n=texture2D(strata,tex).rgb;
       float den=clamp(1.0-dot(p,p)+.7*(n.r-.51),0.,1.);
@@ -166,7 +173,7 @@ export function atmosphere(scene,world,models){
       if(quality>2.5){
         float direct=cliffLight(plume);
         vec3 scattering=skyFlux+direct*sunFlux*(.15+.52*pow(sun,6.));
-        if(state.y==0.||state.y==4.)lit=vec3(.69,.46,.31)*scattering*(.67+.56*n.g);
+        if(state.y==0.||state.y==4.)lit=vec3(1.19,.67,.29)*scattering*(.67+.56*n.g);
       }
       gl_FragColor=vec4(desertAir(lit,plume),state.x*den*den*(.61+.62*n.b));
       #include <tonemapping_fragment>
@@ -213,15 +220,16 @@ export function atmosphere(scene,world,models){
     // footprint must be dry, including when the car straddles a bank.
     lastWet[id]|=c.wetMask
     if(v>2&&c.air<.01&&(c.wetMask&12)!==12){
-      buildup[id]+=dt*(level===3?2.36:level+2)*(id===0?8:4.7)*clamp(v/18,.19,1)
+      buildup[id]+=dt*(level===3?3.65:level+2)*(id===0?8:4.7)*clamp(v/18,.19,1)
       while(buildup[id]>=1){
         buildup[id]--
         for(const s of [-1,1]){
           if(c.wetMask&(s<0?4:8))continue
           const u=x+sx*s*tireOffset,w=z+sz*s*tireOffset,y=c.y+.22
           const t=rand()*.65+.64
-          const drift=c.drift?1.32:1
-          spawn(0,u,y,w,sx*s*1.44+1.1,1.04*t,sz*s*2.35,(id?.92:.57)*t*drift,(level===3?3.14:1.37)*t,(id?.31:.16)*drift*(level===3?.61:1))
+          const drift=1+clamp(abs(c.sideSpeed)/7)*.46+(c.drift?.21:0)
+          spawn(0,u,y,w,sx*(s*1.54*drift+c.sideSpeed*.27)+1.1,1.07*t,sz*(s*1.54*drift+c.sideSpeed*.27),(id?.92:.57)*t*drift,(level===3?2.25:1.53)*t,(id?.34:.17)*Math.sqrt(drift)*(level===3?.93:1))
+          if(level&&t>1.02)spawn(1,u,y-.06,w,sx*s*1.8,.46*t,sz*s*1.8,.63*t,.36,.33)
           if(!id&&level>0&&rand()<.51)spawn(2,u,y,w,s*rand()*3,rand()*4,-sx*1.4,.046+rand()*.058,.47,.97)
         }
       }
@@ -250,7 +258,7 @@ export function atmosphere(scene,world,models){
   return {jets,snap({plant:p,power,dx,dz}){
     for(let i=0;i<3;i++)spawn(0,p.x,p.y+.2,p.z,dx*(i+power*4),.6+power,dz*(i+power*4),.58+.21*i,.46+power*.22,.19+power*.21)
   },reset(){
-    jets.reset()
+    jets.reset();rand=rng(7);next=0
     for(const p of pool)p.life=0
     for(const p of last)p.y=-99
     lastImpact.length=0;buildup.fill(0);lastWet.fill(0)
@@ -283,7 +291,7 @@ export function atmosphere(scene,world,models){
         p.vy+=(-.31-p.vy)*k*.64
         p.y=Math.max(elevation(p.x,p.z)+.074,p.y)
       }
-      const size=p.kind===0?p.r*(1.+t*4.84):p.kind===3?p.r*(1+3*t):p.r
+      const size=p.kind===0?p.r*(1.+t*4.84):p.kind===1?p.r*(1+1.9*t):p.kind===3?p.r*(1+3*t):p.r
       a.setXYZW(count,p.x,p.y,p.z,size)
       b.setXYZW(count,clamp(1-t)*p.alpha*(p.kind===4?smooth(0,.35,t):1),p.kind,p.seed,t)
       count++

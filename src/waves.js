@@ -62,7 +62,8 @@ export class Waves{
     this.impulse(u-width*a,v-width*s,.5*strength,pressure*.48)
     // The leading pair also piles a crest ahead of the contact patch.
     if(leading){
-      this.impulse(x+.83*s,z-.83*a,.68*strength,pressure)
+      const lead=.62+.29*pressure
+      this.impulse(x+lead*s,z-lead*a,.68*strength,pressure)
       this.impulse(x+.38*s,z-.38*a,-.68*strength,0)
     }
   }
@@ -98,7 +99,8 @@ export class Waves{
       }
       pixels[4*i]=128+(h[i-1]-h[i+1])*128/dx
       pixels[4*i+1]=128+(h[i-width]-h[i+width])*128/dx
-      pixels[4*i+2]=255*min(1,foam[i]/3)
+      const life=min(1,foam[i]/3.5)
+      pixels[4*i+2]=255*life*(.6+.4*life)
       pixels[4*i+3]=128+h[i]*800
     }
     this.dirty=false

@@ -402,7 +402,7 @@ async function launch(){
       if(m.material){resources.add(m.material);if(m.material.map)resources.add(m.material.map);if(m.material.userData.data?.door)resources.add(m.material.userData.data.door.value);if(m.material.userData.letters)resources.add(m.material.userData.letters)}
     })
     for(const r of resources)r.dispose()
-    for(const name of ['strata','playa'])world.global[name].value.dispose()
+    for(const name of ['strata','playa','density'])world.global[name].value.dispose()
     scene.environment.dispose();world.light.shadow.dispose();renderer.dispose()
     renderer.forceContextLoss()
   })

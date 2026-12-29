@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {gravity,waterY,sin,cos,min,clamp,rng} from './course.js'
+import {gravity,waterY,waterDepth,sin,cos,min,clamp,rng} from './course.js'
 import {contacts,tireOffset,dt} from './race.js'
 
 // Visit each immersed patch once per physics tick, including off-screen AI.
@@ -43,9 +43,12 @@ export function spray(scene,uniforms){
     vertexShader:`
       attribute vec4 drop,motion,detail;
       varying vec2 st;
+      varying float glint;
+      uniform vec3 sunlight;
       varying vec4 style;
       void main(){
         st=uv*2.-1.;
+        glint=pow(max(0.,dot(normalize(drop.xyz-cameraPosition),sunlight)),5.);
         vec4 v=viewMatrix*vec4(drop.xyz,1.);
         vec2 speed=(viewMatrix*vec4(motion.xyz,0.)).xy;
         float len=length(speed);
@@ -60,6 +63,8 @@ export function spray(scene,uniforms){
       uniform vec3 skyFlux,sunFlux;
       uniform sampler2D strata;
       varying vec2 st;
+      varying float glint;
+      uniform vec3 sunlight;
       varying vec4 style;
       void main(){
         // Air resistance pulls out the trailing end of a small drop.
@@ -77,6 +82,7 @@ export function spray(scene,uniforms){
         // The torn lip picks up blue skylight against a darker body.
         col+=skyFlux*vec3(.68,1.12,1.65)*(1.-smoothstep(.12,.39,edge));
         col+=sunFlux*pow(max(0.,1.-length(st-vec2(-.28,.32))),6.)*(1.-style.y)*2.1;
+        col+=sunFlux*.68*glint*(1.-style.y);
         gl_FragColor=vec4(col,style.w*mask);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -89,7 +95,7 @@ export function spray(scene,uniforms){
     for(let i=0;i<carry.length;i++)carry[i]=rand()
   }
   reset()
-  function emit(index,x,z,depth,speed,along,s,a,level){
+  function emit(index,x,z,depth,speed,along,s,a,level,across=0){
     // Expected displaced volume is proportional to v². Each preset samples
     // this with a different number of parcels per unit volume.
     const fill=clamp(depth/.085)
@@ -104,20 +110,20 @@ export function spray(scene,uniforms){
       // and the broad lateral fans from both axles.
       const fan=rand()<.66,bow=!fan&&front,fine=rand()<.59
       const angle=rand(),spread=rand()
-      const outward=side*power*(fan?.19+spread*.21:bow?.04+.14*spread:.01+.13*spread)
+      const outward=.54*across+side*power*(fan?.19+spread*.21:bow?.04+.14*spread:.01+.13*spread)
       const forward=along*(fan?.44+angle*.45:bow?1.06+rand()*.16:rand()*.34-.17)
       const height=power*(fan?.065+.20*angle:bow?.038+.069*angle:.052+.13*angle)
       const lead=bow?sign*.42:0
       p.x=x+s*lead;p.y=waterY+.045;p.z=z-a*lead
       p.vx=s*forward+a*outward;p.vz=-a*forward+s*outward;p.vy=height
-      p.age=0;p.drag=fine?1.8:.94
+      p.secondary=false;p.age=0;p.drag=fine?1.8:.94
       p.seed=rand();p.tint=fine?.28+rand()*.72:rand()
       p.size=(fine?.024+rand()*.051:.18+rand()*.245)*(level===0?1.3:level===3?.86:1)
       p.sheet=fine?0:1
       p.fadeRate=fine?1.03:2.36
       // More samples per splash resolve fine detail on High / Ultra
       // without turning the extra overlapping sheets into an opaque wall.
-      p.opacity=min(1,density[1]/density[level])*(fine?1:.86)
+      p.opacity=min(1,density[1]/density[level])*(fine?1:.86)*(index<4?1:.74)
     }
   }
   function tick(level){
@@ -125,6 +131,16 @@ export function spray(scene,uniforms){
     for(let i=count-1;i>=0;i--){
       const p=pool[i]
       fly(p)
+      // Tear a sheet into a trailing bead. Recycle the same slot for
+      // the smaller return splash, never a new unbounded emitter.
+      if(p.sheet&&p.age>.18&&p.seed>.55){
+        p.sheet=0;p.size*=.32;p.drag=1.38;p.fadeRate=1.48;p.tint=.82
+      }
+      if(p.y<waterY&&!p.secondary&&p.age<.79&&p.size>.064&&p.vy<-.95&&waterDepth(p.x,p.z)>.015){
+        p.secondary=true;p.sheet=0;p.age=0;p.y=waterY+.012
+        p.vy=-p.vy*.31;p.vx*=.37;p.vz*=.37
+        p.size=min(.072,p.size*.52);p.tint=.9;p.fadeRate=5.8
+      }
       if(p.y<waterY||p.age*p.fadeRate>=1){
         pool[i]=pool[--count];pool[count]=p
       }

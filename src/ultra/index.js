@@ -4,7 +4,7 @@ import {erode,boulder} from './geology.js'
 import {fittings} from './cars.js'
 import {plant,leaves,foreground,talus} from './plants.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
-import {illuminate,orient,terrain,sky} from './light.js'
+import {illuminate,orient,terrain} from './light.js'
 
 async function scans(){
   const loader=new T.TextureLoader(),maps={}
@@ -80,7 +80,7 @@ export async function loadUltra(){
     foreground(group,stone,foliage,resources)
     world.vista.add(group)
     undo.push(()=>world.vista.remove(group))
-    replace(world.sky,sky(world.sky.material,hdr,global,rotation))
+    // Retain the painted sky. The panorama only supplies indirect lighting.
     geometry(water.lake,new T.PlaneGeometry(88,53,264,159).rotateX(-Math.PI/2))
     const lake=water.lake.material
     replace(water.lake,new T.ShaderMaterial({
@@ -89,14 +89,14 @@ export async function loadUltra(){
       transparent:true,premultipliedAlpha:true,depthWrite:false
     }))
     set(scene,'environment',hdr)
-    set(scene,'environmentIntensity',.51)
+    set(scene,'environmentIntensity',.32)
     set(scene,'environmentRotation',new T.Euler())
-    set(scene.children.find(m=>m.isHemisphereLight),'visible',false)
-    set(light,'color',new T.Color(0xffbf89))
-    set(light,'intensity',6.9)
+    set(scene.children.find(m=>m.isHemisphereLight),'intensity',1.72)
+    set(light,'color',new T.Color(0xffd49d))
+    set(light,'intensity',5.3)
     set(global.sunFlux,'value',light.color.clone().multiplyScalar(light.intensity/Math.PI))
-    set(global.skyFlux,'value',new T.Color(.36,.42,.55))
-    set(global.soilFlux,'value',new T.Color(.1,.05,.024))
+    set(global.skyFlux,'value',new T.Color(.54,.48,.41))
+    set(global.soilFlux,'value',new T.Color(.47,.205,.083))
     fittings(models,global,maps,hooks,replace,resources,undo)
     // Lambert props receive no IBL in Three. Give the palms and signs
     // the same diffuse sky illumination as the rest of the scenery.

@@ -77,30 +77,3 @@ export function orient(scene,dir,rotation){
   const e=scene.environmentRotation.setFromRotationMatrix(pitch)
   e.set(-e.x,-e.y,-e.z)
 }
-
-export function sky(base,hdr,global,rotation){
-  return new T.ShaderMaterial({
-    vertexShader:base.vertexShader,side:T.BackSide,depthWrite:false,
-    uniforms:{sunlight:global.sunlight,panorama:{value:hdr},rotation:{value:rotation}},
-    fragmentShader:`
-      #include <common>
-      varying vec3 ray;
-      uniform sampler2D panorama;
-      uniform vec3 sunlight;
-      uniform mat3 rotation;
-      void main(){
-        vec3 dir=normalize(ray);
-        // Pitching the panorama to put the sun above the canyon can
-        // expose the lower IBL hemisphere through gaps between ridges.
-        vec2 uv=equirectUv(rotation*dir);
-        uv.y=max(uv.y,.501);
-        vec3 color=texture2D(panorama,uv).rgb*vec3(.44,.364,.30);
-        // The clipped core is replaced by the visible disk of the direct light.
-        float r=length(dir-sunlight);
-        color+=vec3(58.,28.,9.)*(1.-smoothstep(.0037,.0056,r));
-        gl_FragColor=vec4(color,1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`
-  })
-}

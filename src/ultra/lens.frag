@@ -42,7 +42,8 @@ void main(){
   }
   col+=halo.rgb*.0065+halo.a*vec3(.098,.053,.024);
   vec2 offset=coord-.5;
-  col*=1.-.33*dot(offset,offset);
+  col*=1.045-.3*dot(offset,offset);
+  col=max(vec3(0.),mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.075));
   gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

@@ -64,7 +64,7 @@ export async function desert(scene,renderer,decalsReady){
       const dir=global.sunlight.value
       dir.set(-.415+sin(t*.006)*.083,.24+sin(t*.007)*.036,-.88).normalize()
       if(menu)dir.set(-.565,.151,-.854).normalize()
-      if(level===3)dir.set(menu?-.565:-.155,menu?.17:.214,menu?-.854:-.985).normalize()
+
       sky.position.copy(cam.position)
       for(const tile of ground.children){
         const {cx,cz,dense,sparse}=tile.userData
@@ -208,15 +208,20 @@ function butte(x,z,rx,rz,H,seed,distant,foot){
   const low=[sections[0],sections[2],sections[4],sections[7],sections[11],sections[15],sections[18],sections[22],sections[23]]
   const rows=distant?low:sections
   const base=elevation(x,z)-2
+  // Warp only above the foot ring used by the road colliders.
+  const rake=.11*sin(seed*.7),crown=.16*cos(seed*.43)
   for(let j=0;j<rows.length;j++){
     const [u,r]=rows[j]
     for(let i=0;i<N;i++){
       const a=i*tau/N,s=sin(a),c=cos(a)
       const ridge=noise(s*2.7+seed,c*2.7)
       const flute=noise(c*6.7+seed,s*6.7)
-      const rr=r*(1+ridge*.16-.086*smooth(.3,.59,flute)*smooth(.12,.28,u)+flute*.091+noise(seed+c*3+u,s*3+u)*.093)+dice(-.019,.019)
+      const upper=smooth(.15,.94,u)
+      const fissure=smooth(.45,.73,noise(c*4.4+seed,s*4.4+u*.44))
+      const face=1+upper*(crown-.22*fissure+.123*sin(a*3+seed))
+      const rr=face*r*(1+ridge*.16-.086*smooth(.3,.59,flute)*smooth(.12,.28,u)+flute*.091+noise(seed+c*3+u,s*3+u)*.093)+dice(-.019,.019)
       const b=rx*rr*Math.sign(c)*abs(c)**.69, f=rz*rr*Math.sign(s)*abs(s)**.71
-      pos.push(x+b*cos(rot)+f*sin(rot)+u*rx*.064,base+H*(u+.019*ridge+.016*noise(seed+s,c+u)+.028*c),z-b*sin(rot)+f*cos(rot))
+      pos.push(x+b*cos(rot)+f*sin(rot)+u*rx*.064,base+H*(u+upper*(c*rake+.076*sin(2*a+seed)-.08*fissure)+.019*ridge+.016*noise(seed+s,c+u)+.028*c),z-b*sin(rot)+f*cos(rot))
       if(foot&&j===1)foot.push([pos.at(-3),pos.at(-1)])
       data.push((.87+.18*ridge+.12*flute)*((rows[j-1]?.[1]||0)<r?.68:1)*(.73+.34*smooth(.0,.48,u)),0)
       const A=j*N+i,B=j*N+(i+1)%N
@@ -636,12 +641,12 @@ function arch(group,mat){
   const y=elevation(x,z)
   for(let j=0;j<=M;j++){
     const d=j/M*54-27
-    const base=16.5-.023*d*d+.95*sin(d*.34)
+    const base=16.5-.023*d*d+.95*sin(d*.34)+1.2*cos(d*.19)
     for(let i=0;i<N;i++){
       const a=i/N*tau
       const r=1+noise(d*.108,cos(a)*2+sin(a))*.18+hash()*.055
       const v=d+.613*noise(sin(a),d*.32)
-      const u=r*sin(a)*(3.45+.13*abs(d))+cos(d*.17)
+      const u=r*sin(a)*(3.45+.13*abs(d))+cos(d*.17)+.84*sin(.37*d+cos(a))
       const h=y+base+cos(a)*r*(3.28+abs(d)*.151)
       pos.push(x+v*cos(theta)-u*sin(theta),h,z+v*sin(theta)+u*cos(theta))
       data.push(.69+.19*cos(a)+hash()*.124,0)
