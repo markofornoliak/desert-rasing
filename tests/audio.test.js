@@ -143,3 +143,13 @@ test('distinct finite decaying contact voices with bounded polyphony',()=>{
   }
   assert.equal(levels.size,6)
 })
+
+test('overrun shifts energy toward the low exhaust modes at 5581 rpm',()=>{
+  const rate=48000,player=new Race().player,mixer=new Engines(rate)
+  Object.assign(player,{rpm:5581,gear:4,throttle:0})
+  mixer.set(engineFrame(player,[player]))
+  const pcm=new Float32Array(rate)
+  mixer.render(pcm,new Float32Array(rate))
+  const low=1-measure(pcm,rate).high
+  assert.ok(low>.41&&low<.69,'low energy '+low)
+})

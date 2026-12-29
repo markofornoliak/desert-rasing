@@ -44,6 +44,8 @@ class V8 {
     this.induction=new Resonator(rate,362*size,.0035)
     this.gearPhase=0
     this.cam=0
+    this.coast=0
+    this.coastPole=1-Math.exp(-tau*255/rate)
     this.player=!id
     this.pipe=new Resonator(rate,118*size,.009)
     this.header=new Resonator(rate,163*size,.005)
@@ -123,7 +125,12 @@ class V8 {
         if(this.gearPhase>=1)this.gearPhase--
         box=.025*high*(.3+load)*Math.sin(tau*this.gearPhase)*(1+air)
       }
-      const body=(exhaustNote+intake*(.22+.78*load))*level+mechanical+box
+      const combustion=(exhaustNote+intake*(.22+.78*load))*level+mechanical
+      // Closed butterflies soften the high-frequency edge on overrun.
+      // Keep transmission, shift and nitro transients outside the filter.
+      this.coast+=(combustion-this.coast)*this.coastPole
+      const closure=(1-load)*(1-load)*(.62-.25*idle)
+      const body=combustion+closure*(this.coast*1.35-combustion)+box
       const clack=this.clunk?this.gearbox.tick(this.clunk===1?1:0):0
       // A pressure pulse and a short broadband crack precede the sustained
       // turbulent exhaust. Both travel through the same pan and distance filter as the V8.

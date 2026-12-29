@@ -62,7 +62,8 @@ try{
       const intervals=starts.slice(1).map((t,i)=>+(t-starts[i]).toFixed(2))
       const sorted=intervals.slice().sort((a,b)=>a-b)
       const elapsed=intervals.reduce((sum,t)=>sum+t,0)
-      return {times,intervals,...qa.info,p99:sorted[Math.floor(sorted.length*.99)],
+      return {times,intervals,...qa.info,ms:sorted[sorted.length>>1],
+        p95:sorted[Math.floor(sorted.length*.95)],p99:sorted[Math.floor(sorted.length*.99)],
         fps:1000*intervals.length/elapsed,missed60:intervals.reduce((s,t)=>s+Math.max(0,Math.round(t*.06)-1),0)}
     },+N)
     if(!QUICK){
