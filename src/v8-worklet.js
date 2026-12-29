@@ -8,7 +8,8 @@ const strength=[1,.77,.94,.89,.73,.97,.81,.91]
 // Damped sinusoidal response to an impulse. The pipe and air box dimensions
 // stay fixed as crank speed changes.
 class Resonator {
-  constructor(rate,hz,decay){
+  constructor(rate,hz,decay){this.tune(rate,hz,decay)}
+  tune(rate,hz,decay){
     const w=tau*hz/rate,r=Math.exp(-1/(rate*decay))
     this.a=2*r*Math.cos(w);this.b=r*r;this.gain=Math.sin(w)
     this.y=this.z=0
@@ -35,7 +36,15 @@ class V8 {
     this.hp=1-Math.exp(-tau*31/rate)
     this.burn=Math.exp(-1/(.0014*rate))
     this.decay=Math.exp(-1/(.021*rate))
-    const size=[1,.96,1.08,1.14,.86,.92][id]
+    // Long open pipes, short headers, high intake and muffled truck combinations.
+    const size=[1,1.07,1.24,1.42,.74,.89][id]
+    this.throat=[1,.7,.9,1.26,.4,.65][id]
+    this.muffler=[1,.8,1.26,.93,.58,1.14][id]
+    this.fundamental=new Resonator(rate,84*size,.012)
+    this.induction=new Resonator(rate,362*size,.0035)
+    this.gearPhase=0
+    this.cam=0
+    this.player=!id
     this.pipe=new Resonator(rate,118*size,.009)
     this.header=new Resonator(rate,163*size,.005)
     this.collector=new Resonator(rate,257*size,.004)
@@ -78,7 +87,9 @@ class V8 {
       this.right+=(r-this.right)*this.slew
       const load=this.load
       const idle=Math.max(0,Math.min(1,(1550-this.rpm)/600))
-      this.phase+=this.rpm/(15*this.rate)
+      this.cam+=this.rpm/(120*this.rate)
+      if(this.cam>=1)this.cam--
+      this.phase+=this.rpm/(15*this.rate)*(1+idle*.028*Math.sin(this.cam*tau))
       let fire=0,difference=0
       if(this.phase>=this.period){
         this.phase-=this.period
@@ -99,10 +110,20 @@ class V8 {
       const high=Math.min(1,this.rpm/6300)
       const bass=this.pipe.tick(blast)+.66*this.collector.tick(blast)
         +(.21+.74*high)*this.header.tick(difference)
-      const rasp=this.bark.tick(blast)+.68*this.intake.tick(fire+.14*air)
-      const edge=this.valves.tick(blast+air*.33)
-      const body=bass*.49+rasp*(.53+.43*load)+edge*(.24+.28*load)
+      const pressure=this.fundamental.tick(.62*blast+.72*difference)
+      const exhaustNote=.51*bass+.25*pressure+this.bark.tick(blast)*(.43+.37*load)*this.muffler
+      const intake=this.throat*(this.induction.tick(fire+.23*air)*.33+this.intake.tick(fire+.19*air)*.62)
+      const mechanical=this.valves.tick(fire+air*.38)*(.084+.13*high)
       const level=(.24+.76*load+.22*idle)*Math.sqrt(3300/Math.max(1500,this.rpm))
+      // Keep valve train and gear mesh audible through a torque cut. Smooth
+      // changes in mesh speed and mask the narrow component with bearing noise.
+      let box=0
+      if(this.player){
+        this.gearPhase+=this.rpm*(12+(t?.gear??1))/(60*this.rate)
+        if(this.gearPhase>=1)this.gearPhase--
+        box=.025*high*(.3+load)*Math.sin(tau*this.gearPhase)*(1+air)
+      }
+      const body=(exhaustNote+intake*(.22+.78*load))*level+mechanical+box
       const clack=this.clunk?this.gearbox.tick(this.clunk===1?1:0):0
       // A pressure pulse and a short broadband crack precede the sustained
       // turbulent exhaust. Both travel through the same pan and distance filter as the V8.
@@ -115,7 +136,7 @@ class V8 {
         exhaust=thump*2.7+this.crack*noise*2.1+this.jet*(this.rumble*4.2+this.rush*1.04+noise*.21)
         this.crack=this.crack>1e-6?this.crack*this.decay:0
       }
-      const x=exhaust+body*level+.64*clack+noise*(this.pop*.78+this.clunk*.28)
+      const x=exhaust+body+.64*clack+noise*(this.pop*.78+this.clunk*.28)
       this.turbulence*=this.burn
       this.pop=this.pop>1e-6?this.pop*this.decay:0
       this.clunk=this.clunk>1e-6?this.clunk*this.decay:0
@@ -128,21 +149,121 @@ class V8 {
   }
 }
 
+// The same bounded mixer runs in AudioWorklet and the main-thread fallback.
+// A short burst excites a damped body mode. Fibres tear in several staggered
+// snaps, water has a broad slap and sparse, independently timed trailing drops.
+const strikes={
+  metal:[612,.092,.73,.68],stone:[177,.055,1.15,.84],suspension:[79,.069,1.26,.24],
+  cactus:[348,.036,.65,1.24],splash:[122,.095,1.14,.86],drops:[1060,.24,.13,.31]
+}
+class Strike {
+  life=0
+  ring=new Resonator(48000,200,.01)
+  start(e,delay,rate,seed){
+    const [hz,decay,body,grain]=strikes[e.kind]
+    this.kind=e.kind
+    this.delay=Math.round(delay*rate)
+    this.life=Math.floor(rate*decay*5)
+    this.attack=0;this.env=1;this.burst=0;this.low=0
+    this.seed=seed
+    this.body=body*e.power;this.grain=grain*e.power
+    this.left=Math.sqrt(1-e.pan);this.right=Math.sqrt(1+e.pan)
+    this.decay=Math.exp(-1/(rate*decay))
+    this.pole=1-Math.exp(-tau*(e.kind==='splash'?1800:e.kind==='stone'?900:5100)/rate)
+    this.fall=Math.exp(-1/(rate*.004))
+    this.chance=(e.kind==='drops'?52:138)/rate
+    this.ring.tune(rate,hz*(.84+.32*(seed%101)/100),decay*.37)
+  }
+  mix(left,right){
+    for(let i=0;i<left.length&&this.life;i++){
+      if(this.delay){this.delay--;continue}
+      this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0
+      const n=this.seed/2147483648-1
+      const fire=this.env===1||n<2*this.chance-1
+      if(fire)this.burst=1
+      this.low+=(n-this.low)*this.pole
+      const energy=this.kind==='drops'?this.burst:this.kind==='cactus'?.22+.78*this.burst:.52+.48*this.burst
+      this.attack+=.17*(1-this.attack)
+      const x=this.attack*this.env*(this.grain*this.low*energy+this.body*this.ring.tick(fire?this.env===1?1:.19:0))
+      left[i]+=x*this.left;right[i]+=x*this.right
+      this.env*=this.decay;this.burst*=this.fall;this.life--
+    }
+  }
+}
+
+class Road {
+  constructor(rate){
+    this.rate=rate
+    this.slots=Array.from({length:16},()=>new Strike())
+    this.cursor=0
+    this.seed=8467
+    this.slew=1-Math.exp(-1/(rate*.037))
+    this.wind=this.clay=this.sand=this.gravel=this.skid=this.water=0
+    this.air=this.bed=this.hiss=this.spray=this.pebble=0
+    this.airPole=1-Math.exp(-tau*670/rate)
+    this.bedPole=1-Math.exp(-tau*268/rate)
+    this.hissPole=1-Math.exp(-tau*3500/rate)
+    this.waterPole=1-Math.exp(-tau*1350/rate)
+    this.scrub=new Resonator(rate,975,.0017)
+  }
+  set(road,events,reset){
+    this.target=road
+    if(reset)for(const slot of this.slots)slot.life=0
+    if(events?.length)for(const e of events){
+      this.slots[this.cursor++%16].start(e,Math.min(.1,e.time-events[0].time),this.rate,1231+this.cursor*317)
+    }
+  }
+  noise(){
+    this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0
+    return this.seed/2147483648-1
+  }
+  mix(left,right){
+    const t=this.target,k=this.slew
+    if(!t&&this.wind+this.clay+this.water+this.skid+this.sand<1e-6)return
+    for(let i=0;i<left.length;i++){
+      this.wind+=((t?.wind||0)-this.wind)*k
+      this.clay+=((t?.clay||0)-this.clay)*k
+      this.sand+=((t?.sand||0)-this.sand)*k
+      this.gravel+=((t?.gravel||0)-this.gravel)*k
+      this.skid+=((t?.skid||0)-this.skid)*k
+      this.water+=((t?.water||0)-this.water)*k
+      const n=this.noise(),g=this.noise(),w=this.noise()
+      this.air+=(n-this.air)*this.airPole
+      this.bed+=(g-this.bed)*this.bedPole
+      this.hiss+=(g-this.hiss)*this.hissPole
+      this.spray+=(w-this.spray)*this.waterPole
+      this.pebble=n<-.995?g:this.pebble*.954
+      const rolling=this.clay*(.24*this.bed+.026*this.hiss)
+      const loose=this.sand*(.17*this.hiss+.08*this.bed)+this.gravel*this.pebble*g*.41
+      const slide=this.scrub.tick(g*.048)*this.skid
+      const wash=this.water*(this.spray*.54+w*.067)
+      const centre=rolling+loose+slide+wash+.19*this.wind*this.air
+      const sides=this.wind*n*.012+this.water*g*.026
+      left[i]+=centre+sides;right[i]+=centre-sides
+    }
+    for(const slot of this.slots)if(slot.life)slot.mix(left,right)
+  }
+}
+
 export class Engines {
   constructor(rate){
+    this.road=new Road(rate)
     this.voices=Array.from({length:6},(_,id)=>new V8(rate,id))
     this.delay=new Float32Array(Math.round(rate*.174))
     this.early=Math.round(rate*.061)
     this.head=this.echo=this.send=this.reflection=0
     this.slew=1-Math.exp(-1/(rate*.04))
   }
-  set({cars,echo}){
+  set({cars,echo,road,events,reset}){
+    this.road.set(road,events,reset)
+    if(reset)this.delay.fill(0)
     for(let i=0;i<this.voices.length;i++)this.voices[i].set(cars[i])
     this.send=echo
   }
   render(left,right){
     left.fill(0);right.fill(0)
     for(const voice of this.voices)voice.mix(left,right)
+    this.road.mix(left,right)
     const delay=this.delay
     for(let i=0;i<left.length;i++){
       const j=this.head,late=delay[j],early=delay[(j+delay.length-this.early)%delay.length]

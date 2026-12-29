@@ -37,7 +37,7 @@ export function sampleTires(c){
 
 // Retain the strongest crease on each panel. Body coordinates have +z aft.
 // The short-lived impact also marks where chips should leave the body.
-function damage(c,x,z,impulse){
+function damage(c,x,z,impulse,kind='metal'){
   if(impulse<.82||c.impact&&c.impact.life>0&&c.impact.impulse>=impulse)return
   const side=abs(x)*2.1>abs(z)
   if(side){x=Math.sign(x)*1.09;z=clamp(z,-1.98,1.98)}
@@ -46,7 +46,7 @@ function damage(c,x,z,impulse){
   const power=clamp(.17+impulse*.083)
   if(power>=c.dents[i+3])c.dents.set([x,.92,z,power],i)
   const s=sin(c.yaw),a=cos(c.yaw)
-  c.impact={life:.18,impulse,power,x:c.x+x*a-z*s,y:c.y+.92,z:c.z+x*s+z*a}
+  c.impact={kind,life:.18,impulse,power,x:c.x+x*a-z*s,y:c.y+.92,z:c.z+x*s+z*a}
   c.hit=max(c.hit,power)
 }
 
@@ -216,7 +216,7 @@ export class Race{
       const push=max(0,b.r+extent-((c.x-b.x)*dx+(c.z-b.z)*dz)/r)
       c.x+=dx/r*push;c.z+=dz/r*push
       const impulse=min(0,c.v*normal+c.sideSpeed*across)*1.32
-      damage(c,-across*1.18,normal*1.18-disc,-impulse)
+      damage(c,-across*1.18,normal*1.18-disc,-impulse,'stone')
       c.v-=normal*impulse;c.sideSpeed-=across*impulse
     }
     // Probe each wheel. A damped spring follows the axle plane until droop runs out.

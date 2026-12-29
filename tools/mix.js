@@ -6,14 +6,17 @@ import {mkdirSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const {ROOT='.',OUTPUT='qa-output/mix',CHROMIUM,RATE='48000,44100'}=process.env
 mkdirSync(OUTPUT,{recursive:true})
-const server=await createServer({root:ROOT,configFile:false,server:{hmr:false,host:'127.0.0.1',port:5185},logLevel:'error'})
+const server=await createServer({root:ROOT,configFile:false,plugins:[{
+  name:'mix-entry',configureServer(s){
+    s.middlewares.use('/listen',(_,res)=>{res.setHeader('Content-Type','text/html');res.end('<link rel="icon" href="data:,"><title>Mix</title>')})
+  }
+}],server:{hmr:false,host:'127.0.0.1',port:5185},logLevel:'error'})
 await server.listen()
 const browser=await chromium.launch({executablePath:CHROMIUM})
 try{
   for(const rate of RATE.split(',').map(Number)){
     const page=await browser.newPage()
     page.on('console',m=>{if(m.type()==='error')console.error(m.text())})
-    await page.route('**/listen',r=>r.fulfill({contentType:'text/html',body:'<title>Mix</title>'}))
     await page.goto(server.resolvedUrls.local[0]+'listen')
     const {pcm,...stats}=await page.evaluate(async rate=>{
       const {Motor}=await import('/src/audio.js'),{Race}=await import('/src/race.js')
@@ -23,7 +26,8 @@ try{
       motor.activate(true)
       for(let i=0;i<200&&!motor.engine;i++)await new Promise(r=>setTimeout(r,20))
       if(!motor.engine)throw Error('Missing worklet')
-      const race=new Race(),p=race.player
+      const field=motor.tick?new (await import('/src/cacti.js')).Cacti():null
+      const race=new Race(false,field),p=race.player
       const trace=[]
       // Continuous launch, then two excerpts around the arch and wheel entry.
       const waits=[]
@@ -36,6 +40,8 @@ try{
           const d=i===240?385:958
           while(p.d<d&&race.time<60)race.tick(undefined,true)
         }
+        // Place one breakable on the scripted line without altering the input.
+        if(i===145&&field)field.add(p.x+2*Math.sin(p.yaw),p.z-2*Math.cos(p.yaw),1)
         for(let j=0;j<4;j++){
           race.tick(undefined,true)
           motor.tick?.(race)
@@ -61,7 +67,7 @@ try{
       const bytes=new Uint8Array(data.buffer)
       let pcm=''
       for(let i=0;i<bytes.length;i+=16384)pcm+=String.fromCharCode(...bytes.subarray(i,i+16384))
-      return {rate,peak,min,rms:Math.sqrt(power/L.length),mono:Math.sqrt(mono/L.length),pcm:btoa(pcm),trace}
+      return {rate,broken:race.breaks?.count,peak,min,rms:Math.sqrt(power/L.length),mono:Math.sqrt(mono/L.length),pcm:btoa(pcm),trace}
     },rate)
     const raw=Buffer.from(pcm,'base64'),wav=Buffer.alloc(44)
     wav.write('RIFF');wav.writeUInt32LE(36+raw.length,4);wav.write('WAVEfmt ',8)
@@ -77,3 +83,4 @@ try{
     await page.close()
   }
 }finally{await browser.close();await server.close()}
+

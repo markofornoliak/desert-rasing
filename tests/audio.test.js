@@ -102,3 +102,44 @@ test('jet ignition, sustained roar and release are audible separately from the V
   assert.ok(pop>roar*1.5&&roar>.04&&hold<pop*.8)
   assert.ok(tail>0&&tail<roar&&end<.002)
 })
+
+import {ContactAudio,roadFrame} from '../src/contacts.js'
+import {Cacti} from '../src/cacti.js'
+test('wheel events survive between draws, grouped by axle, with a quiet stop and one exit',()=>{
+  const r=new Race(),c=r.player,audio=new ContactAudio()
+  c.v=28;c.immersion.fill(.08)
+  for(const mask of [1,3,3,7,15,15,15]){
+    c.wetMask=mask;r.time+=1/120;audio.tick(r)
+  }
+  const events=audio.drain()
+  assert.deepEqual(events.map(e=>e.axle),[0,1])
+  assert.ok(events[1].time>events[0].time)
+  assert.ok(roadFrame(c).water>0)
+  c.v=0
+  assert.ok(Object.values(roadFrame(c)).every(x=>x===0))
+  c.v=-16;c.wetMask=0
+  audio.tick(r);audio.tick(r)
+  assert.deepEqual(audio.drain().map(e=>e.kind),['drops'])
+  c.numContact=0
+  assert.equal(roadFrame(c).clay,0)
+})
+test('one dry crack per broken plant, no collision, no retrigger during tail',()=>{
+  const field=new Cacti(),race=new Race(false,field),p=race.player,audio=new ContactAudio()
+  field.add(p.x,p.z,1)
+  for(let i=0;i<20;i++){race.tick();audio.tick(race)}
+  assert.equal(p.impact,null)
+  assert.deepEqual(audio.drain().map(e=>e.kind),['cactus'])
+})
+test('distinct finite decaying contact voices with bounded polyphony',()=>{
+  const levels=new Set()
+  for(const kind of ['stone','metal','suspension','splash','drops','cactus']){
+    const mixer=new Engines(48000),left=new Float32Array(72000),right=left.slice()
+    mixer.set({cars:[],echo:0,road:{},events:[{kind,power:.8,pan:.4,time:1}]})
+    mixer.render(left,right)
+    assert.ok(left.every(Number.isFinite)&&right.every(Number.isFinite))
+    assert.ok(left.slice(-2000).every(x=>x===0))
+    levels.add(left.reduce((n,x)=>n+x*x,0))
+    assert.equal(mixer.road.slots.length,16)
+  }
+  assert.equal(levels.size,6)
+})

@@ -197,6 +197,7 @@ async function launch(){
   function start(){
     if(contextLost)return
     motor.activate(options.sound)
+    motor.reset()
     race=new Race(options.realistic,world.field);snap();dust.reset();water.clear();keys.clear()
     wait=4.35;last=0;frozen=false;setMode('intro')
     meter.reset();ui.close();hud(race,wait,0)
@@ -266,6 +267,7 @@ async function launch(){
       const before=race.player.ghost
       const breaks=race.breaks,first=breaks.count
       race.tick(controls,auto)
+      motor.tick(race)
       water.tick(race.cars,quality)
       acc-=dt
       const feedback=(!qa||window.qa.mockHaptics)&&!auto&&!benchmark&&!document.hidden&&options.haptics
@@ -334,7 +336,7 @@ async function launch(){
     ultra?.update()
     dust.update(race.cars,p,time,delta,quality,menu)
     if(!menu)hud(race,wait,time)
-    motor.update(p,menu?[p]:race.cars)
+    motor.update(p,menu?[p]:race.cars,quality===0)
     renderer.info.reset()
     // During the camera fly-in only the sun moves relative to the parked
     // shadow casters. Refresh immediately on launch, recovery or movement.
