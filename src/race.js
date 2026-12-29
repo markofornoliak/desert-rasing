@@ -1,5 +1,6 @@
 import {sin,cos,abs,mix,clamp,angle,wrap,atan2,hypot,min,max,sample,smooth,project,length,gateCount,profiles,elevation,wet,waterDepth,waterY,branchDistance,nearestBarrier} from './course.js'
 
+import {Breaks} from './cacti.js'
 import {drivetrain,engineBrake} from './drivetrain.js'
 import {tireStep} from './traction.js'
 export const dt=1/120
@@ -50,7 +51,8 @@ function damage(c,x,z,impulse){
 }
 
 export class Race{
-  constructor(realistic=false){
+  constructor(realistic=false,field){
+    if(field)this.breaks=new Breaks(field)
     this.realistic=realistic
     this.cars=profiles.map((t,id)=>{
       const c={id,t,lane:lanes[id],gate:1,nitro:1,nitroLock:false,dust:0,shifts:0,laps:[],last:0,finish:0,ghost:0,
@@ -194,9 +196,11 @@ export class Race{
       c.v+=c.sideSpeed*turn*.62
     }
     const s=sin(c.yaw),a=cos(c.yaw)
+    const oldX=c.x,oldZ=c.z
     c.x+=(c.v*s+c.sideSpeed*a)*dt
     c.z+=(-c.v*a+c.sideSpeed*s)*dt
     c.spin-=c.v*dt/.58
+    this.breaks?.test(c,oldX,oldZ,this.time)
     // Three overlapping contact discs follow the long axis of the body.
     let b,dx,dz,disc
     for(const offset of [0,1.32,-1.32]){

@@ -23,7 +23,7 @@ export function read(name,fallback){
   try{return JSON.parse(localStorage.getItem('dr.'+name))??fallback}catch{return fallback}
 }
 const coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
-export const options={sound:read('sound',true),level:read('level',coarse?1:2),auto:read('auto',true),
+export const options={haptics:read('haptics',!matchMedia('(prefers-reduced-motion: reduce)').matches),sound:read('sound',true),level:read('level',coarse?1:2),auto:read('auto',true),
   realistic:read('realistic',false),stats:read('stats',false),assist:read('assist',true),shake:read('shake',!matchMedia('(prefers-reduced-motion: reduce)').matches)}
 export function input(actions){
   document.body.classList.toggle('touch',coarse)
@@ -141,7 +141,7 @@ export function panels(actions){
     const levels=['Low','Medium','High','Ultra'].map((l,i)=>button(l,'level'+i,!options.auto&&options.level===i?'active':'')).join('')
     const model=options.realistic?'Realistic':'Arcade'
     const drive='<div class="row">'+(actions.paused()?'Next race':'Driving mode')+button(model,'realistic','option modeChoice active')+'</div>'
-    show('Settings',drive+row('Auto graphics','auto')+'<div class="levels">'+levels+'</div>'+row('Steering assist','assist')+row('Camera shake','shake')+row('Audio','sound')+row('Performance display','stats')+button('Done','back','primary'))
+    show('Settings',drive+row('Auto graphics','auto')+'<div class="levels">'+levels+'</div>'+row('Steering assist','assist')+row('Camera shake','shake')+row('Vibration','haptics')+row('Audio','sound')+row('Performance display','stats')+button('Done','back','primary'))
   }
   function controls(){
     show('Controls',[['Steer','← →   /   A D'],['Accelerate','↑   /   W'],['Brake & reverse','↓   /   S'],['Drift','Space + steer'],['Nitro','Shift   /   N'],['Recover','R'],['Pause','Esc   /   P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+'<p class="sub">Hold the right pedal to accelerate. Steer between the flags, drift to refill nitro and hold Nitro to boost on touchscreens. Teal posts mark shortcuts. Tap ↻ to recover.</p>'+button('Back','back','primary'))

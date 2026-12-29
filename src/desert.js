@@ -3,6 +3,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {createNoise2D} from 'simplex-noise'
 import {V,raw,color,Batch,decal,quad} from './mesh.js'
 import {rng,PI,min,max,sin,cos,hypot,abs,smooth,clamp,sample,project,elevation,basin,length,obstacle,line,shortcut,gates,cutAt,branches} from './course.js'
+import {Cacti} from './cacti.js'
+import {breakage} from './breakage.js'
 import {lightRig,canyonShadows} from './light.js'
 import vert from './desert.vert?raw'
 import frag from './desert.frag?raw'
@@ -50,11 +52,12 @@ export async function desert(scene,renderer,decalsReady){
   const vista=new T.Group()
   scene.add(vista)
   buildVista(vista,rockMat)
-  const clusters=scatter(props,footprints)
+  const field=new Cacti(),pieces=breakage(props)
+  const clusters=scatter(props,footprints,field)
   arch(cliffs,rockMat)
   const banners=markers(props),frustum=new T.Frustum(),clip=new T.Matrix4(),bounds=new T.Sphere()
-  return {global,light,sky,relief,ground,cliffs,vista,props,clusters,frustum,
-    update(cam,p,t,level,menu){
+  return {field,global,light,sky,relief,ground,cliffs,vista,props,clusters,frustum,
+    update(cam,p,t,level,menu,race){
       vista.visible=menu;cliffs.visible=props.visible=!menu
       global.mist.value=menu||level<2?0:.076*smooth(159,72,hypot(p.x-381,p.z+8))
       global.time.value=t;global.quality.value=level
@@ -74,6 +77,8 @@ export async function desert(scene,renderer,decalsReady){
       if(!menu){
         cam.updateMatrixWorld()
         frustum.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+        const {breaks,time}=race
+        pieces.update(breaks,time)
         for(const m of clusters){
           const {items,type,fine,far}=m.userData
           if(fine&&(!level||level===3)){m.visible=false;continue}
@@ -89,6 +94,11 @@ export async function desert(scene,renderer,decalsReady){
             if(!fine&&far!==undefined&&far!==(ds>detailRange**2))continue
             if(ds<1250)casts=true
             if(type<4&&e[5]<.24&&ds>(level+1)*430)continue
+            if(obj.cactus!==undefined&&breaks.broken.has(obj.cactus)){
+              const hit=breaks.active.get(obj.cactus)
+              if(hit)m.setMatrixAt(total++,pieces.bend(obj,hit,time))
+              continue
+            }
             m.setMatrixAt(total++,obj)
           }
           m.count=total
@@ -297,7 +307,7 @@ function silhouette(type){
   }
   return b.build()
 }
-function scatter(group,footprints){
+function scatter(group,footprints,field){
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   const foliage=mat.clone(),needle=spines()
   foliage.userData.translucent=.54
@@ -363,10 +373,11 @@ function scatter(group,footprints){
     const tag=type
     if(!cells.has(tag))cells.set(tag,{type,items:[]})
     if(type<4&&size>.91)obstacle(x,z,size*.81,sy*.8)
-    if(type===4||type===5)obstacle(x,z,size*.246,sy*3)
     tmp.position.set(x,elevation(x,z)-.027-size*.06,z)
     tmp.scale.set(size,sy,size*dice(.72,1.29));tmp.rotation.set(0,rot,0);tmp.updateMatrix()
-    cells.get(tag).items.push(tmp.matrix.clone())
+    const matrix=tmp.matrix.clone()
+    if(type===4||type===5)matrix.cactus=field.add(x,z,sy)
+    cells.get(tag).items.push(matrix)
   }
   for(let i=0;i<4400;i++){
     const d=rand()*length,s=rand()<.5?1:-1,r=rand()

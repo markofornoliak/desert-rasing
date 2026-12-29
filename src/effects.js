@@ -47,7 +47,7 @@ export function surfaces(scene,world,renderer){
     waves.disturb(x,z,depth,speed,(along*s+across*a)/speed,(along*a-across*s)/speed,(index%4<2)===(along>0))
     splashes.emit(index,x,z,depth,speed,along,s,a,quality)
   }
-  return {lake,clear(){splashes.reset();waves.clear()},tick(cars,level){
+  return {lake,invalidate(){u.live.value=0},clear(){splashes.reset();waves.clear()},tick(cars,level){
     quality=level
     splashes.tick(level)
     forWetWheels(cars,disturb)
@@ -247,7 +247,9 @@ export function atmosphere(scene,world,models){
       lastWet[id]=c.wetMask
     }
   }
-  return {jets,reset(){
+  return {jets,snap({plant:p,power,dx,dz}){
+    for(let i=0;i<3;i++)spawn(0,p.x,p.y+.2,p.z,dx*(i+power*4),.6+power,dz*(i+power*4),.58+.21*i,.46+power*.22,.19+power*.21)
+  },reset(){
     jets.reset()
     for(const p of pool)p.life=0
     for(const p of last)p.y=-99

@@ -5,10 +5,11 @@ import {shareAir} from './light.js'
 import {desert} from './desert.js'
 import {vehicle} from './cars.js'
 import {Race,dt} from './race.js'
-import {clamp,sin,cos,elevation,basin,sample,length,angle,abs,hypot,smooth,mix,nearestBarrier} from './course.js'
+import {clamp,sin,cos,elevation,basin,sample,length,angle,abs,project,hypot,smooth,mix,nearestBarrier} from './course.js'
 import {ultraRatio,resolutionController} from './resolution.js'
 import {monitor} from './measure.js'
 import {surfaces,atmosphere,film} from './effects.js'
+import {haptics} from './cacti.js'
 import {Motor} from './audio.js'
 import {$,input,hud,options,panels} from './ui.js'
 
@@ -41,7 +42,7 @@ async function launch(){
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.12,985)
-  const motor=new Motor()
+  const motor=new Motor(),pulse=haptics()
   let race=new Race(),mode='menu',time=0,last=0,quality=options.auto?choose():options.level,scale=1
   let wait=0,acc=0,frozen=false,contextLost=false,disposed=false,resizePending=true,frameId
   const demo={...race.player,x:0,z:30,y:elevation(0,30),yaw:0}
@@ -196,7 +197,7 @@ async function launch(){
   function start(){
     if(contextLost)return
     motor.activate(options.sound)
-    race=new Race(options.realistic);snap();dust.reset();water.clear();keys.clear()
+    race=new Race(options.realistic,world.field);snap();dust.reset();water.clear();keys.clear()
     wait=4.35;last=0;frozen=false;setMode('intro')
     meter.reset();ui.close();hud(race,wait,0)
   }
@@ -263,11 +264,17 @@ async function launch(){
     const controls=keys.get(race.player)
     while(acc>=dt){
       const before=race.player.ghost
+      const breaks=race.breaks,first=breaks.count
       race.tick(controls,auto)
       water.tick(race.cars,quality)
       acc-=dt
-      if(!auto&&race.player.boostTime===dt){
-        try{navigator.vibrate?.(30)}catch{} // Optional and subject to browser policy.
+      const feedback=(!qa||window.qa.mockHaptics)&&!auto&&!benchmark&&!document.hidden&&options.haptics
+      if(race.player.boostTime===dt)pulse(30,feedback,performance.now(),navigator)
+      for(let i=first;i<breaks.count;i++){
+        const hit=breaks.pool[i%breaks.pool.length]
+        dust.snap(hit)
+        if(!hit.car)pulse(15,feedback,performance.now(),navigator)
+        shadowTime=-1;water.invalidate()
       }
       if(before<=0&&race.player.ghost>0)snap()
       if(race.player.finish){
@@ -318,7 +325,7 @@ async function launch(){
     const p=menu?demo:race.player
     focus.set(p.x,p.y,p.z)
     pose(menu,p,delta)
-    world.update(camera,focus,time,quality,menu)
+    world.update(camera,focus,time,quality,menu,race)
     models.forEach((v,i)=>{
       const q=i?race.cars[i]:p
       v.update(q,time,hypot(p.x-q.x,p.z-q.z),quality,!menu||!i)
@@ -346,12 +353,18 @@ async function launch(){
   // Manual draws in deterministic QA mode only. No automated driving in regular sessions.
   if(qa)window.qa={get camera(){return [...camera.matrixWorld.elements,...camera.projectionMatrix.elements]},get info(){return meter.read()},reset:()=>meter.reset(),get state(){
     const c=race.player
-    return {mode,frozen,realistic:race.realistic,wait,d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,
+    return {broken:race.breaks?.count,mode,frozen,realistic:race.realistic,wait,d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,
       rpm:c.rpm,gear:c.gear,engine:motor.engine?.node.constructor.name,
       audio:motor.ctx?.state,wet:c.wet,quality,lost:contextLost,renderer:gl.getParameter(gl.RENDERER)}
+  },approachCactus:()=>{
+    const plant=world.field.plants.find(p=>p.x===15&&p.z===-21)
+    const p=race.player,x=plant.x+1.12,z=plant.z+7
+    Object.assign(p,{x,z,y:elevation(x,z),d:-z,loc:project(x,z),yaw:0,v:15})
+    snap()
+    return plant.id
   },inspect:pose=>{inspection=pose},verifyRace:(realistic=false)=>{
     // Exercise the populated course without touching player input, clocks or records.
-    const sim=new Race(realistic),recoveries=Array(6).fill(0)
+    const sim=new Race(realistic,world.field),recoveries=Array(6).fill(0)
     const reset=sim.recover.bind(sim)
     sim.recover=c=>{recoveries[c.id]++;reset(c)}
     let air=0,wet=false,minReversal=Infinity
@@ -398,7 +411,7 @@ async function launch(){
     await measureTour({
       preset:preset[quality],
       prepare(seconds){
-        race=new Race();snap();dust.reset();water.clear();setMode('race')
+        race=new Race(false,world.field);snap();dust.reset();water.clear();setMode('race')
         wait=-1;last=0;frozen=false
         for(let i=0;i<Math.round(seconds*60);i++){
           time+=1/60;simulate(1/60,true)

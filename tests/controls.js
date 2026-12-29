@@ -47,7 +47,7 @@ try{
   assert.equal(await page.locator('#map g[transform]').count(),6)
   if(!wk){
     await page.evaluate(()=>{
-      window.pulses=[]
+      window.qa.mockHaptics=true;window.pulses=[]
       Object.defineProperty(navigator,'vibrate',{value:ms=>{window.pulses.push(ms);return true}})
     })
     const cdp=await page.context().newCDPSession(page)
