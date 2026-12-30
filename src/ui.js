@@ -16,33 +16,28 @@ const icons={
 export const svg=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="fill:none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=svg(el.dataset.icon)+el.innerHTML
 import {line,abs,sample,steering,branches,cutAt,branchDistance} from './course.js'
-export function store(name,v){
-  try{localStorage.setItem('dr.'+name,JSON.stringify(v))}catch{}
-}
-export function read(name,fallback){
-  try{return JSON.parse(localStorage.getItem('dr.'+name))??fallback}catch{return fallback}
-}
+import {read,store} from './preferences.js'
 const coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 export const options={haptics:read('haptics',!matchMedia('(prefers-reduced-motion: reduce)').matches),sound:read('sound',true),level:read('level',coarse?1:2),auto:read('auto',true),
   realistic:read('realistic',false),stats:read('stats',false),assist:read('assist',true),shake:read('shake',!matchMedia('(prefers-reduced-motion: reduce)').matches)}
 export function input(actions){
   document.body.classList.toggle('touch',coarse)
-  const pressed=new Set(),pointers=new Map(),bound={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',KeyA:'left',ArrowLeft:'left',ArrowRight:'right',KeyD:'right',Space:'drift',ShiftRight:'boost',ShiftLeft:'boost',KeyN:'boost'}
+  const bound={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',KeyA:'left',ArrowLeft:'left',ArrowRight:'right',KeyD:'right',Space:'drift',ShiftRight:'boost',ShiftLeft:'boost',KeyN:'boost'}
+  // Each keyboard code (string) and pointer ID (number) owns its hold independently.
+  const held=new Map(),pressed=new Set()
   const buttons=[...document.querySelectorAll('#touch button')]
   function refresh(){
+    pressed.clear()
+    for(const key of held.values())pressed.add(key)
     for(const b of buttons)b.classList.toggle('down',pressed.has(b.dataset.key))
   }
   function release(e){
-    const key=pointers.get(e.pointerId)
-    pointers.delete(e.pointerId)
-    if(!Array.from(pointers.values()).includes(key))pressed.delete(key)
-    refresh()
+    if(held.delete(e.pointerId??e.code))refresh()
   }
   for(const b of buttons){
     b.onpointerdown=e=>{
       e.preventDefault()
-      const key=b.dataset.key
-      pointers.set(e.pointerId,key);pressed.add(key);refresh()
+      held.set(e.pointerId,b.dataset.key);refresh()
       b.setPointerCapture(e.pointerId)
     }
     b.onlostpointercapture=b.onpointerup=b.onpointercancel=release
@@ -50,17 +45,18 @@ export function input(actions){
   window.addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey)return
     if(e.code in bound&&actions.driving()){
-      e.preventDefault();pressed.add(bound[e.code])
+      e.preventDefault()
+      if(!held.has(e.code)){held.set(e.code,bound[e.code]);refresh()}
     }
     if(e.repeat)return
     if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();actions.escape()}
     if(e.code==='KeyR'&&actions.driving())actions.recover()
     if(e.code==='Enter'&&actions.menu()&&document.activeElement===document.body)actions.start()
   })
-  window.addEventListener('keyup',e=>pressed.delete(bound[e.code]))
+  window.addEventListener('keyup',release)
   for(const k of ['contextmenu','gesturestart','gesturechange','gestureend'])document.addEventListener(k,e=>e.preventDefault(),{passive:false})
   return {
-    clear(){pressed.clear();pointers.clear();refresh()},
+    clear(){held.clear();refresh()},
     get(p){
       const turn=Number(pressed.has('right'))-Number(pressed.has('left'))
       return {turn:steering(p,turn,pressed.has('drift'),options.assist),gas:+(pressed.has('gas')||coarse&&pressed.has('boost')&&!pressed.has('brake')),brake:+pressed.has('brake'),drift:pressed.has('drift'),nitro:pressed.has('boost')}
@@ -126,9 +122,10 @@ export function panels(actions){
   sound()
   function close(){overlay.hidden=true;actions.closed();dialog.replaceChildren()}
   function button(label,command,cls='link'){return '<button class="'+cls+'" data-action="'+command+'">'+label+'</button>'}
-  function show(title,contents){
+  function show(title,contents,initialize){
     $('#heading').textContent=title
     dialog.innerHTML=contents
+    initialize?.()
     overlay.hidden=false
     dialog.querySelector('button')?.focus({preventScroll:true})
     $('.box').scrollTop=0
@@ -137,21 +134,28 @@ export function panels(actions){
     show('Race paused',button('Resume','resume','primary')+'<div class="actions">'+button('Restart','start','')+button('Settings','settings','')+button('Controls','controls','')+'</div>'+button('Main menu','home'))
   }
   function settings(){
-    const row=(name,key)=>'<div class="row">'+name+button(options[key]?'On':'Off',key,'option '+(options[key]?'active':''))+'</div>'
-    const levels=['Low','Medium','High','Ultra'].map((l,i)=>button(l,'level'+i,!options.auto&&options.level===i?'active':'')).join('')
-    const model=options.realistic?'Realistic':'Arcade'
-    const drive='<div class="row">'+(actions.paused()?'Next race':'Driving mode')+button(model,'realistic','option modeChoice active')+'</div>'
-    show('Settings',drive+row('Auto graphics','auto')+'<div class="levels">'+levels+'</div>'+row('Steering assist','assist')+row('Camera shake','shake')+row('Vibration','haptics')+row('Audio','sound')+row('Performance display','stats')+button('Done','back','primary'))
+    const row=(name,key,cls='option')=>'<div class="row">'+name+button('',key,cls)+'</div>'
+    const levels=['Low','Medium','High','Ultra'].map((l,i)=>button(l,'level'+i,'')).join('')
+    const drive=row(actions.paused()?'Next race':'Driving mode','realistic','option modeChoice')
+    show('Settings',drive+row('Auto graphics','auto')+'<div class="levels">'+levels+'</div>'+row('Steering assist','assist')+row('Camera shake','shake')+row('Vibration','haptics')+row('Audio','sound')+row('Performance display','stats')+button('Done','back','primary'),refreshSettings)
+  }
+  function refreshSettings(){
+    // Keep the focused control and scroll position, including on async Ultra fallback.
+    for(const b of dialog.querySelectorAll('.option')){
+      const key=b.dataset.action,on=options[key]
+      write(b,key==='realistic'?(on?'Realistic':'Arcade'):(on?'On':'Off'))
+      b.classList.toggle('active',key==='realistic'||on)
+    }
+    dialog.querySelectorAll('.levels button').forEach((b,i)=>b.classList.toggle('active',!options.auto&&options.level===i))
   }
   function controls(){
     show('Controls',[['Steer','← →   /   A D'],['Accelerate','↑   /   W'],['Brake & reverse','↓   /   S'],['Drift','Space + steer'],['Nitro','Shift   /   N'],['Recover','R'],['Pause','Esc   /   P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+'<p class="sub">Hold the right pedal to accelerate. Steer between the flags, drift to refill nitro and hold Nitro to boost on touchscreens. Teal posts mark shortcuts. Tap ↻ to recover.</p>'+button('Back','back','primary'))
   }
   function results(r){
     const key=r.realistic?'bestRealistic':'best'
-    const c=r.player,record=read(key,Infinity)
-    if(c.finish<record)store(key,c.finish)
+    const c=r.player,newBest=store(key,c.finish)
     const ranking=r.cars.slice().sort((a,b)=>a.position-b.position)
-    show(c.position===1?'Victory':'Finish   '+c.position+' / 6','<div class="row">'+(r.realistic?'Realistic':'Arcade')+' time<span class="best">'+clock(c.finish)+(c.finish<record?' · New best':'')+'</span></div>'+
+    show(c.position===1?'Victory':'Finish   '+c.position+' / 6','<div class="row">'+(r.realistic?'Realistic':'Arcade')+' time<span class="best">'+clock(c.finish)+(newBest?' · New best':'')+'</span></div>'+
       ranking.map(q=>'<div class="split '+(!q.id?'best':'')+'">'+q.position+'  /  '+q.t.name+'<span>'+(q.finish?clock(q.finish):'Racing')+'</span></div>').join('')+
       '<p class="sub">'+c.laps.map((v,i)=>'L'+(i+1)+'  '+clock(v)).join('  ·  ')+'</p>'+button('Race again','start','primary')+button('Main menu','home'))
   }
@@ -177,8 +181,8 @@ export function panels(actions){
         options.level=+cmd.at(-1);options.auto=false
         store('auto',false);store('level',options.level);actions.changed('level')
       }else toggle(cmd)
-      settings()
+      refreshSettings()
     }
   }
-  return {close,paused,results,back,visible:()=>!overlay.hidden,submenu:()=>['Settings','Controls'].includes($('#heading').textContent)}
+  return {close,paused,results,back,refreshSettings,visible:()=>!overlay.hidden,submenu:()=>['Settings','Controls'].includes($('#heading').textContent)}
 }

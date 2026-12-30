@@ -2,6 +2,75 @@
 
 [Published game](https://markofornoliak.github.io/desert-rasing/)
 
+## Local reliability
+
+The baseline was clean `main` at `f33c4c2` with the agent profiles. The old quick-start branch and `429a6da` were unavailable. Both production builds ran under `/desert-rasing/`. These results use Node 24.22.3, Playwright 1.58.2, Chromium 156 (SwiftShader) and Linux WebKit 26.0 with software rendering. Keyboard and browser inputs were scripted. Storage faults, the unavailable texture and the clock boundary were simulated.
+
+| Case and controlled input | Baseline | Updated |
+|---|---|---|
+| 100 ms frame starting 50 ms before green | HUD 99 ms | HUD 49 ms, 6 physics ticks (50 ms) |
+| Frame ending at green | HUD 49 ms | 0 ms |
+| Next full 100 ms after a crossing | +100 ms | +100 ms |
+| A and Left, release A, then drive 100 ms | Steering relaxed from −0.554 to −0.247 | Steering increased leftward from −0.554 to −0.801, command −1 |
+| Hold both Shift keys with throttle, release left Shift | Boost off | Boost on until right Shift released |
+| Normal page with controlled animation timestamps, compare both holds against the remaining keys alone | 23 vs 35 km/h | 33 vs 33 km/h, matching map position, orientation and nitro |
+| Performance display, keyboard activation, Chromium 512 × 288 | Focus moved to driving mode, scroll 162 → 0 px | Focus stayed on the setting, scroll 162 → 162 px |
+| Invalid manual level 17 and string `"false"` for Realistic | No selected level, 0 × 0 buffer, Realistic | High, 512 × 288, Arcade |
+| Blocked storage getter, normal page | Default Auto, loaded and started | Default Auto, loaded and started |
+| Accelerated QA finish, Arcade / Realistic, seeded 575 / 615 s | 184.592 / 212.525 s written | 575 / 615 s retained |
+| Three-scene Low benchmark, same seeds | 575 / 615 s retained | 575 / 615 s retained |
+| Two unchanged resize notifications, then width 512 → 496 | 8 canvas dimension writes, then 496 px | 0 writes, then 496 px |
+| Failed manual Ultra request for `mud-color.jpg` | High renderer, Ultra selected and stored | High renderer, High selected and stored |
+| Reload after failure | Ultra selected, 16 Ultra requests | High selected, 0 Ultra requests |
+| Explicit retry after lifting the failure | Ultra | Ultra |
+
+The clock in the HUD truncates fractional milliseconds. The updated QA state also reports the simulation time directly. On the normal page the comparison used the HUD only. [Live play](tests/live.js) separately exercised the normal browser clock without QA hooks. [Controls](tests/controls.js) passed in both browsers, including two handling modes, all six drivers, three laps, pause, recovery, restart, nitro, screen rotation and context restoration. Chromium also used two and three simultaneous touch contacts. Node passed 54/54 → 57/57 tests. All three [bench](tests/bench.js) runs per build matched on every finish, lap, peak speed and maximum airtime. Vite retained the existing 500 kB chunk warning.
+
+### Matched software rendering
+
+[Replay](tests/replay.js) used seed 315, the same driver, 640 × 360 pixels and a one-pixel fence. The nine High and nine Ultra JPEGs matched byte for byte, including the grid, jump, arch, crossing and nitro. All shared player state, distances, camera matrices and draw counts matched. Timings below are milliseconds, baseline → updated. Each pair ran in isolation. The first run used 12 measured draws, followed by two 32-draw repeats in opposite orders.
+
+| WebKit preset | Intervals | First build | Median | p95 | CPU submission median |
+|---|---:|---|---:|---:|---:|
+| High | 11 | Baseline | 386 → 359 | 684 → 1106 | 300 → 294 |
+| High | 31 | Updated | 443 → 508 | 757 → 1037 | 346 → 411 |
+| High | 31 | Baseline | 327 → 341 | 478 → 451 | 225 → 270 |
+| Ultra | 11 | Baseline | 339 → 690 | 422 → 878 | 271 → 474 |
+| Ultra | 31 | Updated | 601 → 563 | 872 → 1019 | 522 → 445 |
+| Ultra | 31 | Baseline | 445 → 499 | 611 → 796 | 351 → 410 |
+
+The Ultra p95 was higher in all three moving sweeps above. [Alternating two builds](tests/budget.js) at nine fixed distances gave identical draw calls and triangles for all 36 frame pairs per pass. Across these draws the median / p95 completion times were 534 / 840 → 464 / 1362 ms. Reversing the URL order gave 649 / 1136 → 498 / 1360 ms. The longest updated frame moved from the water to the dust scene. These samples include a readback. The higher tail times remain unexplained. The counters and captured frames show no increase in scene complexity.
+
+A separate Ultra repeat with the same two CPUs and `LP_NUM_THREADS=1` for both builds (`taskset -c 0,1`, `QUICK=1 N=40 RUNS=1`, updated first) gave 916 → 852 ms median, 1581 → 1547 ms p95 and 778 → 737 ms CPU submission over 39 intervals. Both versions ended on 117 calls and 1,029,206 triangles.
+
+Both 31-interval pairs at each preset ended with 117 calls. High had 173 geometries and 18 textures, Ultra 172 and 37. The timings varied with the run. The short run's p95 is its maximum. WebKit reported no GPU queries or JS heap.
+
+The [Chromium profile](tests/profile.js) measured five draws per scene at High. In the dust segment the four frame intervals gave a median of 2205.2 → 2441.5 ms and p95 of 2623.9 → 3333.1 ms. Median CPU submission was 37.2 → 17.5 ms and four SwiftShader queries gave 2134.88 → 2417.72 ms. The final heap sample was 40.05 → 37.49 MB without forced collection. Both builds reported 127 calls, 500,148 triangles, 172 geometries and 18 textures. The spreads and short samples limit interpretation. These software timings cannot predict physical device performance.
+
+### Reproduce the local checks
+
+Use Node 24, an installed Playwright browser or `CHROMIUM` pointing to Chromium, and two independent production output directories. With an existing dependency installation, run `npm test`, `npm run bench` and `npm run build`. Serve the updated build with `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --base /desert-rasing/`. Serve the baseline on port 4174 under the same prefix. Run one browser job at a time.
+
+```sh
+export PRIOR=http://127.0.0.1:4174/desert-rasing/
+export URL=http://127.0.0.1:4173/desert-rasing/
+node tests/reliability.js
+node tests/controls.js
+for test in reliability controls fallback live tour; do
+  WEBKIT=1 node "tests/$test.js" || exit 1
+done
+for level in 2 3; do
+  WEBKIT=1 URL=$PRIOR LEVEL=$level RUNS=1 N=12 OUTPUT=qa-output/before/$level node tests/replay.js
+  WEBKIT=1 LEVEL=$level RUNS=1 N=12 OUTPUT=qa-output/after/$level REFERENCE=qa-output/before/$level node tests/replay.js
+done
+WEBKIT=1 N=4 LEVEL=3 node tests/budget.js
+for site in "$PRIOR" "$URL"; do
+  URL=$site LEVEL=2 N=5 node tests/profile.js
+done
+```
+
+For longer runs, set `QUICK=1 N=32 RUNS=1` on [the replay](tests/replay.js), use a separate output directory per run and keep the original reference. Repeat [the Ultra budget check](tests/budget.js) with the two addresses swapped in a separate output directory. The [storage tests](tests/preferences.test.js) also simulate read and write failures separately.
+
 ## Bright basin
 
 [Matched views and audio](evidence/basin/README.md) · [Full timing table](evidence/basin/timing.md) · [Extended repeats](evidence/basin/extended.md) · [Device procedure](evidence/basin/README.md#device-run)

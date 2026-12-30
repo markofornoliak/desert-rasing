@@ -1,5 +1,12 @@
 # Dust Rush changes
 
+## Local reliability
+
+- Split the start frame at green. Only the remaining time advances the race in 1/120 s steps.
+- Track each keyboard code and touch contact separately. Changing a setting keeps the current button and scroll position.
+- Validate the existing `dr.*` values. Save faster times separately for Arcade and Realistic in normal play. QA and benchmark runs leave both records alone.
+- Skip redundant drawing buffer changes. If a manual Ultra load fails, show and save High so the next load waits for an explicit Ultra retry.
+
 ## Bright basin
 
 - Split breakable saguaros from the AI, camera and chassis barrier query. All six cars sweep the plant grid at 120 Hz. Race-local removal lasts across laps, recovery and graphics changes. Added pooled falling pieces and a Vibration setting.

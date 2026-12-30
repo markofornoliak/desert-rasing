@@ -2,6 +2,10 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Local reliability follow-up
+
+Repeat the [settings and resize checks](BENCHMARKS.md#local-reliability) in mobile Safari on a physical phone. With the last setting focused, collapse and expand the browser controls, then rotate the device. Check that the selected button stays in view and that only a real size or scale change resizes the drawing buffer.
+
 ## Bright basin follow-up
 
 1. Repeat the [device procedure](evidence/basin/README.md#device-run) on iPhone, Android and discrete/integrated GPUs. Compare median and tail intervals at fixed scale, then inspect the normal Auto transitions after 20 minutes.

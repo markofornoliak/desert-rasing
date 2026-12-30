@@ -2,6 +2,10 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Local reliability
+
+When storage access is blocked, settings still work for the current page. Saving a best time or remembering the fallback to High across reloads requires working storage. If the previous record cannot be read, the game leaves it untouched. The [browser checks](BENCHMARKS.md#local-reliability) simulate denied access and a failed Ultra texture request.
+
 ## Bright basin
 
 - Both local browsers use software rendering. Linux WebKit can report “Apple GPU” through WebGL. This masked string does not identify hardware. The isolated Ultra improvement cannot predict a phone's frame rate. The new High results fluctuate between runs.

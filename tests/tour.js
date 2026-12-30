@@ -10,6 +10,7 @@ try{
   const where=process.env.URL||'http://127.0.0.1:4173/'
   page.on('pageerror',e=>{issues.push(e.message);console.log(e.message)})
   page.on('console',m=>{if(m.type()==='error')issues.push(m.text())})
+  await page.addInitScript(()=>localStorage.setItem('dr.bestRealistic','330'))
   await page.goto(where+'?benchmark=medium')
   await page.waitForSelector('#save',{timeout:120000})
   const prefix=wk?'wk':'ch'
@@ -22,6 +23,7 @@ try{
   assert.ok(result.scenes.every(s=>s.fps>0&&s.draw.calls>5&&s.elapsedMs>=2500&&s.ms>0))
   assert.equal(result.preset,'Medium')
   assert.equal(await page.evaluate(()=>localStorage.getItem('dr.best')),null)
+  assert.equal(await page.evaluate(()=>localStorage.getItem('dr.bestRealistic')),'330')
   await page.locator('#play').click()
   await page.waitForSelector('#start:enabled',{timeout:60000})
   assert.deepEqual(issues,[])

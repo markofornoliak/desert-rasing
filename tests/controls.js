@@ -22,6 +22,12 @@ const shot=name=>page.screenshot({path:output+name+'.jpg',quality:94,animations:
 try{
   await page.goto((process.env.URL||'http://127.0.0.1:4173/')+'?qa')
   await page.waitForSelector('#start:enabled',{timeout:45000}).catch(async e=>{console.log(await page.locator('#status').textContent());throw e})
+  // Both accelerated finishes beat these times. Neither may claim a player's record.
+  const records=()=>page.evaluate(()=>[localStorage.getItem('dr.best'),localStorage.getItem('dr.bestRealistic')])
+  await page.evaluate(()=>{
+    localStorage.setItem('dr.best','300')
+    localStorage.setItem('dr.bestRealistic','330')
+  })
   console.log('READY',browser.version(),await state())
   await captureBuffer(script=>page.evaluate('(()=>{'+script+'})()'),output+'buffer.jpg')
   await tap('#settings')
@@ -108,6 +114,7 @@ try{
   const finish=await state()
   assert.equal(finish.mode,'results');assert.equal(finish.laps.length,3)
   console.log('FINISHED',finish)
+  assert.deepEqual(await records(),['300','330'])
   await shot('results')
   await act('home')
   await page.setViewportSize({width:390,height:844});await render();await shot('portrait')
@@ -132,7 +139,7 @@ try{
   await step(280,true);await render()
   assert.equal((await state()).mode,'results')
   assert.equal((await state()).laps.length,3)
-  assert.ok(await page.evaluate(()=>localStorage.getItem('dr.bestRealistic')&&localStorage.getItem('dr.best')))
+  assert.deepEqual(await records(),['300','330'])
   await act('home')
   for(const realistic of [false,true]){
     const lap=await page.evaluate(flag=>window.qa.verifyRace(flag),realistic)

@@ -11,6 +11,7 @@ import {monitor} from './measure.js'
 import {surfaces,atmosphere,film} from './effects.js'
 import {haptics} from './cacti.js'
 import {Motor} from './audio.js'
+import {store} from './preferences.js'
 import {$,input,hud,options,panels} from './ui.js'
 
 const params=new URLSearchParams(location.search)
@@ -66,6 +67,7 @@ async function launch(){
   let wait=0,acc=0,frozen=false,contextLost=false,disposed=false,resizePending=true,frameId
   const demo={...race.player,x:0,z:30,y:elevation(0,30),yaw:0}
   let omit,ultra,request=0,adjustScale
+  const logicalSize=new T.Vector2()
   const resize=()=>{
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
@@ -73,8 +75,11 @@ async function launch(){
     camera.updateProjectionMatrix()
     const native=pixelRatio(quality,w,h,devicePixelRatio)
     const ratio=qa?(omit==='pixels'?.75:1):native*scale
-    renderer.setPixelRatio(ratio)
-    renderer.setSize(w,h,false)
+    renderer.getSize(logicalSize)
+    if(logicalSize.x!==w||logicalSize.y!==h||renderer.getPixelRatio()!==ratio){
+      renderer.setDrawingBufferSize(w,h,ratio)
+    }
+    // A newly installed Ultra lens can need sizing even on an unchanged canvas.
     ultra?.lens.resize(canvas.width,canvas.height)
     resizePending=false
   }
@@ -98,7 +103,8 @@ async function launch(){
   notice.id='graphicsNotice'
   notice.setAttribute('role','status')
   document.body.appendChild(notice)
-  async function selectQuality(q,startScale=1){
+  let keys,ui
+  async function selectQuality(q,startScale=1,manual=false){
     const ticket=++request
     notice.textContent=''
     if(q===3&&!ultra){
@@ -115,6 +121,11 @@ async function launch(){
         notice.textContent='Ultra unavailable · Using High'
         setTimeout(()=>{if(ticket===request)notice.textContent=''},6000)
         q=2
+        if(manual){
+          options.level=q
+          store('level',q)
+          ui?.refreshSettings()
+        }
       }
     }else if(q!==3&&ultra){
       ultra.dispose();ultra=null
@@ -132,7 +143,7 @@ async function launch(){
     const fixed=preset.findIndex(name=>name.toLowerCase()===params.get('benchmark').toLowerCase())
     quality=fixed<0?choose():fixed
   }
-  await selectQuality(quality)
+  await selectQuality(quality,1,!benchmark&&!options.auto)
   const focus=V(),target=V(),eye=V()
   let heading=0,travel=0,boom=0,pull=0,look=0,fov=55,ySpeed=0
   function snap(){
@@ -210,7 +221,6 @@ async function launch(){
     mode=m;document.body.dataset.mode=m
     $('#menu').hidden=m!=='menu';$('#hud').hidden=m==='menu'||m==='results'
   }
-  let keys,ui
   function start(){
     if(contextLost)return
     motor.activate(options.sound)
@@ -244,7 +254,10 @@ async function launch(){
   }
   function changed(key){
     if(key==='sound')motor.activate(options.sound&&!frozen)
-    if(key==='auto'||key==='level'){autoQuality.reset();selectQuality(options.auto?choose():options.level)}
+    if(key==='auto'||key==='level'){
+      autoQuality.reset()
+      selectQuality(options.auto?choose():options.level,1,!options.auto)
+    }
     $('#stats').hidden=!options.stats
   }
   keys=input({driving:()=>!frozen&&(mode==='race'||mode==='intro'),menu:()=>mode==='menu'&&!ui.visible(),start,escape,recover})
@@ -268,19 +281,23 @@ async function launch(){
     renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true;shadowTime=-1
     $('#load').hidden=true
   })
+  // Repeated 1/60 s subtractions can leave a tiny residual at green or a tick boundary.
+  const epsilon=1e-12
   function simulate(delta,auto=false){
     if(frozen||mode==='menu'||mode==='results')return
     if(mode==='intro'){
       const prev=Math.ceil(wait)
-      race.stage(keys.get(race.player).gas,wait,delta)
+      race.stage(keys.get(race.player).gas,wait,Math.min(wait,delta))
       wait-=delta
+      if(abs(wait)<epsilon)wait=0
       if(Math.ceil(wait)<prev&&wait<=3)motor.tone(wait<=0)
       if(wait>0)return
       setMode('race')
+      delta=-wait
     }else wait-=delta
     acc+=delta
     const controls=keys.get(race.player)
-    while(acc>=dt){
+    while(acc+epsilon>=dt){
       const before=race.player.ghost
       const breaks=race.breaks,first=breaks.count
       race.tick(controls,auto)
@@ -371,7 +388,8 @@ async function launch(){
   // Manual draws in deterministic QA mode only. No automated driving in regular sessions.
   if(qa)window.qa={get camera(){return [...camera.matrixWorld.elements,...camera.projectionMatrix.elements]},get info(){return meter.read()},reset:()=>meter.reset(),get state(){
     const c=race.player
-    return {broken:race.breaks?.count,mode,frozen,realistic:race.realistic,wait,d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,
+    return {broken:race.breaks?.count,mode,frozen,realistic:race.realistic,wait,time:race.time,input:keys.get(c),
+      d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,
       rpm:c.rpm,gear:c.gear,engine:motor.engine?.node.constructor.name,
       audio:motor.ctx?.state,wet:c.wet,quality,lost:contextLost,renderer:gl.getParameter(gl.RENDERER)}
   },omit:pass=>{
