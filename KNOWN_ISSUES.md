@@ -2,10 +2,18 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Bright basin
+
+- Both local browsers use software rendering. Linux WebKit can report “Apple GPU” through WebGL. This masked string does not identify hardware. The isolated Ultra improvement cannot predict a phone's frame rate. The new High results fluctuate between runs.
+- The display budget is estimated from visible animation callbacks. Compositor throttling, variable refresh, power saving and a display change during play may affect that estimate. Stalls over 250 ms still discard excess elapsed time. The cap bounds catch-up work.
+- The projected mirror now has overscan. The last fallback is still a sky approximation. The far mirror can lag between updates. Recheck at high steering speeds and extreme aspect ratios. Edge filtering without multisampling can sparkle on fine chrome or louvers at small render sizes.
+- Normal packing has a temporary canvas and readback cost. Browsers without a usable decoding canvas retain the original textures. Estimates exclude the driver's format choices and copies. An initial Ultra switch still includes decoding and shader compilation.
+- Cactus contact uses the stem and the three chassis discs. Individual arms and thorns do not have their own collision volumes. The most recent 16 falls can animate together. The sound mixer bounds simultaneous transients and uses procedural material approximations. The [comparison](evidence/basin/README.md) is digital, with two time cuts. Speaker response, tactile strength and subjective realism need device checks.
+
 ## Clay crossing
 
 - All cars write into a 1/3 m grid. The solver limits breaking crests to 72% of local depth and clears the residual wave field eight seconds after the last source. Small ripples and the spray shape are approximate. Foam fades in place. The water does not transport sediment downstream.
-- Ultra displaces the mesh. The other presets shade the wave slopes on a plane. The planar mirror excludes airborne spray, and shallow-water transmission uses the bed already drawn behind the surface. The Low preset composites directly into the display buffer. The blend from mirror to sky can leave a pale band at the [right edge on Ultra](evidence/water/after/3-middle.jpg).
+- Ultra displaces the mesh. The other presets shade the wave slopes on a plane. The planar mirror excludes airborne spray, and shallow-water transmission uses the bed already drawn behind the surface. The Low preset composites directly into the display buffer. The previous blend from mirror to sky could leave a pale band at the [right edge on Ultra](evidence/water/after/3-middle.jpg).
 - Drag uses the ground surface beneath the car centre. Each wheel controls its own spray and wake, so the first splash can precede the change in drag at the bank.
 - The spray pool limits simultaneous droplets under heavy traffic. The quadratic speed law applies to emission before recycling. The [software measurements](BENCHMARKS.md#clay-crossing) cannot establish sustained Medium performance on a phone.
 
@@ -20,13 +28,13 @@ See [measurements](BENCHMARKS.md) for environments and sample sizes.
 - There is no sustained physical iPhone or iPad measurement yet. Hosted hardware and virtual displays do not establish thermal behavior, GPU memory limits or the requested 30, 45 and 60 FPS tiers. WebGL 2 is required. A device without it gets a load error.
 - A browser may withhold WebGL timer queries or JavaScript heap measurements. The overlay displays a dash for unavailable GPU time. Missing values in the export are null. A timer query is elapsed GPU work, not GPU utilization.
 - An accelerated 60-race check found stable geometry, texture, document, audio source and event listener counts. The largest heap change was in V8 code and growth slowed after warm-up. This test draws selected frames and cannot establish sustained memory use on Safari.
-- The first race and a change of preset can pause while the driver compiles material variants. Simulation time advances by at most 100 ms per frame to bound catch-up. Severe frame stalls therefore slow the race clock.
+- The first race and a change of preset can pause while the driver compiles material variants. Simulation time advances by at most 250 ms per frame to bound catch-up. Severe frame stalls therefore slow the race clock.
 - Switching tabs pauses the race. A WebGL context reset can be recovered when the browser restores the context. A full browser process eviction loses the current race. Local bests depend on available browser storage.
 - The first hosted macOS WebDriver run reported successful draws but produced flat viewport captures. The updated check samples visible WebGL pixels and checks the target under the center of the start and pause buttons. A canvas image alone excludes the HTML interface.
 
 ## Ultra sunset
 
-- The compressed download is much smaller than the working set. Fifteen decoded 2048² RGBA8 textures with full mip chains alone would take about 320 MiB, before render targets, the panorama, browser copies or geometry. This is a storage estimate. Test GPU memory and sustained pacing on target devices before recommending Ultra on mobile.
+- The compressed download is much smaller than the working set. The original fifteen decoded 2048² RGBA8 textures with full mip chains alone would take about 320 MiB (about 267 MiB with five RG8 normals), before render targets, the panorama, browser copies or geometry. This is a storage estimate. Test GPU memory and sustained pacing on target devices before recommending Ultra on mobile.
 - Compiling the first Ultra frame and building the HDR environment can stall. On slow systems dynamic resolution reduces pixel work but leaves the detailed geometry intact. The optional profile and QA modes deliberately keep resolution fixed.
 - The [photo comparison](evidence/ultra/README.md) identifies repeated silhouettes, simplified sky scattering and cleaner ground cover. Local rock reflections on paint are approximated by the rotated sky and ground bounce. Motion blur follows the camera and can miss independently moving opponents.
 - The added small rubble is decorative. Reset and collisions follow the same course as the other presets. New wear uses the existing dust and mud levels and does not simulate individual droplets remaining on a panel.
@@ -35,7 +43,7 @@ See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
 - The look is stylized. Cliffs use procedural strata. Some far ridges, rock clusters and cacti repeat, and distant car detail changes at a distance threshold. The dust uses lit, pooled billboards, so overlapping plumes can look flat or obscure a competitor.
 - Height fog, atmospheric color and a small set of screen samples approximate volumetric light. Shadows combine a moving directional map, contact cards and painted shading under the arch. The sun can cause visible aliasing on fine railings and tire lettering.
-- Low skips the film pass and uses simple car silhouettes plus sky in a 192-pixel-wide mirror. Higher presets also reflect cliffs and selected props. Low and Medium can reuse a reflection for three frames and High for one. Sudden camera turns force a refresh. Fast passes can still reveal the delay. The mirror switches off beyond 58 m from the centre on Low and 123 m on higher presets. The transition can be visible on approach.
+- Low skips the film pass and uses simple car silhouettes plus sky in a 192-pixel-wide mirror. Higher presets also reflect cliffs and selected props. Nearby, Low and Medium can reuse a reflection for three frames and High for one. Beyond 61 m the mirror can be reused for five frames on Medium, three on High and two on Ultra. Sudden camera turns force a refresh. Fast passes can still reveal the delay. The mirror switches off beyond 58 m from the centre on Low and 123 m on higher presets. The transition can be visible on approach.
 - Material maps are packed and JPEG-compressed for delivery. They expand to ordinary textures on the GPU. Native ASTC or KTX2 transcoding is still open. Surface metalness and roughness combine per-vertex attributes with procedurally sampled wear.
 - The speed effect is a screen-space approximation. Motion vectors, full volumetric scattering, global illumination and a dedicated subsurface scattering pass are outside the current renderer.
 

@@ -1,0 +1,15 @@
+0 grid -32 0 false
+0 entry 994.4404207428732 28.27872764700363 true
+{"times":[63,56,55,94,60],"tick":[1,1,1,0,1],"median":60,"frames":4,"ms":93,"p95":104,"p99":104,"fps":11.98,"budget":16.666666666666668,"missed":16,"missedRatio":0.8,"cpu":49,"gpu":null,"gpuSamples":0,"heap":null,"draw":{"frame":35,"calls":95,"triangles":303828,"points":0,"lines":0},"mem":{"geometries":205,"textures":17},"pixels":[640,360],"state":{"broken":0,"mode":"race","frozen":false,"realistic":false,"wait":-35.13333333333262,"d":1019.6964175486106,"v":30.51345238443452,"laps":[],"position":5,"boost":false,"steer":-0.5007185833707638,"drift":false,"ghost":0,"rpm":4916.872635083036,"gear":4,"wet":true,"quality":0,"lost":false,"renderer":"WebKit WebGL"}}
+0 middle 1020.2364444505982 30.597786275290865 true
+0 exit 1053.268235971147 33.42927812236303 false
+1 entry 994.4404207428732 28.27872764700363 true
+{"times":[92,86,104,81,90],"tick":[1,1,0,0,1],"median":90,"frames":4,"ms":107,"p95":114,"p99":114,"fps":9.66,"budget":16.666666666666668,"missed":21,"missedRatio":0.84,"cpu":83,"gpu":null,"gpuSamples":0,"heap":null,"draw":{"frame":43,"calls":100,"triangles":309184,"points":0,"lines":0},"mem":{"geometries":171,"textures":20},"pixels":[640,360],"state":{"broken":0,"mode":"race","frozen":false,"realistic":false,"wait":-35.13333333333262,"d":1019.6964175486106,"v":30.51345238443452,"laps":[],"position":5,"boost":false,"steer":-0.5007185833707638,"drift":false,"ghost":0,"rpm":4916.872635083036,"gear":4,"wet":true,"quality":1,"lost":false,"renderer":"WebKit WebGL"}}
+1 middle 1020.2364444505982 30.597786275290865 true
+1 exit 1053.268235971147 33.42927812236303 false
+3 entry 994.4404207428732 28.27872764700363 true
+{"times":[292,297,289,293,289],"tick":[1,1,2,0,1],"median":292,"frames":4,"ms":315,"p95":323,"p99":323,"fps":3.24,"budget":16.666666666666668,"missed":70,"missedRatio":0.9459459459459459,"cpu":281,"gpu":null,"gpuSamples":0,"heap":null,"draw":{"frame":79,"calls":205,"triangles":1581784,"points":0,"lines":0},"mem":{"geometries":179,"textures":39},"pixels":[640,360],"state":{"broken":0,"mode":"race","frozen":false,"realistic":false,"wait":-35.13333333333262,"d":1019.6964175486106,"v":30.51345238443452,"laps":[],"position":5,"boost":false,"steer":-0.5007185833707638,"drift":false,"ghost":0,"rpm":4916.872635083036,"gear":4,"wet":true,"quality":3,"lost":false,"renderer":"WebKit WebGL"}}
+3 middle 1020.2364444505982 30.597786275290865 true
+3 side 1020.2364444505982 30.597786275290865 true
+3 exit 1053.268235971147 33.42927812236303 false
+3 clay 1087.4907678370269 29.9074742068798 false

@@ -2,6 +2,13 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Bright basin follow-up
+
+1. Repeat the [device procedure](evidence/basin/README.md#device-run) on iPhone, Android and discrete/integrated GPUs. Compare median and tail intervals at fixed scale, then inspect the normal Auto transitions after 20 minutes.
+2. Listen to the matched full mixes on headphones and a mono phone. Check the two axle entries, exhaust at idle, transmission cut with close traffic and the last splash before adjusting levels. Compare with licensed multi-load V8 recordings if a complete set becomes available.
+3. Inspect fast turns at the ford in portrait and landscape, plus chrome stability on low-resolution screens. Repeat the MSAA probe on tile-based GPUs. Compare native compressed formats against the current RG8 path, including cold decode time and peak resident memory.
+4. Check impacts through both sides of the largest saguaros, close traffic and consecutive nitro presses with real haptics. Keep the paired state equality test as the handling constraint.
+
 ## Clay crossing follow-up
 
 1. Measure Medium on physical phones through three consecutive crossings with the pack. Record frame intervals, GPU query availability, temperature and resolution changes. Compare the wet segment with dry driving in the same race.

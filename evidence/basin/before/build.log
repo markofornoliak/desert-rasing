@@ -1,0 +1,36 @@
+> dust-rush@1.0.0 prebuild
+> node tools/surfaces.js
+
+
+> dust-rush@1.0.0 build
+> vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 49 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                 3.32 kB │ gzip:   1.38 kB
+dist/assets/v8-worklet-kWVR73es.js                              6.58 kB
+dist/assets/anton-latin-400-normal-DdE6rvvq.woff               15.69 kB
+dist/assets/barlow-condensed-latin-800-normal-BsAaU7jR.woff    17.63 kB
+dist/assets/barlow-condensed-latin-700-normal-IaWpoxiT.woff    17.70 kB
+dist/assets/barlow-latin-800-normal-Dp3TYPAo.woff              18.53 kB
+dist/assets/anton-latin-400-normal-o-fJkNZY.woff2              18.67 kB
+dist/assets/barlow-latin-600-normal-DznpAvW9.woff              18.75 kB
+dist/assets/barlow-condensed-latin-700-normal-B9NQhHK3.woff2   21.44 kB
+dist/assets/barlow-condensed-latin-800-normal-jAD-BpyZ.woff2   21.45 kB
+dist/assets/barlow-latin-600-normal-DMnFtVx9.woff2             21.80 kB
+dist/assets/barlow-latin-800-normal-B50OFIWa.woff2             22.05 kB
+dist/assets/index-DezI9Saw.css                                 14.99 kB │ gzip:   4.76 kB
+dist/assets/tour-JoiB3bHA.js                                    2.30 kB │ gzip:   1.23 kB
+dist/assets/ultra-BG1XdWCq.js                                  31.95 kB │ gzip:  13.26 kB
+dist/assets/index-e9SxbtW1.js                                 128.79 kB │ gzip:  55.49 kB
+dist/assets/decals-B9UaJg85.js                                286.03 kB │ gzip: 209.00 kB
+dist/assets/engine-BfxsBrkX.js                                510.76 kB │ gzip: 128.93 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.46s

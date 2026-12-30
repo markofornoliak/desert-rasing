@@ -1,5 +1,13 @@
 # Dust Rush changes
 
+## Bright basin
+
+- Split breakable saguaros from the AI, camera and chassis barrier query. All six cars sweep the plant grid at 120 Hz. Race-local removal lasts across laps, recovery and graphics changes. Added pooled falling pieces and a Vibration setting.
+- Layered bank pressure, induction, valves and gear mesh. Replaced shared looping noise with continuous road, wind, slip and water sources and bounded one-shots. Buffered wheel entries, landings, plant snaps and stone/metal contact between draws.
+- Restored the painted sky, red strata, golden distance and visible salt plates to Ultra. Added world-space haze density, varied upper rock profiles, dry wheel bursts, wider ford reflection coverage and secondary droplets.
+- Adapted Auto to visible display intervals and sustained CPU/GPU pressure. Preserved fixed presets and Ultra's independent scale. Batched scenery culling by patch, packed tangent normals into RG8 and switched Ultra to edge filtering.
+- Added [matched captures and audio](evidence/basin/README.md), pass diagnostics, failure/recovery tests and normal-loop Auto measurements. No deployment or change to the race format.
+
 ## Clay crossing
 
 - Replaced the circular player wake with waves, four seconds of brown foam and spray from the moving, submerged tires of all six cars. The front tires raise a bow wave, both axles throw sideways fans and the rear pair leaves two jets. [Compare the in-game frames](evidence/water/README.md).

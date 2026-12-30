@@ -1,0 +1,53 @@
+READY 26.0 {
+  broken: undefined,
+  mode: 'menu',
+  frozen: false,
+  realistic: false,
+  wait: 0,
+  d: -32,
+  v: 0,
+  laps: [],
+  position: 6,
+  boost: false,
+  steer: 0,
+  drift: false,
+  ghost: 0,
+  rpm: 900,
+  gear: 1,
+  engine: undefined,
+  audio: undefined,
+  wet: false,
+  quality: 1,
+  lost: false,
+  renderer: 'WebKit WebGL'
+}
+Drawing buffer qa-output/wk-buffer.jpg 844 390 button hit true lost false
+Distinct 12-bit samples 114
+NITRO Release Nitro
+FINISHED {
+  broken: 0,
+  mode: 'results',
+  frozen: false,
+  realistic: false,
+  wait: -184.20000000003873,
+  d: 6019.977773628276,
+  v: 39.51635002122745,
+  laps: [ 64.21666666666384, 60.07500000004781, 59.89999999995183 ],
+  position: 5,
+  boost: false,
+  steer: -0.1866695154866101,
+  drift: false,
+  ghost: 0,
+  rpm: 6337.262302882935,
+  gear: 4,
+  engine: 'AudioWorkletNode',
+  audio: 'running',
+  wet: false,
+  quality: 0,
+  lost: false,
+  renderer: 'WebKit WebGL'
+}
+COURSE {"realistic":false,"air":0.9999999999999989,"wet":true,"recoveries":[0,0,0,0,0,0],"minReversal":0.5249999999995225,"results":[{"id":0,"shifts":37,"time":184.59166666666312,"gate":37,"laps":3},{"id":1,"shifts":39,"time":174.43333333333902,"gate":37,"laps":3},{"id":2,"shifts":25,"time":176.38333333333725,"gate":37,"laps":3},{"id":3,"shifts":28,"time":172.65833333334064,"gate":37,"laps":3},{"id":4,"shifts":29,"time":201.68333333331424,"gate":37,"laps":3},{"id":5,"shifts":35,"time":183.53333333333075,"gate":37,"laps":3}]}
+COURSE {"realistic":true,"air":1.4999999999999971,"wet":true,"recoveries":[0,0,0,0,0,0],"minReversal":1.124999999999936,"results":[{"id":0,"shifts":26,"time":212.52499999997104,"gate":37,"laps":3},{"id":1,"shifts":28,"time":214.10833333330294,"gate":37,"laps":3},{"id":2,"shifts":25,"time":211.12499999997232,"gate":37,"laps":3},{"id":3,"shifts":26,"time":207.86666666664195,"gate":37,"laps":3},{"id":4,"shifts":23,"time":221.88333333329587,"gate":37,"laps":3},{"id":5,"shifts":21,"time":209.7916666666402,"gate":37,"laps":3}]}
+CONTEXT RECOVERY true
+PASS

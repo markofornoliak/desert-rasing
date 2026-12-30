@@ -2,6 +2,119 @@
 
 [Published game](https://markofornoliak.github.io/desert-rasing/)
 
+## Bright basin
+
+[Matched views and audio](evidence/basin/README.md) · [Full timing table](evidence/basin/timing.md) · [Extended repeats](evidence/basin/extended.md) · [Device procedure](evidence/basin/README.md#device-run)
+
+The starting branch was clean at `161085cc963f21fc7ec82a8fc277b7ce151881bc`. The branch `dust-rush/basin-update` keeps the Pages path, six cars, three laps and 120 Hz physics. The original drawing was unavailable in the checkout. The early grid, arch, dust, jump and Ultra High images informed the palette. The older evidence directories and their measurements remain intact. The baseline below is a fresh production build.
+
+### Matched runs
+
+Linux x64, AMD EPYC 9V74, two CPU quota, 8 GiB container limit, Node 24.22.3 and Playwright 1.58.2. Both engines used **software rendering**. There is no physical display or GPU counter here. In particular, WebKit 26.0's masked “Apple GPU” string does not describe the host. Chromium 156.0.8078.79 reported ANGLE SwiftShader. All frame times below are milliseconds.
+
+The first two runs used WebKit with fresh pages at 640 × 360, touch emulation and audio off. The Arcade test uses the same driver, seed 315, fixed scene seeds, grid reset, 60 Hz camera and two physics steps per draw. Each replay checks all 32 camera and projection matrix entries, distance and render dimensions against the reference at nine poses. Screenshots exclude the HTML HUD. Two warm-ups precede 12 measured draws at the dusty pack, with a one-pixel readback to include completion. The table uses 11 start-to-start intervals per run. At this sample size both p95 and p99 are the maximum. Use the longer repeats to assess the spread.
+
+| WebKit run | FPS before → after | p50 before → after | p95 before → after | Submission before → after | Last calls | Last triangles before → after |
+|---|---:|---:|---:|---:|---:|---:|
+| High 1 | 6.50 → 5.84 | 157 → 180 | 181 → 247 | 113 → 146 | 124 | 489,884 → 489,870 |
+| High 2 | 6.44 → 7.29 | 158 → 129 | 194 → 167 | 122 → 109 | 124 | 489,884 → 489,870 |
+| Ultra 1 | 1.02 → 4.39 | 997 → 225 | 1,084 → 273 | 970 → 190 | 124 | 1,140,066 → 1,140,000 |
+| Ultra 2 | 0.97 → 4.34 | 1,011 → 235 | 1,312 → 268 | 974 → 190 | 124 | 1,140,066 → 1,140,000 |
+
+[All runs](evidence/basin/timing.md) include p99, estimated missed 60 Hz slots, CPU, final draw counters and cold times. Misses sum max(0, round(interval × 0.06) − 1). FPS is the interval count divided by elapsed seconds. The inline monitor in the original logs can differ from the manual start timestamps by 1 ms. The tables consistently use the saved timestamps. Submission includes stalls in the graphics driver. GPU time and JS heap were unavailable in WebKit. High ended with 172 geometries and 17 → 18 textures, Ultra with 171 and 36 → 37. The extra texture supplies world-space density. Cold columns separate navigation to readiness, preset selection and the first grid draw including JPEG capture. First grid work includes shader compilation and uploads. The measurements do not separate the compiler cost.
+
+The [normal Auto run](tests/auto.js) holds W for 22 seconds from the start click with sound, including the countdown. It counts visible race callbacks and submitted draws without QA, manual stepping or a readback. Its CPU column measures the whole callback. Positions may diverge. Auto gave 11.53 / 10.76 → 13.56 / 14.80 FPS across the two races. Over the final six seconds this was 14.13 / 12.68 → 15.32 / 16.68. The final image was smaller, 457 × 257 → 384 × 216. No Ultra pack was requested. The independent [Medium tour](evidence/basin/profiles/wk-tour.txt) at 720 × 360 averaged 5.92, 8.36 and 8.35 FPS at the dry lake, jump and ford.
+
+The [extended trials](evidence/basin/extended.md) repeat the same test with 60 draws, 59 intervals per run. High ran in the order before, after, after, before. Its medians were 156 / 153 → 142 / 133 ms and p95 was 188 / 192 → 215 / 191 ms. The two shorter trials above disagree on the direction of the median change. Ultra gave 1,133 → 207 ms median and 2,059 → 319 ms p95. The final tracked counts were 175 geometries and 17 → 18 textures on High, 172 and 36 → 37 on Ultra. Each pair ends at a later point along the track than the 12-draw runs.
+
+A separate 60-second Auto session per build yielded 14.42 → 15.06 FPS during the race, with p95 113 → 100 ms and p99 157 → 128 ms. In its final six seconds the rates were nearly equal at 16.09 → 16.02 FPS. The lower resolution and different visible objects (68 → 109 final calls) matter. This does not isolate a rendering speedup.
+
+The controller samples 16 visible animation intervals at startup and after visibility restoration. Short isolated intervals are rejected via a percentile. It uses WebGL capabilities to cap Auto at Low, Medium or High, and a coarse pointer to seed it. After warm-up, two overloaded windows reduce cost. Good windows must survive a hold and nine consecutive samples to restore a step. GPU queries are optional. Manual presets remain fixed, with a separate 0.5–1.0 resolution range for Ultra. The 60/90/120/144 Hz and hidden-page tests use simulated interval traces. The clocks, input and rendering still need tests on physical displays.
+
+### Separating costs
+
+[Chromium High before](evidence/basin/profiles/before-high.json) · [After](evidence/basin/profiles/after-high.json) · [Medium ford before](evidence/basin/profiles/before-water.json) · [After](evidence/basin/profiles/after-water.json). Five draws follow two warm-ups. CPU submission and disjoint timer queries on SwiftShader can overlap. They cannot be added to estimate frame duration. Heap is JS only.
+
+| View | Median interval | p95 | CPU | GL timer | Calls | Triangles | Heap MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| High grid | 1,249.5 → 847.1 | 1,302.5 → 870.2 | 7.8 → 3.8 | 1,196.45 → 840.08 | 125 → 125 | 345,288 → 345,288 | 72.1 → 64.2 |
+| High dust | 1,341.2 → 1,009.3 | 1,403.7 → 1,135.2 | 8.0 → 8.3 | 1,330.48 → 994.69 | 127 → 127 | 500,142 → 500,148 | 44.3 → 46.3 |
+| Medium ford | 698.3 → 602.9 | 872.4 → 788.8 | 5.6 → 7.1 | 683.45 → 593.57 | 100 → 100 | 308,756 → 309,184 | 45.4 → 43.7 |
+
+The [pass test](evidence/basin/profiles/passes.json) freezes the Ultra view for five samples per option. WebKit dust medians were 209 and 180 at the two ends of the run. Omitting sun shadows gave 195, particle plumes 183, the cliff group 172 and the final post pass 213. The cliff measurement includes geometry. Differences smaller than the repeat spread are inconclusive. Reducing the buffer to 480 × 270 gave 160. Enabling multisampling gave 798. That result motivated retaining the edge filter and dropping the normal multisample resolve. Fine chrome can shimmer at small sizes. At the ford the full view took 275 / 285, versus 188 when skipping the mirror update, with 203 → 114 calls. The game keeps near reflections and staggers distant updates.
+
+Five 2048² normal textures now use RG8 instead of RGBA8 when canvas decoding succeeds. Assuming full mip chains, 15 maps use about 266.7 MiB versus 320 MiB, excluding HDR, scene targets, driver padding and transient copies. The [packed](evidence/basin/profiles/packed.json) and [RGBA](evidence/basin/profiles/rgba.json) runs produced identical JPEG bytes in nine views. The tradeoff includes CPU readback and packing. In the two short pairs Ultra selection took 1,486–1,503 versus 1,197–1,230 ms. The [resource trace](evidence/basin/profiles/captures.json) counted 41,211,213 additional bytes including the lazy chunk. High fetched none of those resources. A forced missing asset fell back to High, then a retry and context restoration succeeded.
+
+### Gameplay and sound
+
+- Clean installs passed 40/40 → 54/54 Node tests, the three-race benchmark, build and five engine WAV renders. The existing Three.js chunk still triggers the 500 kB Vite warning. Median time per two ticks across Node races was 0.0491–0.0558 → 0.0480–0.0543 ms. The p95 ranges were 0.0932–0.1504 → 0.0763–0.1176. This excludes placed scenery, effects, sound and the renderer.
+- At 25 m/s on approach, the [old stem contact](evidence/basin/before/stem.jsonl) produced a 32.98 impulse and −7.995 m/s. The [breakable](evidence/basin/after/stem.jsonl) and [empty line](evidence/basin/after/empty.jsonl) both yielded 24.984 m/s on contact and 21.474 m/s one second later, with matching positions. The new [paired test](tests/cacti.test.js) compares the whole player object on every tick for 150 ticks, including pre-existing damage, in both modes at 25, −9 and 74 m/s. Two stems break within the first 30 ticks. Tests cover a coincident stone, AI, overflight, lateral brush, recovery, new races and pool exhaustion. The [browser test](tests/cacti.js) follows a real plant through a second pass, High → Ultra → High and restart. A mock recorded one 15 ms request. Separate assertions check the 120 ms guard, nitro, disabled feedback, missing API and denial.
+- Both [Chromium](evidence/basin/profiles/ch-controls.txt) and [WebKit](evidence/basin/profiles/wk-controls.txt) completed accelerated three-lap trials. All six cars cleared 36 gates without recovery in each mode. The player took 184.592 s in Arcade and 212.525 s in Realistic. Keyboard, emulated touch, pause, recovery, orientation changes, tablet layout, nitro and context restoration passed. Chromium additionally exercised simultaneous touch points. Node tests cover alternative lines and collisions. The [six-cycle soak](evidence/basin/profiles/soak.jsonl) is accelerated. After GC, cycles 2 → 6 had 11,456,104 → 11,585,048 JS bytes, 238 geometries, 20 textures, 74 event listeners and 15 counted native AudioParams throughout the two censuses.
+- The game uses local synthesis. A verified multi-speed real V8 set for both load states was unavailable. The two short [Generic V8 Engine Sound](https://opengameart.org/content/generic-v8-engine-sound) loops by DerMeehdrescher / Meehdrescher Studios, CC BY-SA 4.0, served only as an external reference. Recording provenance was unverified. No sample data ships. The comparison measures normalized Hann-window energy up to 300 Hz over the last half-second. At 5,581 rpm on lift the [first synth](evidence/basin/profiles/v8-first.jsonl) gave 21.75%, the [revised synth](evidence/basin/profiles/v8-comparison.jsonl) 56.54% and the reference 54.11%. Under load at 5,570 rpm the revised synth gave 26.12% versus 19.29%. At 3,500 rpm the Node tests measured a 14.54–15.34 dB level change on lift.
+- The [full browser mix](evidence/basin/README.md#listening-comparison) has a 15 s stereo render per build. Both comparison files measure −18.0 LUFS integrated, with true peaks −3.5 and −3.3 dBTP. Untrimmed new stereo / mono RMS was 0.0974 / 0.0970 at 48 kHz and 0.0991 / 0.0987 at 44.1 kHz. Peaks were 0.731 and 0.758. No 50 ms window fell below 0.022 RMS. Real-time analysers in [Chromium](evidence/basin/profiles/ch-sound.txt) and [WebKit](evidence/basin/profiles/wk-sound.txt) tested tap, mute, pause, resume and three restarts, including forced ScriptProcessor fallback and a single destination connection. The [Node mixer benchmark](evidence/basin/profiles/mixer.jsonl) measured 0.0161 / 0.0505 ms median and 0.0169 / 0.0918 ms p95 for one / six stereo voices at 128 frames, 48 kHz. Browser scheduling and speaker DSP are outside that measurement.
+- There was no physical listening test, phone vibration check, hardware GPU, thermal run or input-latency probe on a device. Software measurements cannot establish sustained 60, 90 or 120 FPS.
+
+### Reproduce the comparison
+
+Use Node 24 and run the test tools from the updated branch against both builds. A detached worktree keeps the original unmodified. Install the Playwright browsers and their OS dependencies, or set `CHROMIUM` to an installed Chromium executable. Run the two preview commands in separate terminals. The trailing slash on each URL matters.
+
+```sh
+git worktree add --detach ../original 161085cc963f21fc7ec82a8fc277b7ce151881bc
+for folder in ../original .; do
+  (cd "$folder" && npm ci && npm test && npm run bench && npm run build && npm run audio) || exit 1
+done
+npx playwright install chromium webkit
+(cd ../original && npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --base /desert-rasing/)
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --base /desert-rasing/
+```
+
+With the servers running, the commands below recreate the comparison without writing to tracked evidence.
+
+```sh
+export URL=http://127.0.0.1:4173/desert-rasing/
+export PRIOR=http://127.0.0.1:4174/desert-rasing/
+for level in 2 3; do
+  WEBKIT=1 URL=$PRIOR LEVEL=$level OUTPUT=qa-output/before/$level node tests/replay.js
+  WEBKIT=1 LEVEL=$level OUTPUT=qa-output/after/$level REFERENCE=qa-output/before/$level node tests/replay.js
+done
+WEBKIT=1 URL=$PRIOR OUTPUT=qa-output/before/auto node tests/auto.js
+WEBKIT=1 OUTPUT=qa-output/after/auto node tests/auto.js
+node tools/results.js qa-output > qa-output/timing.md
+WEBKIT=1 ART_REVIEW=1 node tests/ultra.js
+WEBKIT=1 RGBA=1 LEVEL=3 RUNS=1 OUTPUT=qa-output/rgba node tests/replay.js
+WEBKIT=1 N=5 node tests/passes.js
+for browser in 1 ''; do
+  WEBKIT=$browser node tests/controls.js
+  WEBKIT=$browser node tests/cacti.js
+  WEBKIT=$browser node tests/sound.js
+done
+WEBKIT=1 node tests/fallback.js
+WEBKIT=1 node tests/live.js
+WEBKIT=1 node tests/tour.js
+WEBKIT=1 LEVELS=0,1,3 N=5 node tests/water.js
+for build in "$PRIOR" "$URL"; do
+  URL=$build LEVEL=2 N=5 node tests/profile.js
+  URL=$build LEVELS=1 N=5 node tests/water.js
+done
+node tests/nitro-camera.js
+node tests/nitro.js
+N=6 CENSUS=2,6 node tests/soak.js
+WEBKIT=1 node tests/motion.js
+ffmpeg -framerate 20 -i qa-output/motion/%03d.jpg -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart qa-output/motion.mp4
+ROOT=../original OUTPUT=qa-output/before/mix node tools/mix.js
+OUTPUT=qa-output/after/mix node tools/mix.js
+node tests/mixer-bench.js
+ROOT=../original node tools/stem.js --legacy
+node tools/stem.js --empty
+node tools/stem.js
+ffmpeg -i qa-output/after/mix/48000.wav -af volume=-0.6dB -c:a pcm_s16le qa-output/after/mix.wav
+ffmpeg -i qa-output/after/mix.wav -af ebur128=peak=true -f null -
+```
+
+For the extended table, use `N=60` on both sides of the High replay and `N=60 RUNS=1` for Ultra. Use `SECONDS_RUN=60 RUNS=1` for Auto in fresh output directories. Reproduce the archived tables with `node tools/results.js` and `node tools/results.js evidence/basin/extended`. For the optional external reference, extract the two original WAVs into a local directory and run `node tools/compare-v8.js /path/to/loops`. The gain in the example matches these particular renders. Recheck integrated levels when using other browsers.
+
+The [Ultra check](tests/ultra.js) still requires exact prior grid hashes by default. The explicit `ART_REVIEW=1` comparison allows the changed lighting across builds. It guards turquoise coverage above 72% of the previous image, amber above 80%, mean luma change below 23 on an 8-bit scale and nearly white pixels below 2.5% on Low, Medium and High. The [old and new hashes](evidence/basin/profiles/wk-ultra.txt) are retained. The PNG after returning from Ultra to High must still match the initial High PNG exactly. Ten additional High / Ultra camera pairs at 1280 × 720 check camera equality, water status, dimensions and GL errors.
+
 ## Clay crossing
 
 [Frames, raw measurements and camera positions](evidence/water/README.md) · [Replay](tests/water.js)

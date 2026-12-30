@@ -1,0 +1,12 @@
+  Integrated loudness:
+    I:         -18.0 LUFS
+    Threshold: -28.0 LUFS
+
+  Loudness range:
+    LRA:         6.9 LU
+    Threshold: -38.0 LUFS
+    LRA low:   -21.9 LUFS
+    LRA high:  -15.0 LUFS
+
+  True peak:
+    Peak:       -3.5 dBFS

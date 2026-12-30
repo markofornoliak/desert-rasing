@@ -1,6 +1,6 @@
 // Markdown for the local A/B paths. Use a single RAF clock and percentiles
 // over the same list (manual replay starts can differ from qa.info by 1 ms).
-import {readFileSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 const root=process.argv[2]||'evidence/basin'
 function load(name){return JSON.parse(readFileSync(root+'/'+name+'.json','utf8'))}
 function pct(values,f=.5){
@@ -14,8 +14,10 @@ function row(name,times,cpu,draw,size,cold){
 }
 console.log('| Build / profile / run | Pixels | n | FPS | p50 | p95 | p99 | Missed 60 | CPU | Calls | Triangles | Ready / select / grid ms |')
 console.log('|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|')
-for(const mode of [2,3,'auto'])for(const side of ['before','after'])for(let i=0;i<2;i++){
-  const log=load(side+'/'+mode+'/'+i)
+for(const mode of [2,3,'auto'])for(const side of ['before','after'])for(let i=0;;i++){
+  const filename=side+'/'+mode+'/'+i
+  if(i>0&&!existsSync(root+'/'+filename+'.json'))break
+  const log=load(filename)
   const name=side+' '+({2:'High',3:'Ultra',auto:'Auto'})[mode]+' '+(i+1)
   if(mode==='auto'){
     const race=log.samples.filter(s=>s.mode==='race')

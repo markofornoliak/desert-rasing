@@ -1,0 +1,4 @@
+READY 26.0 http://127.0.0.1:4173/desert-rasing/
+PAUSE [ 'Race paused', '00:02.574', '34' ]
+Errors []
+PASS

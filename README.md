@@ -6,6 +6,8 @@
 
 Take car 07 through three laps of a 2.007 km desert circuit. Race five rivals from the cracked lake bed, over two jumps, below a sandstone arch and through a shallow oasis. Teal posts mark two narrower lines inside bends. All six cars use the same fixed-step simulation. Fastest race time and settings stay in your browser.
 
+[Compare the desert, cactus and full mixes](evidence/basin/README.md) · [Run the new checks](BENCHMARKS.md#bright-basin)
+
 ## Drive
 
 Open the play link in a WebGL 2 browser. Turn a phone sideways and tap **Start Race** to activate sound. Hold the orange pedal through the countdown. Steer between the flags, ease off before a sharp bend and use Drift with steering to slide and replenish nitro. The water slows the car, so save a boost for the exit. When nitro runs dry, release the button and let the gauge refill before pressing again.
@@ -22,13 +24,15 @@ Open the play link in a WebGL 2 browser. Turn a phone sideways and tap **Start R
 
 ![Touch layout at the starting line](evidence/grid.jpg)
 
-The gear icon opens steering assist, audio, shake, performance and graphics controls. Auto starts at Medium for a coarse pointer and High for a fine pointer. It adapts resolution first when the graphics load is high. Selecting Low, Medium, High or Ultra fixes the preset. The performance display shows recent frame timing. A dash means that GPU timing is unavailable.
+The gear icon opens steering assist, audio, shake, performance and graphics controls. Auto starts at Medium for a coarse pointer and High for a fine pointer. It samples the display cadence during loading, then adjusts resolution and detail across Low, Medium and High using visible frame times. Selecting Low, Medium, High or Ultra fixes the preset. The performance display shows recent frame timing. A dash means that GPU timing is unavailable.
+
+Brush a cactus on either shoulder to snap it. It stays down for this race, including after recovery. Rocks and poles still damage the car. Settings → Vibration controls both nitro and the short cactus pulse on supported devices.
 
 ### Ultra at sunset
 
 [Compare the same ten cameras on High and Ultra](evidence/ultra/README.md) · [Assets and licenses](ULTRA.md)
 
-Ultra downloads an additional 41.2 MB on first selection. It uses scanned materials, HDR sunset lighting, eroded rock meshes and a depth-aware camera pass. Ultra starts at native resolution up to 4K. It adapts resolution to frame time even when Auto is off. Low, Medium and High do not fetch the scan pack.
+Ultra downloads an additional 41.2 MB on first selection. It uses scanned materials, a painted sky, HDR reflections, eroded rock meshes and a depth-aware camera pass. Ultra starts at native resolution up to 4K. It adapts resolution to frame time even when Auto is off. Low, Medium and High do not fetch the scan pack.
 
 ## Hear the V8
 
@@ -60,7 +64,7 @@ npm test
 npm run dev
 ```
 
-Run `npm run audio` to render the four example WAVs into `qa-output/audio/`. The examples isolate the stereo engine mix before the browser master gain, tire noise and wind. See [measurements](BENCHMARKS.md#v8-and-race-update) for the signal and draw-budget tests.
+Run `npm run audio` to render the five example WAVs into `qa-output/audio/`. The examples isolate the stereo engine mix before the browser master gain, tire noise and wind. After installing Playwright Chromium, run `node tools/mix.js` for the whole Web Audio mix at 44.1 and 48 kHz. Files go to `qa-output/mix/`. See [measurements](BENCHMARKS.md#v8-and-race-update) for the signal and draw-budget tests.
 
 For a production build and local preview, run the following in the project directory.
 
@@ -80,7 +84,8 @@ The Vite build targets modern Safari and uses relative asset paths. The two base
 | `src/ultra/`, `tools/ultra.py` | On-demand Ultra scene, material shaders, lighting, camera and optional asset rebake |
 | `src/main.js`, `src/measure.js`, `src/tour.js` | State, camera, fixed simulation clock, graphics settings, frame monitor and benchmark |
 | `src/ui.js`, `src/style.css` | HUD, touch and keyboard input, menus |
-| `src/audio.js`, `src/v8-worklet.js`, `tools/engine-wav.js` | Web Audio graph, spatial sound, V8 synthesis and offline renders |
+| `src/cacti.js`, `src/breakage.js` | Breakable spatial grid, per-race state, vibration and pooled fragments |
+| `src/contacts.js`, `src/audio.js`, `src/v8-worklet.js`, `tools/engine-wav.js` | Web Audio graph, spatial sound, V8 synthesis and offline renders |
 | `tools/bake-art.js`, `src/decals.json` | Artwork generator and its bundled images |
 | `tools/surfaces.js` | Seeded noise, cracked clay, packed normal and height textures |
 | `tests/`, `evidence/` | Checks, benchmarks, screenshots and recorded measurements |

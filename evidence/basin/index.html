@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>Dust Rush · кадры и звук</title>
+<style>
+*{box-sizing:border-box}body{background:#1b1614;color:#fff4df;font:16px/1.48 system-ui;margin:auto;max-width:1360px;padding:3vw}
+h1{font-size:clamp(34px,6vw,92px);letter-spacing:-.05em;line-height:1;margin:.3em 0}
+h1 span,b{color:#ff993b}h2{margin:1.55em 0 .4em}p{max-width:82ch;color:#ddc8b7}nav,.buttons{display:flex;gap:8px;flex-wrap:wrap}
+button,select{font:inherit;background:#402d24;border:none;padding:.48em .95em;border-radius:4px;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#19daca;color:#14211e}button:focus-visible,select:focus-visible{outline:2px solid #ff993b}
+figure{margin:0}img,video{display:block;width:100%;border-radius:5px}figcaption{padding:10px 0}article{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.trio{grid-template-columns:repeat(3,1fr)}audio{width:100%;max-width:660px;margin:12px 0}video{max-width:840px}
+a{color:#51e6d9}a:focus-visible,summary:focus-visible{outline:2px solid #ff993b}
+summary{font-size:1.16rem;font-weight:bold;cursor:pointer;padding:12px 0;color:#ffbe72}
+details{border-block:1px solid #644831;margin-top:1.7em}li{margin:10px 0;max-width:84ch}
+#closeups{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.scroll{overflow:auto}table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;max-width:960px}td,th{padding:10px;text-align:right;white-space:nowrap;border-bottom:1px solid #664435}
+td:first-child,th:first-child{text-align:left}th{color:#ffbe72}ol{padding-left:1.5em}
+@media(max-width:770px){article,.trio{grid-template-columns:1fr}}
+</style>
+<body>
+<b>REDROCK BASIN　/　07</b>
+<h1>DUST <span>RUSH</span></h1>
+<p>Кадры из игры без HUD. Слева или сверху исходная версия 161085cc. На обеих сборках совпадают положение камеры и пройденное расстояние. Playwright WebKit, Linux, программный рендеринг, 640 × 360.</p>
+<nav><select aria-label="Графика"><option value="3">Ultra</option><option value="2">High</option></select></nav>
+<article id="pair"></article>
+<h2>Сбиваемый кактус</h2>
+<article class="trio" id="trio"></article>
+<p>Отдельный проезд вдоль правой обочины. Заглушка Vibration API зафиксировала один запрос на 15 мс. В парном тесте при въезде со скоростью 25 м/с раньше машина отскакивала назад со скоростью 8 м/с. Теперь и с кактусом, и на пустом участке скорость при касании равна 24,98 м/с, а через секунду — 21,47 м/с. Положение и состояние машины совпали на каждом шаге.</p>
+<details><summary>Посмотреть крупные планы кузова и воды</summary>
+<article id="closeups"></article>
+<p>Первые шесть кадров сняты в Ultra при 1280 × 720, последние два при 640 × 360. Нажмите на кадр, чтобы открыть его в полном размере.</p>
+</details>
+<h2>Заезд в движении</h2>
+<video src="motion.mp4" controls muted playsinline preload="none"></video>
+<p>Монтаж с фиксированным временем симуляции, 20 кадров/с. Скорость воспроизведения не отражает производительность компьютера.</p>
+<h2>Полный микс</h2>
+<div class="buttons"><button data-side="before">До</button><button data-side="after">После</button></div>
+<audio controls preload="metadata"></audio>
+<p>Старт и разгон, на 4,8 с в новом миксе сбивается кактус. С 8 с слышен каньон, с 11 с — подъезд к воде, всплески и выезд. Два монтажных перехода. Офлайн-рендер Web Audio, стерео 48 кГц, обе записи приведены к −18 LUFS. Переключение сохраняет позицию.</p>
+<p><a href="before/mix.wav" download="dust-rush-before.wav">Скачать WAV до</a>　<a href="after/mix.wav" download="dust-rush-after.wav">Скачать WAV после</a></p>
+<h2>Время кадра</h2>
+<p>Длинные прогоны WebKit 26.0 на Linux. Фиксированная камера и ввод, пыль за соперниками, 640 × 360. В каждом замере 59 интервалов между кадрами. Меньшее время означает более плавное движение.</p>
+<div class="scroll"><table>
+<thead><tr><th>Режим</th><th>FPS до → после</th><th>Медиана, мс</th><th>p95, мс</th><th>p99, мс</th></tr></thead>
+<tbody>
+<tr><td>High · 1</td><td>6,50 → 6,69</td><td>156 → 142</td><td>188 → 215</td><td>197 → 236</td></tr>
+<tr><td>High · 2</td><td>6,51 → 7,17</td><td>153 → 133</td><td>192 → 191</td><td>276 → 195</td></tr>
+<tr><td>Ultra</td><td>0,83 → 4,50</td><td>1 133 → 207</td><td>2 059 → 319</td><td>2 630 → 341</td></tr>
+</tbody></table></div>
+<p>На High медиана улучшилась, но в первом повторе долгие кадры стали дольше. На Ultra больше всего времени экономит отказ от многовыборочного сглаживания. На тонком хроме иногда заметно мерцание.</p>
+<p>В двух заездах Auto по 22 секунды со старта частота во время гонки выросла с 10,76–11,53 до 13,56–14,80 кадра/с. Конечное разрешение снизилось с 457 × 257 до 384 × 216. В минутном заезде средняя частота выросла с 14,42 до 15,06 кадра/с. За последние шесть секунд результаты близки — 16,09 и 16,02 кадра/с.</p>
+<p>Хост использует программный рендеринг с лимитом в два процессорных ядра. По этим данным нельзя судить о частоте кадров на телефоне. Проверить тактильный отклик, услышать звук через динамики и измерить прогрев на реальном устройстве здесь не удалось.</p>
+<p><a href="timing.md">Все короткие замеры</a>　<a href="extended.md">Длинные прогоны</a>　<a href="profiles/soak.jsonl">Шесть перезапусков</a></p>
+<details><summary>Как проверить на телефоне или компьютере</summary>
+<ol>
+<li>Откройте игру по HTTPS. Запишите модель, браузер, ОС, частоту экрана и режим энергосбережения. Включите Performance display в Settings. Держите вкладку на экране.</li>
+<li>Откройте в игре адрес с параметром <code>?benchmark=medium</code>. Сохраните JSON через Save JSON. Трижды повторите для каждого подходящего режима при одинаковой ориентации и разрешении. Отдельно проедьте с Auto.</li>
+<li>После старта объедьте полосатый столбик справа, зацепите кактус на правой обочине и сдайте назад. Проверьте, что при надломе машина свободно катится, а второй проезд тихий. Повторите с нитро и с отключённой Vibration. Сравните с ударом о камень. На поддерживаемом устройстве оцените реальную вибрацию.</li>
+<li>Проверьте восстановление, смену High → Ultra → High, следующий круг и рестарт. Кактус возвращается только в новой гонке. Пройдите по три круга в обоих режимах, включая срезки. Одновременно нажимайте газ, поворот и нитро. Проверьте поворот экрана, паузу, блокировку, возврат, отключение звука.</li>
+<li>Послушайте под нагрузкой, при сбросе газа и под аркой через наушники, затем в моно. В броде остановитесь и сдайте назад. Сравните удары двух осей, затихание воды и капли на выезде.</li>
+<li>Через 20 минут повторите замеры. Запишите нагрев, расход заряда, задержку управления и доступные показатели памяти и GPU. Отдельно отметьте, если браузер не отдаёт какой-либо показатель.</li>
+</ol></details>
+<script>
+const scenes={grid:'Старт',dust:'Пыль',jump:'Прыжок',arch:'Арка',under:'Под аркой',entry:'Въезд',middle:'Брод',exit:'Выезд',nitro:'Нитро'}
+const closeups={'ultra-turnout':'Кузов и флаг','ultra-cabin':'Водитель и номер','ultra-suspension':'Подвеска','ultra-water':'Брызги','ultra-mirror':'Отражение','ultra-mud':'Грязь на выезде','3-side':'Вид сбоку · Ultra','0-middle':'Выход из брода · Low'}
+document.querySelector('#closeups').innerHTML=Object.entries(closeups).map(([file,title])=>'<figure><figcaption>'+title+'</figcaption><a href="details/'+file+'.jpg"><img src="details/'+file+'.jpg" alt="'+title+'"></a></figure>').join('')
+const graphics=document.querySelector('select')
+const nav=document.querySelector('nav')
+const shot=(src,title)=>'<figure><figcaption>'+title+'</figcaption><img src="'+src+'.jpg" alt="'+title+'"></figure>'
+let current='grid'
+function show(){
+  for(const btn of nav.querySelectorAll('button'))btn.setAttribute('aria-pressed',btn.dataset.scene===current)
+  document.querySelector('#pair').innerHTML=shot('before/'+graphics.value+'/'+current,'До · '+scenes[current])+shot('after/'+graphics.value+'/'+current,'После · '+scenes[current])
+}
+for(const [id,title] of Object.entries(scenes)){
+  const btn=document.createElement('button')
+  btn.dataset.scene=id;btn.textContent=title
+  btn.onclick=()=>{current=id;show()}
+  nav.appendChild(btn)
+}
+graphics.onchange=show;show()
+document.querySelector('#trio').innerHTML=shot('cacti/before','До касания')+shot('cacti/break','Надлом')+shot('cacti/pass','Проезд')
+const audio=document.querySelector('audio')
+const buttons=document.querySelectorAll('[data-side]')
+function listen(side){
+  const pos=audio.ended?0:audio.currentTime,playing=!audio.paused
+  for(const btn of buttons)btn.setAttribute('aria-pressed',btn.dataset.side===side)
+  audio.src=side+'/mix.wav'
+  audio.currentTime=pos
+  if(playing)audio.play()
+}
+buttons.forEach(btn=>btn.onclick=()=>listen(btn.dataset.side));listen('after')
+</script>
+</body></html>

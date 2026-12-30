@@ -1,0 +1,78 @@
+> dust-rush@1.0.0 test
+> node --test tests/*.test.js
+
+44100 Hz: 15.34 dB drop, 44.41 % above 300 Hz
+48000 Hz: 14.54 dB drop, 48.24 % above 300 Hz
+✔ 3500 rpm, full throttle to closed at 44100 Hz (113.698758ms)
+✔ 3500 rpm, full throttle to closed at 48000 Hz (102.572749ms)
+✔ passing car moves across the listener, falls in pitch and loses treble at distance (0.76684ms)
+✔ six engines, shift transients and canyon echo stay finite and below full scale (92.8671ms)
+✔ jet ignition, sustained roar and release are audible separately from the V8 (19.686791ms)
+✔ wheel events survive between draws, grouped by axle, with a quiet stop and one exit (1.807563ms)
+✔ one dry crack per broken plant, no collision, no retrigger during tail (4.29869ms)
+✔ distinct finite decaying contact voices with bounded polyphony (94.379545ms)
+✔ overrun shifts energy toward the low exhaust modes at 5581 rpm (74.971341ms)
+✔ visible 60 Hz, warm-up, pressure and delayed recovery (3.379591ms)
+✔ visible 90 Hz, warm-up, pressure and delayed recovery (0.32381ms)
+✔ visible 120 Hz, warm-up, pressure and delayed recovery (0.281165ms)
+✔ visible 144 Hz, warm-up, pressure and delayed recovery (0.577192ms)
+✔ constrained WebGL, CPU pressure and alternating frames (0.327856ms)
+✔ identical chassis for 120 ticks after contact, realistic=false (210.166604ms)
+✔ identical chassis for 120 ticks after contact, realistic=true (103.215764ms)
+✔ overflight, reverse brush, simultaneous AI and bounded pool (0.464122ms)
+✔ coincident stone keeps full solid response on the same step (0.505174ms)
+✔ haptics mock protects boost, settings, denial and unsupported devices (0.287124ms)
+Arcade 184.592 s, shortest reversal 0.525 s
+Realistic 212.525 s, shortest reversal 1.125 s
+✔ free revs on the grid and in the air, no drive torque at a shift, blip on downshift (2.798612ms)
+✔ coasting with the clutch engaged adds compression drag in both modes (1.578477ms)
+✔ no reversal within half a second across three laps and both handling modes (3570.817102ms)
+✔ all 16 jets follow the chassis, flicker independently and smoke once on burnout (37.614482ms)
+✔ indexed batches preserve every rendered corner and smooth normal (52.377287ms)
+✔ skip an off-screen mirror and retain the water at grazing views (17.60323ms)
+Arcade dry/wet m/s 37.097790710190885 34.25503266604266 loss % 7.662876925356398 peak lateral m/s at 16% steering 0.6409270738279927
+Realistic dry/wet m/s 37.98360193690196 34.902522499147835 loss % 8.111604167694232 peak lateral m/s at 16% steering 0.1107844621436631
+✔ projection wraps across the finish and preserves offsets (34.118445ms)
+✔ braking, reverse and throttle (170.154253ms)
+✔ nitro spends charge, drift increases slip and recovers charge (123.587263ms)
+✔ recovery cannot skip the next gate (1.880404ms)
+✔ barrier resolves penetration and motion (1.307037ms)
+✔ all six drivers finish three laps, cross water and land after jumps (2403.664644ms)
+✔ fixed-timestep runs are reproducible (227.11812ms)
+✔ both alternate lines can traverse a checkpoint without forcing recovery (437.625762ms)
+✔ assist is bounded and does not override intentional slides (0.62855ms)
+✔ shortcut steering targets repeat on all laps (1.062417ms)
+✔ a held empty tank cannot generate free nitro pulses (29.312818ms)
+✔ Realistic full pedal gives about 0.7 g on clay and loads the front axle (2.401251ms)
+✔ Realistic clay, sand and water grip differ and airborne tires cannot deliver torque (1.571266ms)
+✔ two seconds at full throttle from 25 m/s in third, no nitro, little lateral slip (56.77081ms)
+✔ water and wet clay dry over fifteen seconds after the last contact (22.385162ms)
+✔ Realistic AI takes all 36 gates, lands, dries out and finishes on its own (2196.331047ms)
+✔ car contact creases opposing panels, survives recovery and resets on restart (0.80688ms)
+✔ Realistic dry clay jet reaches +4 m/s² in 150 ms, including during gear changes (37.403103ms)
+✔ Arcade retains immediate +17 on clay, Realistic jet works above tire grip (0.699628ms)
+✔ one stationary submerged tire coats the car until the last wheel clears the bank (3.678163ms)
+✔ all 24 immersed tires are independent sources, including along a bank (4.077848ms)
+✔ spray flux scales quadratically with speed, gravity and air slow droplets (3.633375ms)
+✔ expired spray leaves the instance buffer even before hitting the surface (37.425867ms)
+✔ all scan channels are 2048 square, with a 2K Radiance panorama under budget (74.754056ms)
+✔ Ultra starts native up to UHD and scales down and back up with hysteresis (0.35026ms)
+✔ erosion shares edge vertices and leaves the base preset mesh untouched (30.875691ms)
+Depth 0.06 m, crest speed 0.718562874251497 expected 0.7672027111526654 m/s
+Depth 0.12 m, crest speed 1.0344827586206897 expected 1.0849884792015074 m/s
+Depth 0.21 m, crest speed 1.3793103448275863 expected 1.4353048456686823 m/s
+Wake at 5 m/s, half-angle 12.328399768766824 expected 12.53275417034432 deg
+Wake at 5 m/s, half-angle 12.328399768766824 expected 12.53275417034432 deg
+Wake at 20 m/s, half-angle 3.7965450224614288 expected 4.115383209145321 deg
+Wake at 20 m/s, half-angle 3.7965450224614288 expected 4.115383209145321 deg
+✔ measured travel between two probes follows sqrt(g H) within 10 percent (359.86032ms)
+✔ wedge only above c, moving sources leave a four-second foam trail (117.967856ms)
+✔ outer crests of a single moving tire diverge at asin(c/v) (290.940982ms)
+ℹ tests 54
+ℹ suites 0
+ℹ pass 54
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12570.427292

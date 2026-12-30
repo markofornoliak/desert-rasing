@@ -1,0 +1,8 @@
+> dust-rush@1.0.0 audio
+> node tools/engine-wav.js
+
+idle 5s peak 0.224 shifts 0
+full-pull 16s peak 0.725 shifts 5
+lift-off 5s peak 0.571 shifts 0
+rival-passing 5s peak 0.228 shifts 0
+nitro 4s peak 0.783 shifts 0
