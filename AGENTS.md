@@ -1,9 +1,49 @@
-# Dust Rush development
+# Dust Rush — как работать с коротким запросом
 
-Keep the game playable at the repository’s GitHub Pages subpath with modern Safari, WebGL 2, landscape touch and keyboard controls. The visual reference is the supplied sketch IMG_8039.webp. Preserve the low rear view of the turquoise fastback, orange pennant, horizontal louvers, chrome, oversized tires, five distinct rivals, drifting dust and warm cracked salt flat between layered cliffs. Use the in-game captures in `evidence/` as baselines.
+Отвечай по-русски. Выполняй только текущую задачу владельца. «Подумай», «проверь» и «составь промпт» не означают разрешение менять игру. Для реализации доведи работу до проверяемого результата. Идеи из соседних этапов сами по себе не являются заданиями.
 
-For each significant change, establish the baseline, build and run the game, inspect actual rendered frames, critique the weakest aspect, improve it and repeat. Profile both the old and new builds under matched conditions. Compare frame intervals, CPU submission, GPU timings where supported, memory and draw counts. Keep visible detail and working gameplay when optimizing. Distinguish estimates, software rasterization, simulations and actual hardware observations.
+## Старт
 
-Run `npm test`, `npm run bench` and `npm run build`. Follow the browser and device procedures in `BENCHMARKS.md`. Cover the grid, jump, arch, crossing, alternate lines, all three laps, pause, recovery, restart, touch steering and nitro. Check small landscape, portrait, tablet and desktop layouts. Fix any regressions you uncover.
+1. Используй имеющуюся копию. Проверь `git status -sb`, `git rev-parse --short HEAD`, изменения и новые файлы по теме. Сохрани чужие правки. Работай в отдельной ветке. Не переключай чужую незавершённую работу. Для отдельной базы подходит git worktree, но он не переносит локальные изменения.
+2. Назови наблюдаемый результат, что сохранить и как проверить разницу. Найди уже начатое решение. Читай нужный модуль, тест и соответствующий раздел BENCHMARKS.md. Node.js 24. Повторно используй готовые зависимости. `npm ci` — при чистой установке, отсутствии или несовпадении зависимостей.
+3. Главный агент ведёт задачу и отвечает за итог. Для узкой правки сам используй профиль из `.codex/agents/<имя>.toml`. Загружай только нужные роли. Если среда не умеет выбирать профиль по имени, включи в поручение «Прочти .codex/agents/<имя>.toml и выполни developer_instructions в границах задания». Подставь точный путь. Одного имени задачи недостаточно. Номера ниже соответствуют 17 заданиям владельца, знать их необязательно.
 
-Update `BENCHMARKS.md`, `CHANGELOG.md`, `KNOWN_ISSUES.md` and `IMPROVEMENTS.md` before ending the session. Record measured evidence and prioritize the next improvements. The 9.5/10 visual and handling goals are aspirations. Never claim a score, device test or performance result without evidence.
+## Выбор роли
+
+| Задача | Профиль | Первый модуль в src/ | Первая проверка в tests/ |
+|---|---|---|---|
+| 01, 17. Описание или аудит | Ведущий | Ссылки и git ls-files | Проверка путей. Аудит только для чтения |
+| 02. Удар, управляемость, ИИ, кактус | dr_physics | race.js, traction.js, cacti.js | physics.test.js, cacti.test.js |
+| 03, 13–14. Граница, трасса, рельеф, свет | dr_world | course.js, desert.js, light.js | replay.js, ultra.js |
+| 04–07. Стрелки, руль, наклон, HUD, меню | dr_controls | ui.js, style.css | controls.js, visual.js |
+| 08, 11. Запуск, совместимость, выбор машины | dr_worker | main.js, связи модулей | live.js, controls.js |
+| 09. Кадры, память, Auto, Ultra | dr_performance | resolution.js, measure.js, tour.js | auto.test.js, profile.js |
+| 10. Модели и грязь на машине | dr_cars | cars.js, ultra/cars.js | geometry.test.js, replay.js |
+| 12. Звук двигателя, воды, удара | dr_audio | audio.js, contacts.js, v8-worklet.js | audio.test.js, sound.js |
+| 15–16. Только запрошенная сетевая игра | dr_network | Граница Race и браузера | Два локальных клиента и одиночный запуск |
+| Пыль, брызги, пламя, вид излома | dr_effects | effects.js, spray.js, breakage.js | water.js, nitro.js, cacti.js |
+| Написать новый тест | dr_regression | Только назначенный тест | Исходный случай и контроль |
+| Собрать доказательства | dr_tester | Готовые сборки | Повторы в одинаковых условиях |
+| Независимое ревью | dr_reviewer | Требование и diff | Только чтение, конкретные замечания |
+
+## Как разделить работу
+
+Для существенных задач с независимыми частями привлекай помощников параллельно, когда это разрешено. Учитывай доступный лимит. Обычно достаточно ведущего и 1–3 помощников. Если делегирование недоступно, выполняй роли последовательно.
+
+- Передай каждому цель, базу с локальными отличиями, разрешённые для записи пути, неизменяемые условия, интерфейс, критерий и формат возврата. У одного файла в каждый момент один автор, включая тесты. Назначай владельца общих main.js, race.js, course.js, ui.js и effects.js явно. Если нужен другой файл, сообщи ведущему причину и продолжай независимую часть. При пересечении передай владельцу предложение с форматом данных.
+- Зафиксируй исходный случай до правки. Код и тест на отдельной исходной сборке можно делать параллельно. Для брода физика даёт wetMask и immersion, звук и частицы независимо их читают. Не придумывай вторую модель контакта. Помощники не делегируют дальше, не меняют Git-состояние и не публикуют.
+- Одна сборка на рабочую копию. Не перезаписывай используемую dist и общие карты. Не совмещай npm ci с чужой работой. Измеряй последовательно без конкуренции за CPU и GPU. Разделяй результаты в qa-output, проверяй фиксированные пути тестов. После интеграции ведущий сверяет diff, возвращает дефект его автору и повторно проверяет итог.
+
+## Что сохраняем и как сдаём
+
+Three.js, WebGL 2, Web Audio, GitHub Pages по `/desert-rasing/`, Arcade и Realistic, шаг 1/120 с, три круга, шесть машин и рекорды. Приоритеты владельца — ровный кадр и отклик на iPhone 15 Pro Max, доступность на Mac и Windows. Короткие подписи без декоративных точек между фразами.
+
+Сохраняй низкую заднюю камеру, бирюзовую № 07, оранжевый флаг, жалюзи, хром, крупные шины, пять разных соперников, тёплый солончак, пыль и слоистые скалы. Используй IMG_8039.webp при наличии и нужные кадры evidence/.
+
+Для существенных изменений игры зафиксируй исходную сборку. Запусти игру, изучи кадры и движение, исправь проблемы и повтори. На итоговой версии один ответственный выполняет `npm test`, `npm run bench`, `npm run build` и браузерные проверки из BENCHMARKS.md. Если в ветке есть `check:browser`, он включает сборку. Для текстовой задачи проверяй формат и смысл.
+
+Проверь старт, прыжок, арку, брод, срезки, три круга обоих режимов, паузу, восстановление, рестарт, мультитач, клавиатуру и нитро. Проверь малый альбомный и портретный экраны, планшет и компьютер, включая доступный Safari. Сравни интервалы кадров, CPU, доступные GPU-тайминги, память и вызовы отрисовки при равных условиях.
+
+По итогам изменений игры актуализируй BENCHMARKS.md, CHANGELOG.md, KNOWN_ISSUES.md и IMPROVEMENTS.md один раз в разрешённом объёме. Не изменяй описание игры, не удаляй файлы и не публикуй без разрешения владельца. Слияние в main только по отдельной команде на текущую работу.
+
+В отчёте дай результат, команды, доказательства, принятые решения и ограничения. Отделяй устройство, эмуляцию, программный рендер, расчёт и физическое наблюдение. Не выдавай 9,5/10, FPS, прослушивание или вибрацию за измеренный результат без подтверждения.
