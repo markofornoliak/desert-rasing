@@ -8,10 +8,9 @@ const coating=`
   vec3 fines=texture2D(mudColor,uv0*.77).rgb;
   float grain=texture2D(mudSurface,uv0*1.35).b;
   float apron=1.-smoothstep(.46,1.31,localP.y);
-  float dust=clamp((.044+wear)*(.18+.82*apron)*(.31+grain+fleck.g),0.,.86);
+  float dust=clamp((.044+wear)*(.18+.82*apron)*(.31+grain+fleck.g),0.,.86)*sealed;
   float kick=exp(-abs(abs(localP.z-.23)-1.47)*2.);
-  float splatter=mud*smoothstep(.50,.67,.57*grain+.43*scar+.22*kick)
-    *(1.-smoothstep(.49,1.12+.31*kick,localP.y));
+  float splatter=localClay*(.42+.58*paintZone)*smoothstep(.44,.67,.57*grain+.43*scar+.22*kick);
   float chip=paintZone*smoothstep(.796,.91,.56*grain+.44*scar+.12*apron);
   float gap=0.;
   if(vFinish.z<-.5){
@@ -26,7 +25,7 @@ const coating=`
   diffuseColor.rgb=mix(diffuseColor.rgb,fines*.65,splatter);
   diffuseColor.rgb*=1.-.946*gap;
   float roughnessFactor=mix(vFinish.y,.83,dust+chip*.12);
-  roughnessFactor=mix(roughnessFactor,.38,splatter);
+  roughnessFactor=mix(roughnessFactor,.80,splatter);
   roughnessFactor=mix(roughnessFactor,.9,gap);
   diffuseColor.rgb*=1.+.17*paintZone*(1.-splatter);
   float lacquer=paintZone*(1.-dust)*(1.-splatter)*(1.-gap)*(1.-chip);
@@ -34,13 +33,14 @@ const coating=`
 const lamps=`
   if(vFinish.z>0.){
     float power=vFinish.z;
-    if(localP.z>2.&&diffuseColor.g<.13){
+    if(numbered>.5&&localP.z>2.&&diffuseColor.g<.13){
       float radius=length(vec2(abs(localP.x)-.797,localP.y-.931));
       float rib=cos(radius*491.)*(1.-smoothstep(.003,.014,fwidth(radius)));
       float reflector=exp(-radius*9.)+.52*exp(-abs(radius-.121)*120.);
       power*=(.34+reflector+.14*rib)*(1.+brake*4.2);
       diffuseColor.rgb*=vec3(.71,.71,.67);
     }
+    if(numbered<.5)power*=1.+brake*step(diffuseColor.g,.13)*3.6;
     totalEmissiveRadiance+=power*diffuseColor.rgb;
   }
 `
@@ -62,26 +62,20 @@ function panels(global,maps,base){
   return m
 }
 
-function wheels(global,maps,{wear,mud},base){
-  const m=new T.MeshStandardMaterial({vertexColors:true})
-  m.customProgramCacheKey=()=>'tire-'+base.toString()
+function wheels(global,maps,base,key){
+  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.66,metalness:.23})
+  m.customProgramCacheKey=()=>key+'-scan-tire'
   m.onBeforeCompile=(s,r)=>{
-    base(s,r)
-    illuminate(s,global)
-    Object.assign(s.uniforms,{wear,mud,mudColor:maps.mudColor,mudSurface:maps.mudSurface})
-    s.vertexShader='attribute vec3 finish;varying vec3 tireP,tireFinish;\n'+s.vertexShader
-      .replace('#include <begin_vertex>','#include <begin_vertex>\n tireP=position;tireFinish=finish;')
-    s.fragmentShader='varying vec3 tireP,tireFinish; uniform float wear,mud;uniform sampler2D mudColor,mudSurface;\n'+s.fragmentShader
-      .replace('#include <roughnessmap_fragment>',`
+    base(s,r,{coating:`
         vec2 uv=1.6*tireP.yz+vec2(.8,.3)*tireP.x;
         float grit=texture2D(mudSurface,uv).b;
-        float rubber=1.-step(.1,tireFinish.x);
-        float dirt=rubber*(.03+.54*wear)*grit;
-        float wet=mud*smoothstep(.36,.8,grit)*(.21+.79*rubber);
+        float dirt=tireLive*rubber*(.03+.54*wear)*grit;
+        float clay=tireCoat.y*smoothstep(.28,.8,grit)*(.17+.62*rubber);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.136,.075),dirt);
-        diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(mudColor,uv).rgb*.66,wet);
-        float roughnessFactor=mix(tireFinish.y,.32,wet);`)
-      .replace('#include <metalnessmap_fragment>','float metalnessFactor=tireFinish.x*(1.-wet);')
+        diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(mudColor,uv).rgb*.66,clay);`})
+    illuminate(s,global)
+    Object.assign(s.uniforms,{mudColor:maps.mudColor,mudSurface:maps.mudSurface})
+    s.fragmentShader='uniform sampler2D mudColor,mudSurface;\n'+s.fragmentShader
   }
   return m
 }
@@ -135,8 +129,10 @@ function cockpit(global){
 export function fittings(models,global,maps,hooks,replace,resources,undo){
   const glass=glazing(global)
   for(const {body,mesh,tires} of models){
-    replace(tires,wheels(global,maps,mesh.material.userData.data,hooks.get(tires.material)))
-    replace(mesh,panels(global,maps,hooks.get(mesh.material)))
+    replace(tires,wheels(global,maps,hooks.get(tires.material),tires.material.customProgramCacheKey()))
+    const material=panels(global,maps,hooks.get(mesh.material))
+    material.userData.data=mesh.material.userData.data
+    replace(mesh,material)
     for(const part of body.children){
       if(part.material?.isMeshStandardMaterial&&part.material.transparent)replace(part,glass)
     }

@@ -2,6 +2,10 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Exterior follow-up
+
+Review the six matched exterior pairs and repeat the same chase, shadow, bank and jump sequence on the physical iPhone 15 Pro Max, especially the small chrome highlights and wet wheel arches. Keep further detail within the measured batch/LOD budget and distinguish actual GPU memory from browser heap. Do not alter the physics, course, collisions or global lighting for an exterior-only refinement.
+
 ## Tilt follow-up
 
 Use the one-minute physical iPhone 15 Pro Max check to verify both landscape orientations, real consent, calibration, the user's preferred neutral pose, gas Nitro slide, brake Drift slide, pause Center, background and denial. Keep the web game primary, do not add a native wrapper. Separate sensor behavior and human comfort from the deterministic Race simulation; tune only if the physical check reveals a reproducible problem.

@@ -2,6 +2,39 @@
 
 [Published game](https://markofornoliak.github.io/desert-rasing/)
 
+## Six exterior models
+
+Approved base `8e97fcc`, Node 24.24.0, Chromium 143.0.7499.0 (ANGLE SwiftShader, Linux). Matched production builds at the actual 640 × 360 buffer, a seeded Arcade grid followed by three simulated seconds, three warm-up draws and 12 timed draws per repeat; three isolated repeats per preset. QA camera/state/buffer matched exactly in all 12 pairs. GPU query and heap are browser-provided, not physical GPU memory. Intervals include a one-pixel fence and QA step; do not interpret as display FPS. The table uses the median of each run's recorded statistic.
+
+| Preset | p50 ms | p95 ms | CPU ms | GPU query ms | Calls | Triangles | Heap MiB | Geometries / textures |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Low | 167.7 → 174.8 | 215.1 → 209.4 | 1.9 → 2.1 | 149.82 → 152.27 | 104 → 105 | 263840 → 264420 | 39.9 → 46.8 | 135 → 135 / 15 → 15 |
+| Medium | 186.8 → 191.9 | 241.5 → 253.9 | 2.5 → 2.5 | 180.8 → 184.1 | 115 → 116 | 364378 → 369866 | 37.58 → 39.56 | 174 → 174 / 18 → 18 |
+| High | 214.1 → 222.2 | 275.8 → 272.3 | 2.4 → 2.5 | 204.58 → 208.75 | 126 → 127 | 503784 → 509196 | 38.32 → 40.96 | 172 → 172 / 18 → 18 |
+| Ultra | 433.9 → 442.8 | 472.1 → 564 | 3.5 → 4.4 | 418.65 → 422.11 | 125 → 126 | 1146632 → 1152044 | 128.33 → 127.3 | 171 → 171 / 37 → 37 |
+
+High, pre-bumper iteration, 20 timed frames:
+
+| Pair (order) | p50 ms base → new | p95 ms base → new | CPU ms base → new | GPU query ms base → new |
+|---|---:|---:|---:|---:|
+| 1 (A→B) | 235.6 → 211.8 | 397.3 → 330.1 | 2.7 → 3 | 227.99 → 196.68 |
+| 2 (B→A) | 213.2 → 223.3 | 350.4 → 312 | 2.8 → 3.1 | 202.29 → 214.15 |
+| 3 (A→B) | 225.9 → 214.1 | 316.6 → 338.9 | 2.5 → 2.7 | 213.43 → 206.02 |
+
+Ultra, exact final geometry, 20 timed frames:
+
+| Pair (order) | p50 ms base → release | p95 ms base → release | CPU ms base → release | GPU query ms base → release |
+|---|---:|---:|---:|---:|
+| 1 (A→B) | 434.6 → 441.4 | 499.4 → 552.9 | 3.3 → 3.1 | 419.47 → 430.19 |
+| 2 (B→A) | 423 → 447.2 | 493.9 → 570.4 | 3.5 → 3.5 | 407.2 → 426.73 |
+| 3 (A→B) | 450.1 → 462.7 | 541.9 → 506.4 | 3.2 → 3.2 | 425.62 → 421.43 |
+
+The High p95 tail rose in the pre-bumper iteration (275.8 → 304.3 ms including one 425.2 ms sample). Repeated High with alternating order (three independent 20-frame pairs) had p95 350.4 → 330.1 ms; final High was 275.8 → 272.3 ms. Ultra's final 12-frame p95 increased 472.1 → 564 ms. The alternating 20-frame Ultra retest showed a median p95 of 499.4 → 552.9 ms (+10.7%, two slower pairs and one faster), p50 434.6 → 447.2 ms (+2.9%) and GPU-query median 419.47 → 426.73 ms (+1.7%). The software-rendered tail is a remaining cost/risk, not an established hardware regression or a speedup. Maximum matched-frame increase across the four presets was 0.97% calls and 1.51% triangles; geometry/texture counts were unchanged, and JS heap variation was not a VRAM measurement. Static CPU geometry and instance-matrix buffers for all six cars were 4,157,044 → 4,452,668 bytes (+295,624), with 28 geometries and 22 materials both sides. The new Jett dampers share the hero's spring geometry; #07's four tire meshes decreased from 34,752 to 30,464 triangles while retaining all tread blocks.
+
+Six 960 × 540 pairs use identical diagnostic camera targets in temporary copies of the game; production sources do not contain those hooks. All 96 production motion captures (sun, dust, jump, arch, ford, boost) have identical cameras and states. Low 480 × 270 paired images (including 16 in moving dust), actual brake input under the arch, and four additional Jett views retained the number and lamps, showed the dampers and exposed the two pipe bores after lowering the previously obstructing bumper. At fixed individual wheel masks 1/2/4/8 and left/right masks 5/10, the other wheels remain dry; six seconds after exposure the wet film is zero and affected clay remains 0.60. `tests/car-exterior.test.js` additionally derives the one-side masks from the actual bank samples in both modes for all six cars and verifies tire matrices, damper endpoints, open shared exhaust tips and LODs. Both full-course simulations are exactly equal to the base: six finishers, three laps, gate 37, zero recoveries, in both modes.
+
+`npm test`: 92/92; `npm run bench`: unchanged simulated results; `npm run build`: pass. Chromium production checks: `tests/nitro.js`, `tests/water.js` (Medium and Ultra), `tests/controls.js`, `tests/nitro-camera.js`. Linux WPE WebKit 26.0 production checks: `tests/water.js` (Low, Medium and Ultra) and `tests/live.js`. All passed again after the Jett bumper correction. No native iPhone, Mac or Windows GPU measurement. Raw captures, scripts, exact repeats, full CSV and a paired motion clip accompany the local release archive.
+
 ## Opt-in tilt steering
 
 Node 24.24.0, Linux Chromium 143.0.7499.0 and WPE WebKit 26.0. Mocked DeviceOrientationEvent stream and permission responses; real browser pointer/keyboard, Chromium CDP touch; simulated iPhone-size 932×430. Both Arcade and Realistic in both engines pass, including the opposite landscape axes, legacy -90 versus conflicting modern angle, centered dead zone, fast sensor command, stale/invalid/absent/denied/insecure fallback, blocked storage, trusted permission only, pause Center, background, both pedal positions and release while sliding. A forward brake swipe produces physical drift when tilt is applied; a reverse swipe gives no drift or reverse command, returning restores brake. Gas swipe enables boost and keeps gas; stale fallback retains the independent gas hold and clears Nitro. At 60 simulated seconds, finite manual inputs remain live. Not a real phone test.

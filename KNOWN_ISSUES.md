@@ -2,6 +2,10 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Car exterior detail
+
+Local body and tire dirt samples the existing per-wheel mask at render time; it is a cosmetic approximation, not a fluid or paint-deposition simulation. The paired photos use identical temporary diagnostic camera targets in the actual game scene, and the moving comparison uses the uninstrumented production build. Linux software-rendered Chromium/WebKit does not establish real iPhone render speed, hardware chrome shimmer, native Safari quality or physical GPU memory. Full-resolution and low-resolution captures are visual checks; they are not display-latency measurements.
+
 ## Opt-in tilt steering
 
 Tilt requires a secure context and device orientation data; ordinary HTTP LAN preview falls back to arrows, not a browser-security workaround. Permission denial, missing/invalid data or no fresh sample for 650 ms clears motion input and restores arrows; the selected preference and Center/retry remain available. On a pause, the calibrated angle is only held in memory; Center and rotation require a new steady sample. Actual iPhone 15 Pro Max sensor signs, comfort, jitter and permission UI are not confirmed by Linux Chromium/WPE WebKit simulated events. A one-minute physical-device protocol accompanies the evidence, to run only on a trusted HTTPS build.

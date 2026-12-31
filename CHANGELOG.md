@@ -1,5 +1,11 @@
 # Dust Rush changes
 
+## Six exterior models
+
+- Keep #07's orange flag, plate, horizontal louvers and turquoise paint. Set the brake lenses behind rolled chrome bezels and seals, deepen the arch trim and use open, dark-bored exhaust tips at the unchanged shared jet origins.
+- Give Vega a silver tapered roof and sloped tinted rear pane, split lamps and rear lip; Rook a rounded valance with glazed chrome surrounds and integrated lamps; Jett joined cage tubes, hub-to-chassis dampers and a bumper below the unchanged pipe mouths. Bishop has split rear doors, hinges, spare mount and strapped luggage; Flint has separate cab/bed, visible bed floor and sidewall thickness, inset tailgate, hinges and handle.
+- Use the existing four contact bits and immersion values for render-only individual wheel film and clay, with a low spray distribution behind the respective wheels, faster loss of wet gloss, slower mud fade and readable lights. Keep the existing damage, tires, controls, tracks, audio and physics. No downloaded meshes or new textures.
+
 ## Opt-in tilt steering
 
 - Add explicit Arrows / Wheel / Tilt choices, with arrows remaining the default and either pedal side preserved. Active Tilt leaves two pedals, pause/recovery and the existing HUD; pending or unavailable motion uses working arrows.
