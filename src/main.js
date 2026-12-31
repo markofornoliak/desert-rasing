@@ -20,24 +20,39 @@ let canvas=$('#view')
 const pauseFrame=()=>new Promise(r=>requestAnimationFrame(r))
 const preset=['Low','Medium','High','Ultra']
 
+const boot=window.dustBoot
+let bootStage='module'
+function stage(next){bootStage=next;return boot?.mark(next)}
 async function launch(){
-  // A GPU process may still be releasing an old context after navigation.
-  // Three needs valid attributes during construction, even when getContext
-  // has returned an object. Leave the loading screen up during a retry.
+  if(stage('context')===false)return
+  // High-performance is a preference, not a requirement. A rejected request
+  // can still succeed with the browser's default attributes/GPU.
   let gl
+  const freshCanvas=()=>{
+    const next=canvas.cloneNode(false)
+    canvas.replaceWith(next);canvas=next
+  }
+  const context=attrs=>{
+    let candidate
+    try{
+      candidate=attrs?canvas.getContext('webgl2',attrs):canvas.getContext('webgl2')
+      if(candidate&&!candidate.isContextLost()&&candidate.getContextAttributes())return candidate
+    }catch(error){console.warn('WebGL 2 context request failed',error)}
+    // A non-null but unusable context pins its attributes to this canvas.
+    if(candidate)freshCanvas()
+    return null
+  }
   for(const ms of [0,350,1200,2400]){
-    if(ms){
-      await new Promise(resolve=>setTimeout(resolve,ms))
-      const next=canvas.cloneNode(false)
-      canvas.replaceWith(next);canvas=next
-    }
-    gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
-    if(gl&&!gl.isContextLost()&&gl.getContextAttributes())break
-    gl=null
+    if(ms){await new Promise(resolve=>setTimeout(resolve,ms));freshCanvas()}
+    gl=context({alpha:false,antialias:false,powerPreference:'high-performance'})||context()
+    if(gl)break
   }
   if(!gl)throw Error('WebGL 2 is unavailable.')
   const maxLevel=gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096?0:
     !gl.getExtension('EXT_color_buffer_float')||gl.getParameter(gl.MAX_SAMPLES)<4?1:2
+  // Auto keeps its original ceiling; an explicit preset cannot request effects
+  // whose required capabilities are missing on the chosen context.
+  const qualityLimit=maxLevel<2?maxLevel:3
   const choose=()=>Math.min(maxLevel,matchMedia('(pointer:coarse)').matches?1:2)
   const autoQuality=adaptiveQuality(maxLevel)
   let budget=1000/60
@@ -56,6 +71,13 @@ async function launch(){
   }
   calibrate()
   const renderer=new T.WebGLRenderer({canvas,context:gl})
+  // Three normally logs link failures and carries on. Do not enable Start
+  // after a failed startup shader. Preserve its regular diagnostics afterward.
+  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
+    stage('shader')
+    console.error('Startup shader failed',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment))
+    throw Error('Startup shader compilation or link failed')
+  }
   renderer.info.autoReset=false
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.toneMappingExposure=.998
@@ -87,9 +109,13 @@ async function launch(){
   const queueResize=()=>{resizePending=true}
   addEventListener('resize',queueResize)
   window.visualViewport?.addEventListener('resize',queueResize)
+  stage('assets')
   $('#progress').value=26
   await pauseFrame()
-  const world=await desert(scene,renderer,loadDecals())
+  const decalsReady=loadDecals()
+  // Observe both concurrent downloads even if the other one rejects first.
+  decalsReady.catch(()=>{})
+  const world=await desert(scene,renderer,decalsReady)
   $('#progress').value=65
   await pauseFrame()
   const models=race.cars.map(c=>vehicle(scene,c,world.global.strata.value))
@@ -107,6 +133,12 @@ async function launch(){
   async function selectQuality(q,startScale=1,manual=false){
     const ticket=++request
     notice.textContent=''
+    if(q>qualityLimit){
+      q=qualityLimit
+      notice.textContent='Graphics limited · Using '+preset[q]
+      setTimeout(()=>{if(ticket===request)notice.textContent=''},6000)
+      if(manual){options.level=q;store('level',q);ui?.refreshSettings()}
+    }
     if(q===3&&!ultra){
       notice.textContent='Loading Ultra…'
       try{
@@ -345,7 +377,6 @@ async function launch(){
   }
   function frame(now,forced){
     if(disposed)return
-    if(!qa&&!benchmark)frameId=requestAnimationFrame(frame)
     if(contextLost||document.hidden&&!qa)return
     if((frozen||mode==='results')&&!resizePending&&!qa)return
     meter.begin(now)
@@ -446,6 +477,8 @@ async function launch(){
   if(benchmark){
     const {measureTour}=await import('./tour.js')
     document.body.classList.add('testing')
+    renderer.debug.onShaderError=null
+    boot?.ready()
     $('#load').hidden=true
     await measureTour({
       preset:preset[quality],
@@ -466,9 +499,25 @@ async function launch(){
       }
     })
   }else{
+    stage('frame')
     frame(performance.now())
+    // Do not schedule the regular loop or expose Start until the first draw succeeds.
+    if(gl.isContextLost())throw Error('Graphics context lost before first frame')
+    renderer.debug.onShaderError=null
+    boot?.ready()
     $('#start').disabled=false
     $('#load').hidden=true
+    if(!qa){
+      function animate(now){
+        if(disposed)return
+        frameId=requestAnimationFrame(animate)
+        frame(now)
+      }
+      frameId=requestAnimationFrame(animate)
+    }
   }
 }
-launch().catch(error=>{console.error(error);$('#status').textContent='Could not load. Check WebGL 2 and reload. '+error.message})
+launch().catch(error=>{
+  console.error(error)
+  boot?.fail(bootStage)
+})

@@ -1,5 +1,12 @@
 # Dust Rush changes
 
+## Desktop startup diagnosis
+
+- Added a classic HTML boot guard with actionable Retry for module download, parse and evaluation failures, and distinguish context, required resource, shader and first-frame errors before enabling Start.
+- Try browser-default WebGL 2 after rejection of the preferred high-performance request. Keep bounded context retries and limit optional effects to reported capabilities. Preserve the graphics stack and existing Ultra asset fallback.
+- Sound creation, resume, tones and updates cannot block a race when an audio API fails; preserve the existing AudioWorklet/ScriptProcessor paths.
+- Added the isolated [startup test](tests/startup.js): real browser engines, independent simulated faults, QWERTY/AZERTY physical codes and unchanged mobile controls.
+
 ## Touch arrow sliding
 
 - Keep the existing arrow artwork and button positions. The steering zone includes the gap and 12 CSS pixels of forgiving outer padding; touches farther away are not captured.

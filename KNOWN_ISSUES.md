@@ -2,6 +2,10 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Desktop startup
+
+WebGL 2 remains mandatory. The game reports a failed module, context, required asset, shader or initial frame and offers Retry. The configured Vite target is Safari 15.4, not a guarantee of Catalina graphics support. An actual Linux Firefox 146.0.1 headless context returned null for both preferred and browser-default requests; the new failure screen worked, but no frame or audio was available. Chromium 128/143 and Linux WPE WebKit 26.0 rendered successfully using software backends. Physical Catalina, Windows 11 and iPhone Safari, GPU/driver compatibility, sustained performance and speakers remain unverified. No user-agent substitution or WebGL 1 path is used.
+
 ## Touch arrow sliding
 
 A steering hold starts only inside the padded region; normal pointer capture keeps that finger's command while it crosses the buttons. Opposite simultaneous steering holds cancel as before, and the same-direction command survives release of one hold. Fractional device coordinates use the geometric midpoint; integer-valued pointer coordinates use its nearest CSS pixel. Chromium CDP touch and WebKit mouse pointer plus keyboard throttle are simulated tests, not evidence of physical two-thumb comfort or latency on iPhone Safari.

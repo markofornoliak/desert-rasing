@@ -7,6 +7,65 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Dust Rush — Redrock Basin</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ff581f' d='M4 54L24 10H36L16 54M24 54L44 10H56L36 54'/%3E%3C/svg%3E">
+  <!-- Classic ES5 guard: even a module parse/download failure must leave a usable screen. -->
+  <style>
+    #load[data-failed] {position:fixed;inset:0;display:grid;place-items:center;z-index:10;background:#21150f;color:#fff4df;text-align:center;padding:1rem;box-sizing:border-box;font:600 16px system-ui,sans-serif}
+    #load[data-failed] p {max-width:32rem;letter-spacing:normal;text-transform:none;line-height:1.5;margin:1em auto}
+    #retry {display:block;margin:0 auto;padding:12px 24px;background:#ff692f;color:#1b1110;border:0;border-radius:4px;font:700 16px system-ui,sans-serif;cursor:pointer}
+    #retry[hidden],#progress[hidden],#load[hidden] {display:none!important}
+  </style>
+  <script>
+    (function () {
+      var phase = 'module', failed = false, done = false, timer;
+      var messages = {
+        module: 'Game code could not start. Check your connection or use an up-to-date WebGL 2 browser, then retry.',
+        context: 'WebGL 2 is unavailable. Try an up-to-date browser with graphics acceleration and current graphics drivers, then retry.',
+        assets: 'Circuit resources could not load. Check your connection, then retry.',
+        shader: 'Graphics shaders could not start. Update your browser or graphics driver, then retry.',
+        frame: 'The first graphics frame could not render. Try another WebGL 2 browser, then retry.'
+      };
+      function apply() {
+        var load = document.getElementById('load');
+        if (!load) return;
+        load.setAttribute('data-stage', phase);
+        if (!failed) return;
+        load.setAttribute('data-failed', '');
+        load.hidden = false;
+        document.getElementById('status').textContent = messages[phase] || messages.frame;
+        document.getElementById('progress').hidden = true;
+        document.getElementById('retry').hidden = false;
+      }
+      function fail(stage) {
+        if (done || failed) return;
+        phase = stage || phase; failed = true; clearTimeout(timer); apply();
+      }
+      window.dustBoot = {
+        mark: function (stage) {
+          if (done || failed) return false;
+          phase = stage; clearTimeout(timer); apply(); return true;
+        },
+        fail: fail,
+        ready: function () {
+          if (failed) return;
+          done = true; phase = 'ready'; clearTimeout(timer); apply();
+        }
+      };
+      window.addEventListener('error', function (e) {
+        if (phase !== 'module') return;
+        if (e.target === window || (e.target && e.target.tagName === 'SCRIPT')) fail('module');
+      }, true);
+      window.addEventListener('unhandledrejection', function () {
+        if (phase === 'module') fail('module');
+      });
+      // Handles old browsers with no module execution as well as a stalled request.
+      timer = setTimeout(function () { if (phase === 'module') fail('module'); }, 45000);
+      document.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('retry').onclick = function () { location.reload(); };
+        if (!('noModule' in document.createElement('script'))) fail('module');
+        apply();
+      });
+    }());
+  </script>
 </head>
 <body data-mode="menu">
 <canvas id="view"></canvas>
@@ -41,6 +100,6 @@
 </section>
 <section id="overlay" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="heading"><h2 id="heading"></h2><div id="dialog"></div></div></section>
 <div id="stats" hidden></div>
-<div id="load"><div><i class="bars"></i><strong>Dust Rush</strong><p id="status">Preparing the circuit</p><progress id="progress" value="8" max="100"></progress></div></div>
+<div id="load" data-stage="module"><div><i class="bars"></i><strong>Dust Rush</strong><p id="status" role="status">Preparing the circuit</p><progress id="progress" value="8" max="100"></progress><button id="retry" hidden>Retry</button><noscript><p>Enable JavaScript to play Dust Rush.</p></noscript></div></div>
 <script type="module" src="/src/main.js"></script>
 </body></html>

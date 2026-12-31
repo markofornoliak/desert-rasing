@@ -2,6 +2,10 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Desktop startup follow-up
+
+On physical Catalina and Windows 11, record OS, exact browser version and actual WebGL 2 renderer before diagnosing launch. Follow the first failed stage in the [startup checks](BENCHMARKS.md#desktop-startup-diagnosis). Repeat with an available supported browser and browser-default graphics request, without weakening browser security. Test a real QWERTY and AZERTY keyboard, audio unlock, context recovery and a sustained phone race. Use the same quality, inputs and camera for frame comparisons.
+
 ## Touch arrow follow-up
 
 On a physical iPhone, hold gas and slide across the midpoint in both directions without lifting. Try the 8 px near miss, a distant touch, cancel and rotate both landscape orientations. Compare actual finger comfort and response with the [simulated measurements](BENCHMARKS.md#touch-arrow-sliding). Keep the original arrow arrangement and physics; no wheel or tilt mode in this pass.

@@ -59,11 +59,20 @@ export class Motor {
   reset(){
     this.contacts=new ContactAudio()
     this.latest={cars:[],echo:0,reset:true}
-    this.engine?.set(this.latest)
+    try{this.engine?.set(this.latest)}catch(error){this.disable(error)}
   }
   tick(race){
     this.contacts.tick(race)
     if(!this.active)this.contacts.events.length=0
+  }
+  disable(error){
+    // Sound is optional. A denied or incomplete Web Audio implementation
+    // must not interrupt Start, pause/resume, or the simulation.
+    const ctx=this.ctx
+    this.active=false;this.ctx=null;this.engine=null;this.master=null
+    this.contacts.events.length=0
+    if(error)console.warn('Audio unavailable; racing silently',error)
+    try{ctx?.close()?.catch(()=>{})}catch{}
   }
   activate(enabled){
     const Context=window.AudioContext||window.webkitAudioContext
@@ -82,30 +91,34 @@ export class Motor {
         const trim=ctx.createGain();trim.gain.value=1/3
         this.master.connect(hp).connect(trim).connect(limit).connect(ctx.destination)
         createEngines(ctx).then(engine=>{
-          if(ctx.state==='closed')return
+          if(this.ctx!==ctx||ctx.state==='closed')return
           this.engine=engine
           engine.node.connect(this.master)
           if(this.latest)engine.set(this.latest)
-        }).catch(e=>console.error('V8 audio unavailable',e))
-      }catch{this.ctx=null;return}
+        }).catch(e=>console.warn('V8 audio unavailable',e))
+      }catch(error){this.disable(error);return}
     }
     if(!this.ctx)return
-    this.active=enabled
-    if(!enabled){
-      this.contacts.events.length=0
-      this.latest={cars:[],echo:0,reset:true}
-      this.engine?.set(this.latest)
-    }
-    if(enabled&&this.ctx.state!=='running')this.ctx.resume().catch(()=>{})
-    this.master.gain.setTargetAtTime(enabled?.78:0,this.ctx.currentTime,.033)
+    try{
+      this.active=enabled
+      if(!enabled){
+        this.contacts.events.length=0
+        this.latest={cars:[],echo:0,reset:true}
+        this.engine?.set(this.latest)
+      }
+      if(enabled&&this.ctx.state!=='running')this.ctx.resume().catch(()=>{})
+      this.master.gain.setTargetAtTime(enabled?.78:0,this.ctx.currentTime,.033)
+    }catch(error){this.disable(error)}
   }
   tone(final){
     if(!this.ctx||!this.active)return
-    const c=this.ctx,s=c.createOscillator(),g=c.createGain(),now=c.currentTime
-    s.frequency.value=final?920:510
-    g.gain.setValueAtTime(.17,now);g.gain.exponentialRampToValueAtTime(.001,now+(final?.52:.19))
-    s.connect(g);g.connect(this.master);s.start();s.stop(now+.6)
-    s.onended=()=>{s.disconnect();g.disconnect()}
+    try{
+      const c=this.ctx,s=c.createOscillator(),g=c.createGain(),now=c.currentTime
+      s.frequency.value=final?920:510
+      g.gain.setValueAtTime(.17,now);g.gain.exponentialRampToValueAtTime(.001,now+(final?.52:.19))
+      s.connect(g);g.connect(this.master);s.start();s.stop(now+.6)
+      s.onended=()=>{s.disconnect();g.disconnect()}
+    }catch(error){this.disable(error)}
   }
   update(c,cars,light=false){
     if(!this.ctx||!this.active)return
@@ -113,8 +126,8 @@ export class Motor {
     this.latest.road=roadFrame(c)
     if(this.engine){
       this.latest.events=this.contacts.drain()
-      this.engine.set(this.latest)
+      try{this.engine.set(this.latest)}catch(error){this.disable(error)}
     }
   }
-  dispose(){this.ctx?.close().catch(()=>{})}
+  dispose(){this.disable()}
 }
