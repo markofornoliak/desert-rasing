@@ -12,7 +12,9 @@
     "bench": "node tests/bench.js",
     "predev": "node tools/surfaces.js",
     "prebuild": "node tools/surfaces.js",
-    "audio": "node tools/engine-wav.js"
+    "audio": "node tools/engine-wav.js",
+    "surfaces": "node tools/surfaces.js",
+    "check:browser": "node tools/check-browser.js"
   },
   "dependencies": {
     "@fontsource/anton": "5.2.6",

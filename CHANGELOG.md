@@ -1,5 +1,11 @@
 # Dust Rush changes
 
+## Faster development checks
+
+- Reuse the two generated surface maps only when the generator, inputs, runtime/dependency fingerprint and both output hashes agree. Write a pending manifest before changing maps; publish ready only after both are verified. The cache stays outside tracked assets.
+- Added a targeted production-browser runner: one build, an available loopback port, explicit browser compatibility, selected checks in series and cleanup of its own preview only. Unknown names and test failures return nonzero.
+- New isolated tooling integration tests; all 36 shipped files are byte-identical to the approved base. No gameplay, CI or dependency-lock changes.
+
 ## Frame pacing: particle lighting
 
 - Evaluate the affine aerial-perspective transfer and Ultra's per-plume cliff light at the billboard vertices instead of every transparent pixel. Preserve particle positions, density, alpha, color, count, scenery, quality and resolution. No physics or Auto controller changes.

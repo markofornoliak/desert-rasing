@@ -2,6 +2,21 @@
 
 [Published game](https://markofornoliak.github.io/desert-rasing/)
 
+## Faster development checks
+
+Node 24.24.0, Linux, isolated copies of approved base `4230f7c`; normal clean installs and production builds passed. This is a tooling speedup, not a racing FPS measurement. Three alternating AB/BA/AB pairs, seconds:
+
+| Operation | Original (three runs) | Cached (three runs) | Median reduction |
+|---|---|---|---|
+| Surface generation/check | 4.741, 3.987, 3.347 | 0.066, 0.057, 0.053 | 70.6× |
+| Full repeated production build | 6.875, 6.249, 5.326 | 1.612, 1.655, 1.688 | 3.8× |
+
+Fresh full builds were 5.656 s and 8.689 s respectively (host variability; no cold improvement claimed). All 36 production files, including both JPEGs, matched SHA-256. Node tests 79/79; three matched physics benchmark repeats and all six simulated finishers in both modes unchanged.
+
+`node tests/surfaces-cache.js` verifies clean, three hits, missing/corrupt maps, input/generator/dependency changes, forced regeneration, interrupted publication and recovery. A simulated second-map write failure left the manifest pending. `node tests/check-browser-runner.js` verifies the runner with two existing Chromium tests, a separate sentinel server, unknown/incompatible names and a simulated browser-launch failure. All passed.
+
+Use `npm run check:browser -- --list` to see supported tests, `npm run check:browser -- controls frame-input` (Chromium), or `npm run check:browser -- --browser webkit controls live`. Both selected production runs passed in software-rendered Linux browser engines under `/desert-rasing/`. To bypass the cache, `npm run surfaces -- --force`. Keep one build/generation per worktree. No physical device or new frame pacing result.
+
 ## Frame pacing: particle lighting
 
 Base approved main 807a645 (same tree as verified local desktop-startup release). Node 24.24.0, Debian 13, Chromium 143.0.7499.0 with SwiftShader and Linux WPE WebKit 26.0 software. Three repeats of tests/passes.js LEVEL=1 N=9 isolated a repeatable dust cost: average bracketing full minus particles omitted 48.4/53.9/74.6 ms before versus 0.9/22.3/25.5 ms after. Only one draw and 550 triangles disappear in that diagnostic omission; the actual fix omits nothing. Rocks also cost substantial work, but omission hides scenery. The mirror refreshed on 8/32 moving ford samples, normally costing about 30–50 ms more by group medians; unchanged.

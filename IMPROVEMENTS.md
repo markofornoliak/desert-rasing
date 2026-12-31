@@ -2,6 +2,10 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Development workflow
+
+Use `npm run check:browser -- --list` and select only relevant existing browser checks in the edit loop. Run the normal full verification for a release. Keep the two isolated tooling integration tests separate from routine `npm test`; rerun them when changing the generator or preview runner. The cache changes build time, not the shipped game.
+
 ## Frame pacing follow-up
 
 Repeat the fixed [particle-pass study](BENCHMARKS.md#frame-pacing-particle-lighting) with a real iPhone/Mac/Windows GPU, cold then after 20 minutes of sustained racing. Measure visible Auto separately from readback; inspect the ford mirror-refresh tail, cliff geometry, physical input-to-photon timing and actual GPU memory. Investigate intermittent Linux WPE reflections independently; do not lower resolution or hide scenery to obtain favorable comparisons.

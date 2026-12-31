@@ -2,6 +2,10 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Faster development checks
+
+The surface cache is local to each worktree; changing Node, generator, inputs or relevant JPEG dependency invalidates it. Run only one generator/build per worktree and use `npm run surfaces -- --force` when needed. A failed generation may leave one newly generated map, but the pending manifest prevents reuse until both regenerate successfully. Browser checks require an installed supported engine; native Safari and hardware rendering are not verified by Linux software-rendered tests. The older local revision `fdd7575` was unavailable.
+
 ## Frame pacing
 
 Repeated 640 x 360 software Chromium measurements reduced dense-dust render/fence cost without changing captured pixels or submitted geometry. The Linux WPE backend has an intermittent dark car-reflection variant also reproduced on the unchanged approved base with identical camera, state and buffer. Cross-build strict Ultra image-hash checks can fail if the two pages get different variants; both variants have been observed on both builds, with matched raw captures exactly identical. High restoration within a build passes. No native iPhone, Mac or Windows GPU, physical display latency, temperatures or VRAM verified. Rocks, mirror refresh spikes and cold shader compilation remain separate costs.
