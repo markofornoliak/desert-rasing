@@ -1,5 +1,12 @@
 # Dust Rush changes
 
+## Advanced Ultra exterior precision
+
+- Preserve all six designs, contact dimensions and existing cabin/camera/physics. The previous base remains Low/Medium. High uses lazy simplified geometric refinements; Ultra uses merged precision bodies, layered reflective lamp cavities and separate convex lenses that follow the existing visual dents.
+- Rebuild shared Ultra wheel geometry: rounded carcasses, chamfered directional tread, bead seats, open machined rims, rotor, lug heads, molded sidewall indices, stationary steerable calipers. Add dynamic wishbone links, tie rods and refined coilovers attached to the original hub travel and chassis. Keep shared tailpipe tips unobstructed; use clamps, mounts, seals, fasteners, and formed panel trim.
+- Refine #07 louvers and optical housings; Vega glass surround and segmented lamps; Rook continuous curved trim and fascia; Jett frame nodes and supported lights; Bishop open roof rack, baggage fittings and door/spare mount; Flint stamped tailgate, cargo bed/spare and front fascia. Ultra-only resources disposed on tier exit; close/distant hysteresis, shared resources and conservative frustum culling.
+- Retain asymmetric per-wheel clay/water inputs; gloss on affected body/metal/seals fades before clay. Use restrained roughness variation from existing maps, no extra downloads. New geometry, pipe and tier lifecycle tests plus local mirrored-water, articulation, camera and pack validation.
+
 ## Six exterior models
 
 - Keep #07's orange flag, plate, horizontal louvers and turquoise paint. Set the brake lenses behind rolled chrome bezels and seals, deepen the arch trim and use open, dark-bored exhaust tips at the unchanged shared jet origins.

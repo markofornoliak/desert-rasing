@@ -2,6 +2,30 @@
 
 [Published game](https://markofornoliak.github.io/desert-rasing/)
 
+## Advanced Ultra vehicle refinement — cars-detailed
+
+Approved base `489165a` (full `489165a7d25499e94cec81cf0c97464f12c81cb0`). Node 24.24.0; Chromium 143 Linux ANGLE SwiftShader. Actual 640 × 360 buffer, seed 315, fixed wide grid camera [5.4,5.9,10.5,1,51,-6], all six cars visible; 3 × 16 measured frames per preset after 3 warm-ups, alternating order, matched camera/state/buffer. These are forced QA RAF intervals, not a physical display-rate measurement. GPU queries are software renderer timings, heap is not VRAM.
+
+| Preset | p50 ms | p95 ms | median FPS¹ | CPU ms | GPU ms² | GPU samples | Calls | Triangles | Geometries / textures | JS heap MiB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Low | 119.5 → 120.8 | 295.6 → 313.0 | 8.37 → 8.28 | 2.6 → 1.7 | 137.27 → 120.82 | 3.0 → 3.0 | 102 → 102 | 256748 → 256748 | 114 / 15 → 114 / 15 | 43.57 → 43.73 |
+| Medium | 149.4 → 161.6 | 356.1 → 342.3 | 6.69 → 6.19 | 2.5 → 2.9 | 153.21 → 160.41 | 5.0 → 4.0 | 114 → 114 | 368378 → 368378 | 156 / 18 → 156 / 18 | 43.71 → 43.70 |
+| High | 163.1 → 176.1 | 335.8 → 413.4 | 6.13 → 5.68 | 2.6 → 2.3 | 172.28 → 180.39 | 5.0 → 5.0 | 121 → 121 | 443124 → 497228 | 157 / 18 → 158 / 18 | 44.24 → 47.61 |
+| Ultra | 360.1 → 393.6 | 810.0 → 903.9 | 2.78 → 2.54 | 2.9 → 3.3 | 391.17 → 396.06 | 5.0 → 5.0 | 123 → 137 | 1052788 → 1338548 | 156 / 37 → 166 / 37 | 145.92 → 140.05 |
+
+The 60-frame Ultra sustained pair: p50 399.0 → 431.4 ms; p95 1071.5 → 1272.3 ms; GPU 378.11 → 439.43 ms (8 valid samples each). Ultra added 27.1% submitted triangles in wide pack; no resolution/scene changes. Low/Medium grid captures byte-identical. Additional High paired 3 × 30 explicit readPixels fence: p50 189.5 → 190.6 ms; p95 260.2 → 245.5 ms. The high unfenced tail did not persist with the explicit fence. More Ultra geometry costs time in software; native device performance not verified.
+
+Matched primary chase (readback fence, 3×12 per preset):
+
+| Preset | p50 ms | p95 ms | mean completed frames/s¹ | GPU ms² |
+| --- | --- | --- | --- | --- |
+| Low | 173.10 → 164.00 | 218.30 → 217.80 | 5.56 → 5.67 | 155.63 → 149.52 |
+| Medium | 204.00 → 194.40 | 255.80 → 246.20 | 4.64 → 4.71 | 188.14 → 183.54 |
+| High | 226.50 → 234.10 | 279.20 → 289.60 | 4.23 → 4.22 | 209.31 → 214.02 |
+| Ultra | 434.30 → 474.30 | 497.90 → 587.20 | 2.24 → 2.04 | 423.81 → 454.88 |
+
+Car CPU typed-array bytes in isolated scene/resource restoration: Low/Medium 4,451,828 both, High 4,451,828 → 7,582,892, Ultra 4,566,380 → 11,760,052, no new textures. Return to Low/High restores exact vehicle geometry/byte counts. Raw before/after shots, motion, all timings, validation logs and reproduction scripts delivered in the private evidence archive. 95 unit tests passed; bench and full populated course both modes preserve all six finish times, three laps and gate 37, no recoveries. Production checks: high-fenced PASS, race-compare PASS, driving-scenes PASS, weather-visual PASS, chase-fenced-0 PASS, chase-fenced-1 PASS, chase-fenced-2 PASS, chase-fenced-3 PASS, ultra-restore PASS, fallback PASS, nitro PASS, nitro-camera PASS, water PASS, controls PASS, startup PASS, live-chromium PASS, auto-before PASS, auto-after PASS, webkit-water PASS, webkit-live PASS, webkit-controls PASS, visual-phone PASS, visual-portrait PASS. No native iPhone/macOS/Windows GPU or actual VRAM measured. No CI run because branch is local.
+
 ## Six exterior models
 
 Approved base `8e97fcc`, Node 24.24.0, Chromium 143.0.7499.0 (ANGLE SwiftShader, Linux). Matched production builds at the actual 640 × 360 buffer, a seeded Arcade grid followed by three simulated seconds, three warm-up draws and 12 timed draws per repeat; three isolated repeats per preset. QA camera/state/buffer matched exactly in all 12 pairs. GPU query and heap are browser-provided, not physical GPU memory. Intervals include a one-pixel fence and QA step; do not interpret as display FPS. The table uses the median of each run's recorded statistic.

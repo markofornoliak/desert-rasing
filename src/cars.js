@@ -108,7 +108,7 @@ function customFinish(map,hero){
         roughnessFactor=mix(roughnessFactor,.78,splatter);`}
         // The film spreads above the clay flecks. Lower roughness gives
         // narrow moving reflections on the paint and damp mud alike.
-        float film=localFilm*paintZone;
+        float film=localFilm*(${finish?.film??'paintZone'});
         diffuseColor.rgb*=1.-.19*film;
         roughnessFactor=mix(roughnessFactor,.08+.056*fleck.g,film);
         float bruise=0.;
@@ -139,6 +139,89 @@ function customFinish(map,hero){
   }
   m.userData.data=data
   return m
+}
+
+// The contact patch, section width and shoulder radius exactly follow the
+// existing tire envelope. Chamfered lug blocks have an angled planform, not
+// a flat texture; the open rim reveals a separate steel rotor and hub.
+function treadLug(w,h,l,slant){
+  const cut=.22*l,co=.12*w
+  const p=[[-w/2+co,-l/2], [w/2-co,-l/2], [w/2,-l/2+cut],
+    [w/2,l/2-cut],[w/2-co,l/2],[-w/2+co,l/2],[-w/2,l/2-cut],[-w/2,-l/2+cut]]
+  const pos=[],idx=[]
+  for(let j=0;j<2;j++)for(const [x,z] of p){
+    const scale=j?.87:1
+    pos.push(x*scale,(j-.5)*h,z*scale+slant*x)
+  }
+  for(let i=0;i<8;i++){const j=(i+1)%8;idx.push(i,i+8,j+8,i,j+8,j)}
+  for(let i=1;i<7;i++)idx.push(0,i,i+1,8,8+i+1,8+i)
+  return raw(pos,idx)
+}
+export function ultraWheel(hero){
+  const b=new Batch(),n=hero?32:28
+  const barrel=(c,profile,finish)=>b.add(new T.LatheGeometry(profile.map(([r,a])=>new T.Vector2(r,a)),n).rotateZ(-PI/2),c,0,0,0,finish)
+  // Outer circumference and +/- .241 maximum sidewall retained.
+  barrel(0x211e1c,[[.25,-.185],[.292,-.215],[.34,-.234],[.38,-.241],[.437,-.234],[.487,-.22],[.523,-.202],[.545,-.179],[.55,-.155],[.55,.155],[.545,.179],[.523,.202],[.487,.22],[.437,.234],[.38,.241],[.34,.234],[.292,.215],[.25,.185],[.25,-.185]],rubber)
+  // Inner barrel, machined lip and bead seat, all open to the brakes.
+  barrel(0x52483e,[[.245,-.205],[.264,-.205],[.27,-.192],[.27,.192],[.264,.205],[.245,.205],[.237,.188],[.237,-.188],[.245,-.205]],metal)
+  const axle=(c,r,l,x,f=metal,segments=24)=>b.tube(c,[x-l,0,0],[x+l,0,0],r,r,f,segments)
+  axle(0x242321,.235,.014,0,rubber)
+  axle(0x554f4a,.19,.018,0,metal)
+  for(const s of [-1,1]){
+    const lip=[[.244,s*.188],[.279,s*.19],[.286,s*.206],[.278,s*.222],[.253,s*.222],[.246,s*.21]]
+    barrel(hero?0xb28958:0x95816a,s<0?lip.reverse():lip,alloy)
+    // A dark dust shield occupies the inboard plane behind the disc:
+    // visible through the gaps without revealing painted bodywork.
+    axle(0x2d2926,.231,.008,s*.112,rubber,28)
+    // Steel rotor is set well back from the cast spokes.
+    axle(0x847e76,.197,.011,s*.143,metal,32)
+    axle(0x393737,.111,.032,s*.175,metal,24)
+    for(let i=0;i<12;i++){
+      const a=i*PI/6
+      b.box(0x3c3936,s*.155,.167*cos(a),.167*sin(a),.008,.013,.028,0,rubber,a)
+    }
+    const count=hero?8:5
+    for(let i=0;i<count;i++){
+      const a=i*PI*2/count
+      // Twin-plane spoke: thick root, tapered machined face, narrow outer toe.
+      b.add(treadLug(.042,.151,.049,0),0x77706b,s*.211,.169*cos(a),.169*sin(a),metal,a)
+      b.add(treadLug(.017,.125,.030,0),0xb4a99b,s*.238,.169*cos(a),.169*sin(a),alloy,a)
+      b.add(treadLug(.038,.036,.070,0),0x524a42,s*.214,.23*cos(a),.23*sin(a),metal,a)
+      const u=.097*cos(a),v=.097*sin(a)
+      b.tube(iron,[s*.235,u,v],[s*.251,u,v],.024,.024,metal,8)
+      b.tube(chrome,[s*.25,u,v],[s*.284,u,v],.016,.014,alloy,6)
+    }
+    axle(0x49433e,.119,.024,s*.227,metal,24)
+    axle(0x2a2725,.079,.025,s*.261,metal,20)
+    axle(0x836b51,.055,.009,s*.279,alloy,16)
+    for(const [r,a] of [[.321,.232],[.472,.221]]){
+      b.add(new T.TorusGeometry(r,.005,4,n),0x302a26,s*a,0,0,rubber,0,PI/2)
+    }
+    // Raised molded index marks on the unlettered rival tire sidewalls.
+    // They sit on the rubber shoulder and remain low contrast at distance.
+    if(!hero)for(let k=0;k<4;k++)for(let j=0;j<2;j++){
+      const a=k*PI/2+(j-.5)*.045
+      b.box(0x302b27,s*.241,.382*cos(a),.382*sin(a),.008,.026,.008,0,rubber,a)
+    }
+    // Bead-lock heads and a single valve stem, not a featureless bronze disc.
+    for(let i=0;i<16;i++){
+      const a=(i+.5)*PI/8
+      b.tube(0xb2a18c,[s*.223,.269*cos(a),.269*sin(a)],[s*.233,.269*cos(a),.269*sin(a)],.011,.010,alloy,6)
+    }
+    b.tube(black,[s*.213,.218,0],[s*.25,.229,0],.014,.011,rubber,8)
+    b.tube(chrome,[s*.249,.229,0],[s*.267,.234,0],.010,.010,metal,6)
+  }
+  // 32 staggered V-shaped lugs, with a central drainage groove and
+  // shoulder blocks following the sidewall's rounded shoulders.
+  for(let i=0;i<(hero?32:24);i++){
+    const a=i*PI*2/(hero?32:24)
+    for(const s of [-1,1]){
+      const t=a+s*.024,shade=i%4?0x292624:0x302b28
+      b.add(treadLug(.218,.072,hero?.077:.105,s*.17),shade,s*.122,.551*cos(t),.551*sin(t),rubber,t)
+      b.add(treadLug(.041,.094,hero?.069:.095,-s*.13),0x302a26,s*.217,.507*cos(t+.026),.507*sin(t+.026),rubber,t+.026)
+    }
+  }
+  return b.build()
 }
 
 function wheel(detailed){
@@ -209,15 +292,17 @@ function dampers(root){
   root.add(springs)
   return springs
 }
-function chassis(b,pipes,hero,bug){
+function chassis(b,pipes,hero,bug,detail=0){
   b.box(iron,0,.564,0,1.55,.32,4,.09,metal)
   b.box(black,0,.49,0,1.12,.2,3.8,0,rubber)
   for(const s of [-1,1]){
     for(const z of [-1.47,1.47]){
       if(s>0)b.tube(black,[-1.2,.56,z],[1.2,.56,z],.081,.081,metal)
-      for(const v of [-1,1])b.tube(iron,[s*.39,.433,z+v*.365],[s*1.019,.431,z],.051,.045,metal,7)
-      b.tube(chrome,[s*.41,.623,z-.212],[s*.971,.73,z],.041,.033,alloy,7)
-      if(!hero&&!bug)b.tube(0xff7121,[s*.895,.438,z],[s*.752,.953,z],.068,.071,metal)
+      if(detail!==2){
+        for(const v of [-1,1])b.tube(iron,[s*.39,.433,z+v*.365],[s*1.019,.431,z],.051,.045,metal,7)
+        b.tube(chrome,[s*.41,.623,z-.212],[s*.971,.73,z],.041,.033,alloy,7)
+      }
+      if(detail!==2&&!hero&&!bug)b.tube(0xff7121,[s*.895,.438,z],[s*.752,.953,z],.068,.071,metal)
     }
     b.tube(iron,[s*.99,.47,-.83],[s*.99,.47,.86],.059,.059,metal)
   }
@@ -256,6 +341,8 @@ function arches(b,C,id){
 // Tinted front shell. Only the nearest pane writes colour, never depth.
 const windows=new T.MeshStandardMaterial({color:0x5b92a2,roughness:.115,metalness:.37,transparent:true,opacity:.397,depthWrite:false,envMapIntensity:1.55})
 function glaze(group,geo){
+  if(!group){geo.dispose();return}
+  if(group.collect){group.collect.push(geo);return}
   const window=new T.Mesh(geo,windows)
   window.receiveShadow=true
   group.add(window)
@@ -296,7 +383,7 @@ function cabin(b,x,y,z,id){
   }
 }
 
-function coupe(b,C,id,group){
+function coupe(b,C,id,group,detail=0,lenses){
   const hero=!id
   // Tapered waist, rolled shoulders and an early fastback roof.
   b.add(shell([[-2.44,.85,.67,.992],[-2.354,1.028,.60,1.121],[-1.94,1.115,.61,1.174],[-1.53,1.136,.59,1.19],[-.88,1.067,.55,1.163],[.12,1.055,.54,1.143],[.72,1.102,.555,1.185],[1.35,1.153,.59,1.236],[1.97,1.105,.61,1.198],[2.28,1.038,.638,1.164],[2.36,.98,.69,1.11]]),C,0,0,0,flank)
@@ -333,11 +420,15 @@ function coupe(b,C,id,group){
   if(hero)for(let i=0;i<10;i++){
     const t=i/9
     b.box(id?0x323133:0x22252a,0,1.709-t*.442,.532+t*1.176,1.498+t*.16,.034,.144,.012,metal,.085)
-    b.box(id?iron:chrome,0,1.718-t*.442,.604+t*1.176,1.5+t*.16,hero?.022:.016,hero?.024:.018,0,alloy)
+    b.box(detail?0xb7b2a7:chrome,0,(detail?1.724:1.718)-t*.442,.604+t*1.176,1.5+t*.16,.022,detail?.031:.024,detail?.005:0,detail?[.72,.52,0]:alloy,detail?.085:0)
+    if(detail===2)for(const x of [-.70,-.248,.248,.70]){
+      b.box(iron,x,1.693-t*.442,.567+t*1.176,.041,.018,.079,.003,metal,.085)
+      if(i%3===0)b.tube(0x615d58,[x,1.721-t*.442,.555+t*1.176],[x,1.729-t*.442,.555+t*1.176],.010,.009,[.53,.55,0],6)
+    }
   }
   if(hero){
     for(const x of [-.792,-.264,.264,.792])
-      b.tube(chrome,[x*.95,1.724,.509],[x*1.05,1.261,1.832],.014,.016,alloy,6)
+      b.tube(chrome,[x*.95,1.724,.509],[x*1.05,1.261,1.832],.014,.016,detail?[.84,.34,0]:alloy,detail===2?10:6)
   }else{
     // One sloping, opaque tinted rear pane under the transparent side shell,
     // with an independent gasket and a silver deck rather than louvers.
@@ -358,12 +449,16 @@ function coupe(b,C,id,group){
       const x=s*.797,y=.931
       // The glass sits behind the rolled metal lip; the dark gasket surrounds
       // the lens instead of several stacked, coplanar glowing discs.
+      if(detail)roundOptic(b,lenses,x,y,2.438,.18,1,'tail',detail)
+      else{
       b.tube(0x281e20,[x,y,2.375],[x,y,2.424],.205,.205,rubber,20)
       b.add(new T.TorusGeometry(.181,.024,8,24),chrome,x,y,2.449,alloy)
       b.add(new T.TorusGeometry(.153,.012,6,20),0x381a18,x,y,2.439,rubber)
       b.tube(0xa51109,[x,y,2.416],[x,y,2.44],.143,.143,lamp,24)
       b.tube(0xfb2110,[x,y,2.44],[x,y,2.448],.101,.097,lamp,20)
-      b.box(0xff8728,s*.577,.928,2.44,.053,.212,.034,.01,[.3,.21,.4])
+      }
+      if(detail)rectOptic(b,lenses,s*.577,.928,2.444,.046,.183,1,detail,'amber')
+      else b.box(0xff8728,s*.577,.928,2.44,.053,.212,.034,.01,[.3,.21,.4])
       // Curved shoulder trim ties the rear lamp housing into the quarter panel.
       b.tube(C,[s*1.126,1.18,1.42],[s*1.106,1.18,1.89],.037,.033,paint,8)
       b.tube(C,[s*1.106,1.18,1.89],[s*.99,1.146,2.313],.033,.025,paint,8)
@@ -374,10 +469,13 @@ function coupe(b,C,id,group){
   }else{
     b.box(iron,0,.943,2.401,1.83,.23,.046,.023,metal)
     for(const s of [-1,1]){
+      if(detail)rectOptic(b,lenses,s*.547,.953,2.455,.708,.139,1,detail)
+      else{
       b.box(seal,s*.547,.953,2.435,.733,.153,.045,.02,rubber)
       b.box(0xb9100b,s*.547,.963,2.455,.665,.092,.025,.013,lamp)
       b.box(0xf14118,s*.547,.895,2.449,.665,.025,.019,0,[.28,.25,.5])
       b.box(chrome,s*.547,1.047,2.432,.753,.019,.035,0,alloy)
+      }
     }
     b.box(C,0,1.233,2.223,2.12,.087,.234,.032,paint,-.12)
     b.box(iron,0,1.277,2.26,2.055,.03,.151,.012,metal,-.13)
@@ -391,16 +489,20 @@ function coupe(b,C,id,group){
   b.box(iron,0,.622,2.482,1.109,.021,.015)
   b.box(0x48362c,0,.633,2.487,2.03,.024,.013,0,metal)
   b.box(0xfff0cc,0,.739,2.484,1.99,.016,.013,0,alloy)
-  b.box(black,0,.892,-2.433,1.82,.33,.083,.035,metal)
+  b.box(black,0,.892,-2.433,detail?1.12:1.82,.33,.083,.035,metal)
+  if(detail)for(const side of [-1,1])b.box(seal,side*.762,.922,-2.426,.452,.277,.033,.024,rubber)
   for(let i=0;i<6;i++)b.box(iron,0,.8+i*.038,-2.484,1.107,.018,.024)
   for(const s of [-1,1])for(const x of [.649,.873]){
+    if(detail)roundOptic(b,lenses,x*s,.922,-2.497,.105,-1,'head',detail)
+    else{
     b.tube(chrome,[x*s,.922,-2.398],[x*s,.922,-2.498],.116,.116,alloy,20)
     b.tube(cream,[x*s,.922,-2.496],[x*s,.922,-2.512],.086,.092,[.4,.15,1.5],20)
+    }
   }
   b.box(chrome,0,.667,-2.41,1.989,.165,.20,.042,alloy)
   b.box(C,0,1.221,-1.632,.847,.144,.81,.065,paint,-.069)
   b.box(black,0,1.236,-2.031,.699,.068,.025)
-  if(hero)livery(group)
+  if(hero&&group&&!group.collect)livery(group)
 }
 function livery(group){
   const badge=decal('badge')
@@ -408,11 +510,11 @@ function livery(group){
 }
 
 
-function rival(b,C,id,group){
+function rival(b,C,id,group,detail=0,lenses){
   const redster=id===2,bug=id===3,van=id===4
   b.box(iron,0,.62,0,1.63,.32,4,.041,metal)
   if(redster){
-    const dome=(start,end)=>new T.SphereGeometry(1,28,12,0,PI*2,start,end-start).scale(.904,.721,1.782).translate(0,1.065,.271)
+    const dome=(start,end)=>new T.SphereGeometry(1,detail===2?42:28,detail===2?18:12,0,PI*2,start,end-start).scale(.904,.721,1.782).translate(0,1.065,.271)
     b.add(dome(1.34,PI),C,0,0,0,paint)
     b.add(dome(0,.676),C,0,0,0,paint)
     glaze(group,dome(.67,1.35))
@@ -426,7 +528,16 @@ function rival(b,C,id,group){
       b.tube(C,[.487*s,1.614,-.264],[s*.715,1.209,-.747],.05)
       b.tube(C,[.515*s,1.617,.635],[s*.762,1.222,1.13],.073)
     }
-    b.box(C,0,.91,-1.67,1.287,.63,1.205,.108,paint)
+    if(detail){
+      b.add(shell([[-2.222,.565,.663,1.143,.085],[-2.18,.617,.613,1.179,.092],[-2.073,.643,.595,1.194,.106],[-1.62,.643,.595,1.194,.1],[-1.17,.617,.606,1.18,.104],[-1.068,.56,.651,1.12,.09]]),C,0,0,0,paint)
+      // The former blank nose now has a formed fascia within its original silhouette.
+      b.box(seal,0,.911,-2.224,.663,.264,.05,.058,rubber)
+      for(const side of [-1,1])b.box(seal,side*.461,.934,-2.213,.247,.251,.023,.021,rubber)
+      b.box(iron,0,.906,-2.253,.649,.211,.031,.034,metal)
+      for(let j=0;j<5;j++)b.box(chrome,0,.826+j*.039,-2.273,.59,.012,.014,.003,alloy)
+      for(const side of [-1,1])roundOptic(b,lenses,side*.461,.934,-2.262,.113,-1,'head',detail)
+      b.box(chrome,0,.69,-2.233,1.246,.118,.074,.035,alloy)
+    }else b.box(C,0,.91,-1.67,1.287,.63,1.205,.108,paint)
     b.box(black,0,1.306,1.819,.637,.213,.129,0,metal,.36)
     for(let i=0;i<5;i++)b.box(chrome,(i-2)*.107,1.287,1.89,.025,.225,.043,0,alloy,.36)
     b.box(chrome,0,1.116,1.917,1.27,.048,.193,0,metal)
@@ -434,18 +545,21 @@ function rival(b,C,id,group){
     b.add(shell([[1.72,.73,.77,1.18,.13],[1.91,.78,.79,1.14,.11],[2.06,.676,.82,1.075,.085]]),C,0,0,0,paint)
     b.box(chrome,0,.765,2.135,1.555,.136,.208,.058,alloy)
     for(const s of [-1,1]){
+      if(detail)rectOptic(b,lenses,s*.555,.985,2.133,.30,.163,1,detail)
+      else{
       b.box(seal,s*.555,.985,2.083,.326,.191,.076,.044,rubber)
       b.box(chrome,s*.555,.985,2.113,.28,.16,.032,.04,alloy)
       b.box(0xdf160a,s*.555,.985,2.133,.239,.116,.024,.035,lamp)
+      }
       b.tube(chrome,[s*.76,.82,2.09],[s*.86,.87,1.80],.049,.039,alloy,10)
     }
   }else if(bug){
     cabin(b,.329,1.49,-.13,id)
     for(const s of [-1,1]){
       const points=[[s*.94,.81,-1.8],[s*.74,1.735,-.26],[s*.74,1.835,.615],[s*.96,.86,1.832],[s*.94,.81,-1.8]]
-      for(let i=1;i<points.length;i++)b.tube(black,points[i-1],points[i],.072,.072,metal)
+      for(let i=1;i<points.length;i++)b.tube(black,points[i-1],points[i],.072,.072,metal,detail===2?16:10)
       for(const joint of points.slice(0,-1)){
-        const collar=new T.SphereGeometry(.083,10,6)
+        const collar=new T.SphereGeometry(.083,detail===2?16:10,detail===2?10:6)
         b.add(collar,iron,...joint,metal)
       }
       b.tube(black,points[2],[-s*.94,.76,1.23],.047)
@@ -467,10 +581,21 @@ function rival(b,C,id,group){
     }
     for(let i=0;i<5;i++)b.box(black,0,.667+i*.078,1.944,.81,.04,.055)
   }else{
-    if(van)b.box(C,0,.968,0,2.022,.677,4.582,.106,paint)
+    if(van)b.box(C,0,.968,detail?.033:0,2.022,.677,detail?4.516:4.582,.106,paint)
     else{
-      b.box(C,0,.968,-1.061,2.022,.677,2.46,.096,paint)
+      b.box(C,0,.968,detail?-1.028:-1.061,2.022,.677,detail?2.394:2.46,.096,paint)
       b.box(C,0,.887,1.269,2.022,.489,2.007,.065,paint)
+    }
+    if(detail){
+      // Front fascia fits within the previous -2.291 front boundary.
+      b.box(C,0,1.154,-2.238,1.844,.195,.079,.029,paint)
+      b.box(seal,0,.934,-2.226,1.902,.327,.055,.041,rubber)
+      b.box(iron,0,.938,-2.255,1.09,.254,.028,.026,metal)
+      if(van)for(let i=-5;i<=5;i++)b.box(0x8e8477,i*.092,.94,-2.274,.019,.205,.026,.004,metal)
+      else for(let i=0;i<5;i++)b.box(chrome,0,.844+i*.045,-2.274,.979,.016,.026,.003,alloy)
+      for(const side of [-1,1])rectOptic(b,lenses,side*.77,.956,-2.267,.29,.198,-1,detail,'head')
+      b.box(iron,0,.673,-2.246,1.966,.13,.089,.03,metal)
+      for(const side of [-1,1])b.box(0x292a2b,side*.72,.672,-2.282,.328,.085,.011,.014,rubber)
     }
     cabin(b,.421,1.634,-.695,id)
     glaze(group,shell([[-1.355,.82,1.273,1.88],[-1.198,.871,1.27,1.90],[.164,.875,1.27,1.895],[.202,.86,1.268,1.867]]))
@@ -497,8 +622,17 @@ function rival(b,C,id,group){
       for(const s of [-1,1]){
         b.box(seal,s*.508,1.975,2.428,.872,.643,.059,.065,rubber)
         b.box(0x233d44,s*.508,1.975,2.461,.805,.574,.025,.04,glass)
-        b.box(iron,s*1.001,2.537,1.1,.123,.427,2.7)
-        b.box(iron,0,2.537,1.11+s*1.29,2.155,.427,.088)
+        if(detail){
+          for(const y of [2.361,2.713]){
+            b.box(iron,s*1.001,y,1.1,.123,.073,2.70,.015,metal)
+            b.box(iron,0,y,1.11+s*1.29,2.155,.073,.088,.014,metal)
+          }
+          for(const z of [-.186,.45,1.1,1.76,2.386])b.box(iron,s*1.001,2.537,z,.119,.292,.106,.014,metal)
+          for(const x of [-.67,0,.67])b.box(iron,x,2.537,1.11+s*1.29,.105,.292,.085,.014,metal)
+        }else{
+          b.box(iron,s*1.001,2.537,1.1,.123,.427,2.7)
+          b.box(iron,0,2.537,1.11+s*1.29,2.155,.427,.088)
+        }
       }
       b.box(iron,0,1.337,2.458,.811,.127,.105,.017,metal)
       b.box(iron,0,1.337,2.49,.143,.812,.106,.017,metal)
@@ -543,26 +677,281 @@ function rival(b,C,id,group){
       }
       for(let j=-5;j<=5;j++)b.box(iron,j*.139,1.204,1.286,.035,.025,1.81,0,metal)
       b.box(C,0,1.32,.273,1.93,.36,.104,.025,paint)
-      b.tube(black,[0,1.333,1.41],[0,1.66,1.41],.603,.603,rubber,22)
+      if(detail){
+        const tire=new T.LatheGeometry([[.29,1.353],[.46,1.333],[.56,1.35],[.603,1.41],[.603,1.57],[.56,1.641],[.46,1.66],[.29,1.64],[.29,1.353]].map(([r,y])=>new T.Vector2(r,y)),detail===2?32:22)
+        b.add(tire,0x25231f,0,0,1.41,rubber)
+        b.tube(0x62584a,[0,1.36,1.41],[0,1.59,1.41],.285,.285,metal,24)
+        b.add(new T.TorusGeometry(.279,.021,6,24).rotateX(-PI/2),chrome,0,1.621,1.41,alloy)
+        for(let i=0;i<6;i++){
+          const a=i*PI/3
+          b.box(iron,.177*cos(a),1.612,1.41+.177*sin(a),.18,.04,.055,.009,metal,0,-a)
+          if(detail===2)fastener(b,.092*cos(a),1.631,1.41+.092*sin(a),[0,1,0],.017)
+        }
+        for(let i=0;i<(detail===2?24:16);i++){
+          const a=i*PI*2/(detail===2?24:16)
+          b.box(0x302a25,.576*cos(a),1.49,1.41+.576*sin(a),.041,.205,.103,.005,rubber,0,-a)
+        }
+        b.box(0x352d27,0,1.65,1.41,.054,.018,.55,.009,rubber)
+        b.box(chrome,0,1.65,1.41,.097,.022,.09,.007,metal)
+      }else b.tube(black,[0,1.333,1.41],[0,1.66,1.41],.603,.603,rubber,22)
       b.box(C,0,1.287,2.25,2.033,.434,.147,.045,paint)
       b.box(seal,0,1.283,2.328,1.665,.299,.022,.018,rubber)
       b.box(0x506075,0,1.283,2.345,1.57,.246,.024,.014,paint)
       b.box(chrome,0,1.383,2.367,.277,.04,.033,.009,alloy)
       for(const s of [-1,1]){
         b.box(iron,s*.679,1.08,2.36,.219,.055,.05,.01,metal)
+        if(detail)rectOptic(b,lenses,s*.859,.952,2.372,.25,.18,1,detail)
+        else{
         b.box(seal,s*.859,.952,2.321,.28,.202,.084,.025,rubber)
         b.box(red,s*.859,.952,2.372,.215,.149,.034,.02,lamp)
+        }
       }
     }
   }
   if(!redster)for(let i=-2;i<=2;i++){
     const y=van?2.846:bug?1.952:2.16,z=van?1.25:0
+    if(detail){
+      b.tube(iron,[i*.309,y,z+.133],[i*.309,y,z-.08],.131,.131,metal)
+      roundOptic(b,lenses,i*.309,y,z-.132,.118,-1,'head',detail)
+    }else{
     b.tube(iron,[i*.309,y,z+.133],[i*.309,y,z-.132],.131,.131,metal)
     b.tube(cream,[i*.309,y,z-.133],[i*.309,y,z-.144],.102,.099,lamp)
+    }
   }
-  if(id===3||van)for(const s of [-1,1])b.box(red,s*.838,.904,van?2.448:2.324,.216,.147,.093,.027,lamp)
+  if(id===3||van)for(const s of [-1,1]){
+    if(detail)rectOptic(b,lenses,s*.838,.904,van?2.488:2.366,.197,.13,1,detail)
+    else b.box(red,s*.838,.904,van?2.448:2.324,.216,.147,.093,.027,lamp)
+  }
   // The buggy's high pipes pass above the bumper, not through its face.
   b.box(chrome,0,bug?.47:.604,bug?2.27:2.307,2.068,bug?.105:.14,.212,.04,alloy)
+}
+
+// Precision exterior assemblies. These are generated only for High or Ultra;
+// the base tier retains the original geometry. A single opaque body batch
+// keeps the same material, dirt coordinates and deformation shader.
+function annulus(b,col,x,y,z,profile,faces,finish,sign=1){
+  const g=new T.LatheGeometry(profile.map(([r,a])=>new T.Vector2(r,a)),faces).rotateX(sign*PI/2)
+  b.add(g,col,x,y,z,finish)
+}
+function fastener(b,x,y,z,normal,r=.017){
+  const a=[x,y,z],q=normal.map((n,i)=>a[i]+n*.012)
+  b.tube(0x655b51,a,q,r*1.35,r*1.35,metal,8)
+  b.tube(chrome,q,normal.map((n,i)=>q[i]+n*.009),r,r,alloy,6)
+}
+// The negative-Z lamps are headlights. The positive-Z lenses are red or amber.
+// Each has a recessed reflector, an emitter, a rolled lip and a separate lens.
+function roundOptic(b,lenses,x,y,z,r,sign,kind,detail){
+  const n=detail===2?32:20,depth=kind==='head'?.55:1,at=a=>z+sign*a*depth
+  const ring=(batch,col,profile,finish)=>annulus(batch,col,x,y,z,profile.map(([r,a])=>[r,a*depth]),n,finish,sign)
+  const shade=kind==='head'?0xffefd0:kind==='amber'?0xff922b:0xe8311a
+  const ember=kind==='head'?[.28,.21,.76]:kind==='amber'?[.24,.23,.55]:[.24,.23,.96]
+  b.tube(seal,[x,y,at(-.105)],[x,y,at(-.082)],r*1.09,r*1.09,rubber,n)
+  ring(b,seal,[[r*.92,-.081],[r*1.09,-.081],[r*1.09,-.025],[r*.94,-.02],[r*.92,-.081]],rubber)
+  // Inner concave reflector and separate rolled annular rim. Neither is a
+  // capped cylinder obscuring its internal construction.
+  ring(b,kind==='head'?chrome:0x9c4840,[[r*.87,-.009],[r*.76,-.029],[r*.43,-.061],[r*.19,-.075]],alloy)
+  ring(b,chrome,[[r*1.01,-.052],[r*1.1,-.045],[r*1.1,-.005],[r*1.01,.015],[r*.92,.012],[r*.88,-.012]],alloy)
+  ring(b,0x211c1b,[[r*.92,-.019],[r*.91,.006],[r*.85,.005],[r*.82,-.017]],rubber)
+  b.tube(shade,[x,y,at(-.067)],[x,y,at(-.034)],r*.29,r*.4,ember,n)
+  if(detail===2){
+    if(kind==='tail')ring(b,0xdc3622,[[r*.73,-.022],[r*.70,-.012],[r*.67,-.013],[r*.65,-.026]],[.25,.25,.58])
+    for(let i=0;i<10;i++){
+      const a=i*PI/5
+      b.tube(kind==='head'?0xa9a59b:0xe63420,[x+r*.37*cos(a),y+r*.37*sin(a),at(-.057)],[x+r*.77*cos(a),y+r*.77*sin(a),at(-.019)],r*.027,r*.016,kind==='head'?metal:ember,5)
+    }
+    // A convex lathed pane preserves the flat external envelope.
+    ring(lenses,shade,[[r*.84,-.002],[r*.64,.008],[r*.32,.012],[0,.013]],[0,.15,0])
+  }else{
+    ring(b,shade,[[r*.83,-.008],[r*.65,-.027],[r*.28,-.015],[0,-.013]],ember)
+  }
+}
+function rectOptic(b,lenses,x,y,z,w,h,sign,detail,kind='tail'){
+  const at=a=>z+sign*a
+  const redLens=kind==='tail',shade=redLens?0xe52b17:kind==='amber'?0xffa52f:0xffe6be,emit=redLens?[.25,.23,.94]:[.25,.19,.85]
+  b.box(seal,x,y,at(-.072),w+.025,h+.025,.027,.014,rubber)
+  for(const s of [-1,1]){
+    b.box(chrome,x,y+s*h*.49,at(-.005),w+.018,.025,.042,.007,alloy)
+    b.box(iron,x+s*w*.49,y,at(-.004),.027,h-.015,.041,.006,metal)
+  }
+  const cells=w>.45?4:3
+  for(let i=0;i<cells;i++){
+    const a=x+w*.84*((i+.5)/cells-.5)
+    b.box(0x9f4b39,a,y,at(-.029),w*.79/cells,h*.79,.025,.012,alloy)
+    b.box(shade,a,y,at(-.014),w*.67/cells,h*.58,.017,.007,emit)
+    if(detail===2){
+      b.box(0xff9a5d,a,y-h*.28,at(-.004),w*.65/cells,.012,.014,.002,[.23,.25,.35])
+      if(i<cells-1)b.box(iron,a+w*.42/cells,y,at(-.002),.009,h*.83,.018,0,metal)
+    }
+  }
+  if(detail===2)lenses.box(shade,x,y,at(.012),w*.91,h*.86,.019,.012,[0,.16,0])
+}
+// Formed relief strip, continuous along curved panel paths instead of
+// disconnected primitive cylinders. Radius is small enough to stay on the
+// existing outer envelope; joints use the same material and are rounded.
+function rail(b,col,points,r,finish,detail=2){
+  const curve=new T.CatmullRomCurve3(points.map(p=>V(...p)),false,'centripetal')
+  b.add(new T.TubeGeometry(curve,(points.length-1)*(detail===2?5:3),r,detail===2?7:5,false),col,0,0,0,finish)
+}
+function precisionBody(b,lenses,C,id,detail,pipes){
+  const ultra=detail===2
+  // Exhaust supports and heat shields stop before the shared unobstructed tip.
+  for(const {x,y,z} of pipes){
+    for(const a of [z-.29,z-.61]){
+      annulus(b,0xa2947e,x,y,a,[[.109,-.026],[.126,-.021],[.129,.018],[.109,.025]],16,metal)
+      b.box(iron,x,y+.127,a,.061,.095,.049,.008,metal)
+      if(ultra)fastener(b,x,y+.17,a,[0,1,0],.014)
+    }
+    if(ultra){
+      // A slotted shield spans the upper half of the rear pipe. It remains
+      // behind the rounded tip and does not change the flame origin.
+      const shield=new T.CylinderGeometry(.13,.13,.31,18,1,true,PI*.54,PI*.92).rotateX(PI/2)
+      b.add(shield,0x81766b,x,y,z-.43,metal)
+    }
+  }
+  if(id<2){
+    for(const s of [-1,1]){
+      // layered rocker flange, seal and recessed handle with end hardware
+      rail(b,0x272525,[[s*1.065,.568,-.77],[s*1.07,.561,0],[s*1.087,.58,.77]],.022,rubber,detail)
+      rail(b,chrome,[[s*1.086,.599,-.73],[s*1.072,.596,0],[s*1.096,.617,.77]],.010,alloy,detail)
+      b.box(seal,s*1.103,1.052,.473,.021,.065,.247,.015,rubber)
+      b.box(chrome,s*1.12,1.057,.466,.023,.024,.195,.008,alloy)
+      b.box(black,s*1.129,1.049,.52,.014,.018,.099,.003,rubber)
+      // windshield, side pane and roof surrounds, placed on the existing glass
+      rail(b,seal,[[s*.918,1.19,-1.085],[s*.866,1.405,-.817],[s*.809,1.602,-.538]],.017,rubber,detail)
+      rail(b,seal,[[s*.809,1.603,-.536],[s*.806,1.635,-.14],[s*.822,1.611,.49]],.015,rubber,detail)
+      rail(b,chrome,[[s*.931,1.193,-1.07],[s*.875,1.409,-.817],[s*.821,1.605,-.532]],.010,alloy,detail)
+      // mirror gasket and structural neck
+      b.box(seal,s*1.195,1.323,-.63,.196,.11,.015,.022,rubber)
+      b.box(0x9cb6b5,s*1.195,1.323,-.619,.167,.081,.008,.015,glass)
+      if(ultra){
+        fastener(b,s*1.113,1.052,.575,[s,0,0],.009)
+        // Raised hood edge follows the existing taper, not a second hood.
+        rail(b,C,[[s*.65,1.142,-2.27],[s*.75,1.188,-1.94],[s*.79,1.214,-1.58],[s*.80,1.193,-1.12]],.013,paint)
+        rail(b,seal,[[s*.996,1.093,2.25],[s*.967,1.144,2.08],[s*.967,1.185,1.85]],.010,rubber)
+        for(const z of [-1.47,1.47]){
+          const points=[]
+          for(let i=0;i<=8;i++){const a=i*PI/8;points.push([s*1.106,.571+.627*sin(a),z+.627*cos(a)])}
+          rail(b,seal,points,.018,rubber,detail)
+        }
+      }
+    }
+    if(id===0){
+      b.box(iron,-.97,1.222,1.884,.123,.064,.148,.012,metal)
+      if(ultra)for(const z of [1.84,1.932])fastener(b,-.97,1.263,z,[0,1,0],.013)
+    }else{
+      // Vega's long deck, chrome surround and pronounced roof seam.
+      for(const s of [-1,1])rail(b,seal,[[s*.78,1.681,.54],[s*.794,1.5,.96],[s*.82,1.223,1.714]],.017,rubber,detail)
+      if(ultra)for(let i=0;i<7;i++)b.box(0x353c3e,0,1.226,1.864-i*.035,1.4,.009,.012,.002,metal)
+    }
+  }
+  if(id===2){
+    for(const s of [-1,1]){
+      // Conform the trim to the actual ellipsoid instead of approximating
+      // the belt line with a loose spline that can float at the tapered ends.
+      for(const [a,shade,r,finish] of [[1.382,chrome,.010,alloy],[1.405,seal,.010,rubber]]){
+        const points=[]
+        for(let i=0;i<=16;i++){
+          const t=i*PI/16
+          points.push([s*(.904*sin(a)+.002)*sin(t),1.065+.721*cos(a),.271+(1.782*sin(a)+.002)*cos(t)])
+        }
+        rail(b,shade,points,r,finish,detail)
+      }
+      b.box(seal,s*.904,1.157,.19,.023,.067,.21,.012,rubber)
+      b.box(chrome,s*.918,1.161,.19,.026,.032,.17,.01,alloy)
+      if(ultra)fastener(b,s*.636,.765,2.226,[0,0,1],.017)
+    }
+    // Existing rear grille becomes separate, rigid slats with side mounts.
+    for(const s of [-1,1])b.box(iron,s*.32,1.306,1.858,.028,.21,.071,.008,metal,.36)
+    if(ultra)for(let i=0;i<4;i++)b.box(0x332929,0,1.27+i*.041,1.894,.59,.009,.016,0,metal,.36)
+  }
+  if(id===3){
+    b.box(iron,0,.732,-2.05,1.30,.155,.066,.025,metal)
+    if(ultra){
+      for(const x of [-.57,.57])for(const z of [-1.96,-1.14])fastener(b,x,1.022,z,[0,1,0],.017)
+      for(const x of [-.48,-.16,.16,.48])fastener(b,x,.732,-2.085,[0,0,-1],.017)
+    }
+    for(const s of [-1,1]){
+      const nodes=[[s*.94,.81,-1.8],[s*.74,1.735,-.26],[s*.74,1.835,.615],[s*.96,.86,1.832]]
+      for(let j=0;j<nodes.length;j++){
+        const [x,y,z]=nodes[j]
+        b.box(iron,x,y-.066,z,.178,.035,.157,.014,metal)
+        if(ultra){
+          for(const oz of [-.055,.055])fastener(b,x,y-.04,z+oz,[0,1,0],.016)
+          // Circumferential collar concentric to the joining tube.
+          const target=nodes[j===nodes.length-1?j-1:j+1]
+          const v=V(...target).sub(V(x,y,z)).normalize()
+          b.tube(0x77706a,[x,y,z],[x+.026*v.x,y+.026*v.y,z+.026*v.z],.081,.081,metal,12)
+        }
+      }
+      b.box(iron,s*.716,1.198,.61,.039,.096,.162,.012,metal)
+      if(ultra)for(const z of [-1,-.4,.2,.6])fastener(b,s*.777,1.187,z,[s,0,0],.014)
+      b.tube(iron,[s*.35,.72,1.95],[s*.62,.58,2.25],.049,.043,metal,9)
+      // The former floating tail lamps now have a gusseted chassis mount.
+      b.tube(iron,[s*.90,.86,1.83],[s*.838,.904,2.294],.036,.031,metal,9)
+      b.box(iron,s*.838,.904,2.302,.194,.117,.055,.012,metal)
+      if(ultra)fastener(b,s*.838,.951,2.316,[0,0,1],.012)
+      b.box(0x302b28,s*.56,.789,1.625,.26,.15,.41,.026,metal)
+      if(ultra)for(let i=0;i<4;i++)b.box(0x716355,s*.56,.867,1.50+i*.085,.239,.018,.042,.006,metal)
+    }
+    for(let i=0;i<5;i++)b.box(0x8e8272,0,.672+i*.078,1.975,.768,.012,.022,.003,metal)
+  }
+  if(id===4||id===5){
+    for(const s of [-1,1]){
+      rail(b,seal,[[s*.801,1.287,-1.35],[s*.824,1.56,-1.299],[s*.832,1.874,-1.203]],.018,rubber,detail)
+      rail(b,seal,[[s*.848,1.873,-1.18],[s*.863,1.879,-.5],[s*.866,1.866,.137]],.017,rubber,detail)
+      b.box(seal,s*.997,1.216,-.482,.025,.077,.198,.012,rubber)
+      b.box(chrome,s*1.011,1.229,-.482,.023,.026,.154,.008,alloy)
+      if(ultra){
+        rail(b,C,[[s*.887,1.288,-2.139],[s*.924,1.302,-1.95],[s*.93,1.303,-1.4]],.013,paint)
+        fastener(b,s*1.015,1.228,-.409,[s,0,0],.009)
+      }
+    }
+  }
+  if(id===4){
+    for(const s of [-1,1]){
+      for(const y of [1.01,2.28]){
+        b.box(0x605852,s*.944,y,2.489,.098,.064,.025,.008,metal)
+        if(ultra)for(const oz of [-.024,.024])fastener(b,s*.938,y+oz,2.506,[0,0,1],.012)
+      }
+      b.box(seal,s*.168,1.713,2.485,.19,.077,.022,.013,rubber)
+      b.box(chrome,s*.168,1.722,2.507,.152,.025,.026,.008,alloy)
+      for(const z of [.72,1.65]){
+        b.box(iron,s*.86,2.814,z,.106,.066,.148,.012,metal)
+        b.box(chrome,s*.982,2.708,z,.028,.12,.12,.011,alloy)
+        b.box(black,s*.999,2.708,z,.012,.062,.066,.004,rubber)
+        if(ultra)fastener(b,s*.882,2.861,z,[0,1,0],.015)
+      }
+      // Distinct molded luggage seam, not an extra suitcase.
+      rail(b,0x43332a,[[s*.22,2.748,.403],[s*.25,2.972,.46],[s*.57,2.985,.46],[s*.91,2.952,.46]],.013,metal,detail)
+      if(ultra)for(const z of [.61,1.76])b.box(0x563925,s*.57,2.968,z,.61,.025,.032,.007,metal)
+      b.box(iron,s*.38,1.337,2.503,.184,.131,.079,.014,metal)
+      if(ultra)fastener(b,s*.38,1.337,2.55,[0,0,1],.023)
+    }
+    // Spare wheel's external hub, clamping plate and actual lug pattern.
+    annulus(b,0x846e52,0,1.337,2.756,[[.109,-.014],[.18,-.008],[.229,.008],[.241,-.006]],24,metal)
+    if(ultra)for(let i=0;i<5;i++){const a=i*PI*2/5;fastener(b,.155*cos(a),1.337+.155*sin(a),2.747,[0,0,1],.024)}
+  }
+  if(id===5){
+    for(const s of [-1,1]){
+      rail(b,seal,[[s*.916,1.219,.204],[s*.983,1.131,.27],[s*.977,.77,.27]],.014,rubber,detail)
+      b.box(iron,s*.889,1.387,1.31,.026,.16,1.71,.008,metal)
+      if(ultra)for(const z of [.43,.85,1.3,1.73,2.07])fastener(b,s*.879,1.42,z,[-s,0,0],.012)
+      b.box(iron,s*.679,1.08,2.384,.22,.07,.046,.013,metal)
+      b.tube(chrome,[s*.765,1.08,2.403],[s*.593,1.08,2.403],.027,.023,alloy,10)
+      if(ultra){
+        fastener(b,s*.71,1.077,2.413,[0,0,1],.014)
+        b.box(iron,s*.773,.49,1.92,.133,.16,.71,.022,metal)
+        b.tube(0x7f766c,[s*.43,.46,1.73],[s*.77,.46,2.18],.043,.038,metal,8)
+      }
+      b.box(seal,s*.855,1.333,2.329,.087,.3,.026,.01,rubber)
+      b.box(chrome,s*.855,1.349,2.35,.04,.16,.023,.009,alloy)
+    }
+    if(ultra)for(const y of [1.207,1.252]){
+      // One formed bead seated into the tailgate. Unlike stacked trim
+      // strips it has no near-coplanar surfaces that can shimmer.
+      b.box(C,0,y,2.369,1.19,.029,.026,.008,[.47,.36,0])
+    }
+  }
 }
 
 function tireFinish(material,data,hero){
@@ -622,6 +1011,7 @@ let shadowTexture
 function pennant(b,root){
   b.tube(black,[-.968,1.052,1.884],[-1.001,2.797,2.011],.021,.009)
   b.tube(iron,[-.968,1.052,1.884],[-.968,1.433,1.921],.051,.032,metal)
+  if(!root)return
   const map=decal('pennant')
   const g=new T.PlaneGeometry(1,1,16,5)
   const m=new T.Mesh(g,new T.MeshBasicMaterial({map,side:T.DoubleSide}))
@@ -640,6 +1030,15 @@ function pennant(b,root){
 function contactMap(){
   return shadowTexture??=decal('contact')
 }
+export function precisionExterior(id,C,detail){
+  const b=new Batch(),lenses=new Batch(),pipes=tailpipes(id),collector=id===2&&detail===2?{collect:[]}:null
+  chassis(b,pipes,id===0,id===3,detail)
+  if(id<2)coupe(b,C,id,null,detail,lenses)
+  else rival(b,C,id,collector,detail,lenses)
+  if(id===0)pennant(b,null)
+  precisionBody(b,lenses,C,id,detail,pipes)
+  return {body:b.build(),lenses:lenses.parts.length?lenses.build():null,glass:collector?.collect[0]||null}
+}
 export function vehicle(scene,car,strata){
   const id=car.id,hero=id===0,C=car.t.paint
   const root=new T.Group(),body=new T.Group(),b=new Batch(),m=customFinish(strata,hero)
@@ -650,6 +1049,8 @@ export function vehicle(scene,car,strata){
   else rival(b,C,id,body)
   const flag=hero?pennant(b,body):null
   const mesh=b.mesh(body,m)
+  const baseBody=mesh.geometry
+  let highBody
   const tireMat=new T.MeshStandardMaterial({roughness:.66,metalness:.23,vertexColors:true})
   tireFinish(tireMat,m.userData.data,hero)
   const tires=new T.InstancedMesh(wheels[hero]??=wheel(hero),tireMat,4)
@@ -722,12 +1123,13 @@ export function vehicle(scene,car,strata){
   root.userData.reflectDistant=enabled=>{
     body.visible=tires.visible=!enabled
     if(springs)springs.visible=!enabled
+    root.userData.ultraGear?.reflect(enabled)
     lod.visible=enabled
   }
   // Draw the opaque car before the ground material. Covered pixels can fail
   // early depth testing instead of running the terrain shader behind it.
   mesh.renderOrder=tires.renderOrder=-2
-  return {root,body,pipes,mesh,tires,shade,update(c,time,d,level,show=true){
+  return {root,body,pipes,mesh,tires,shade,id,color:C,baseBody,baseTire:tires.geometry,springs,update(c,time,d,level,show=true){
     if(coatCar!==c){
       coatCar=c;coatTime=time
       wetLocal.value.set(0,0,0,0);mudLocal.value.set(0,0,0,0)
@@ -735,6 +1137,15 @@ export function vehicle(scene,car,strata){
     updateWheelCoat(wetLocal.value,mudLocal.value,c,clamp(time-coatTime,0,.25))
     coatTime=time
     root.visible=show&&d<254;shade.visible=show&&d<85
+    if(!root.userData.ultraGear){
+      if(level===2&&root.visible&&(hero||d<(mesh.geometry===highBody?19:16))){
+        if(!highBody)highBody=precisionExterior(id,C,1).body
+        mesh.geometry=highBody
+      }else if(highBody){
+        mesh.geometry=baseBody
+        if(level!==2){highBody.dispose();highBody=null}
+      }
+    }
     if(!root.visible)return
     const near=hero||d<[19,30,39,55][level]
     lod.visible=!near
@@ -757,6 +1168,7 @@ export function vehicle(scene,car,strata){
     mesh.castShadow=hero||d<16+level*5
     tires.visible=near
     if(springs)springs.visible=near
+    root.userData.ultraGear?.update(c,body.rotation.x,d,near)
     if(near){
       tires.castShadow=level>1&&(hero||d<12)
       for(let i=0;i<4;i++){

@@ -2,6 +2,10 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Advanced Ultra exterior precision
+
+The local detailed-car tier deliberately adds visible geometry. At identical 640 × 360 software wide-pack captures Ultra p50 increased 360.1 → 393.6 ms and the separate 60-frame p95 increased 1071.5 → 1272.3 ms. This is not a native mobile FPS claim; graphics cost and thermal behavior need a physical iPhone 15 Pro Max/desktop GPU check. High explicit-fence repeats did not reproduce the larger unfenced tail. Geometry/resource counts and original Low/Medium captures restore; actual GPU allocation/VRAM is not exposed. The low-resolution simulated sequence shows less louver shimmer, not proof of artifact-free physical display. Xcode simulators/native Safari unavailable on Linux; existing WPE software limitations remain. No automatic or manual publication from this branch.
+
 ## Car exterior detail
 
 Local body and tire dirt samples the existing per-wheel mask at render time; it is a cosmetic approximation, not a fluid or paint-deposition simulation. The paired photos use identical temporary diagnostic camera targets in the actual game scene, and the moving comparison uses the uninstrumented production build. Linux software-rendered Chromium/WebKit does not establish real iPhone render speed, hardware chrome shimmer, native Safari quality or physical GPU memory. Full-resolution and low-resolution captures are visual checks; they are not display-latency measurements.
