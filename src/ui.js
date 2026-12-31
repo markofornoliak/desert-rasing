@@ -24,24 +24,88 @@ export function input(actions){
   document.body.classList.toggle('touch',coarse)
   const bound={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',KeyA:'left',ArrowLeft:'left',ArrowRight:'right',KeyD:'right',Space:'drift',ShiftRight:'boost',ShiftLeft:'boost',KeyN:'boost'}
   // Each keyboard code (string) and pointer ID (number) owns its hold independently.
-  const held=new Map(),pressed=new Set()
+  const held=new Map(),pressed=new Set(),captures=new Map()
   const buttons=[...document.querySelectorAll('#touch button')]
+  const zone=$('#touch .left'),left=zone.querySelector('[data-key=left]'),right=zone.querySelector('[data-key=right]')
+  let midpoint=0,landscape=innerWidth>innerHeight
   function refresh(){
     pressed.clear()
     for(const key of held.values())pressed.add(key)
     for(const b of buttons)b.classList.toggle('down',pressed.has(b.dataset.key))
   }
   function release(e){
+    if(e.pointerId!==undefined){
+      // A late lostpointercapture from a previous owner must not clear a
+      // different hold, including a pedal or a second steering finger.
+      const owner=captures.get(e.pointerId)
+      if(owner!==e.currentTarget||e.type==='lostpointercapture'&&e.target!==owner)return
+      captures.delete(e.pointerId)
+    }
     if(held.delete(e.pointerId??e.code))refresh()
   }
-  for(const b of buttons){
-    b.onpointerdown=e=>{
-      e.preventDefault()
-      held.set(e.pointerId,b.dataset.key);refresh()
-      b.setPointerCapture(e.pointerId)
+  function clearPointers(){
+    const active=[...captures]
+    captures.clear()
+    for(const [id,owner] of active){
+      held.delete(id)
+      if(owner.hasPointerCapture(id))owner.releasePointerCapture(id)
     }
+  }
+  function measure(){
+    const a=left.getBoundingClientRect(),b=right.getBoundingClientRect()
+    midpoint=(a.left+a.right+b.left+b.right)*.25
+  }
+  function direction(x,prior){
+    // WebKit can quantize pointer coordinates to whole CSS pixels. Compare
+    // with the nearest representable midpoint for those events; fractional
+    // coordinates still use the exact geometric midpoint.
+    const center=Number.isInteger(x)?Math.round(midpoint):midpoint
+    return x<center?'left':x>center?'right':prior
+  }
+  function capture(e,owner,key){
+    e.preventDefault()
+    if(!actions.driving()||captures.has(e.pointerId))return
+    // Capture belongs to the individual pointer, not to one global thumb.
+    // Midpoint starts have ownership but no pressed key until they move.
+    captures.set(e.pointerId,owner)
+    try{owner.setPointerCapture(e.pointerId)}
+    catch{captures.delete(e.pointerId);return}
+    if(key)held.set(e.pointerId,key)
+    refresh()
+  }
+  zone.onpointerdown=e=>{
+    if(!actions.driving())return
+    measure()
+    capture(e,zone,direction(e.clientX))
+  }
+  zone.onpointermove=e=>{
+    if(captures.get(e.pointerId)!==zone||!actions.driving())return
+    // Some engines deliver the next move before lostpointercapture bubbles.
+    // Never steer from a pointer whose capture has already been released.
+    if(!zone.hasPointerCapture(e.pointerId)){release(e);return}
+    e.preventDefault()
+    const prior=held.get(e.pointerId),next=direction(e.clientX,prior)
+    if(next===prior)return
+    if(next)held.set(e.pointerId,next)
+    else held.delete(e.pointerId)
+    refresh()
+  }
+  zone.onlostpointercapture=zone.onpointerup=zone.onpointercancel=release
+  for(const b of buttons){
+    if(zone.contains(b))continue
+    b.onpointerdown=e=>capture(e,b,b.dataset.key)
     b.onlostpointercapture=b.onpointerup=b.onpointercancel=release
   }
+  const relayout=()=>{
+    const next=innerWidth>innerHeight
+    if(next!==landscape){landscape=next;clearPointers();refresh()}
+    // Only on layout changes or initial contact; pointermove never reads layout.
+    if([...captures.values()].includes(zone))measure()
+  }
+  addEventListener('resize',relayout)
+  window.visualViewport?.addEventListener('resize',relayout)
+  addEventListener('orientationchange',()=>{clearPointers();refresh()})
+  if(typeof ResizeObserver==='function')new ResizeObserver(relayout).observe(zone)
   window.addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey)return
     if(e.code in bound&&actions.driving()){
@@ -56,7 +120,7 @@ export function input(actions){
   window.addEventListener('keyup',release)
   for(const k of ['contextmenu','gesturestart','gesturechange','gestureend'])document.addEventListener(k,e=>e.preventDefault(),{passive:false})
   return {
-    clear(){held.clear();refresh()},
+    clear(){clearPointers();held.clear();refresh()},
     get(p){
       const turn=Number(pressed.has('right'))-Number(pressed.has('left'))
       return {turn:steering(p,turn,pressed.has('drift'),options.assist),gas:+(pressed.has('gas')||coarse&&pressed.has('boost')&&!pressed.has('brake')),brake:+pressed.has('brake'),drift:pressed.has('drift'),nitro:pressed.has('boost')}

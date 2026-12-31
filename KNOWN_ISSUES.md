@@ -2,6 +2,10 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Touch arrow sliding
+
+A steering hold starts only inside the padded region; normal pointer capture keeps that finger's command while it crosses the buttons. Opposite simultaneous steering holds cancel as before, and the same-direction command survives release of one hold. Fractional device coordinates use the geometric midpoint; integer-valued pointer coordinates use its nearest CSS pixel. Chromium CDP touch and WebKit mouse pointer plus keyboard throttle are simulated tests, not evidence of physical two-thumb comfort or latency on iPhone Safari.
+
 ## Inelastic contact response
 
 - The legacy body-axis overlap envelope is intentionally retained to avoid changing collision timing or road width. The normal impulse uses both cars' world velocities but the geometric envelope is still an approximation, not a full rigid-body mesh solver. Cars use equal masses, no angular contact impulse, and bounded overlap/velocity sweeps; complex simultaneous multi-object contact can retain a small residual.

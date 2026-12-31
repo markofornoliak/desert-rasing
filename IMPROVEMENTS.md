@@ -2,6 +2,10 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Touch arrow follow-up
+
+On a physical iPhone, hold gas and slide across the midpoint in both directions without lifting. Try the 8 px near miss, a distant touch, cancel and rotate both landscape orientations. Compare actual finger comfort and response with the [simulated measurements](BENCHMARKS.md#touch-arrow-sliding). Keep the original arrow arrangement and physics; no wheel or tilt mode in this pass.
+
 ## Inelastic contact follow-up
 
 On physical devices, replay a shallow wall slide, a head-on stop and a faster rival pushing from behind. Compare measured frame intervals and the first second after the impact at identical graphics settings. Verify the short stone/metal sounds, existing dents and cactus pieces without a chassis-camera kick. Keep native Safari and phone-speaker observations separate from the [simulated tests](BENCHMARKS.md#inelastic-contact-response).

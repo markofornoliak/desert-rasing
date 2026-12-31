@@ -92,6 +92,9 @@ progress::-webkit-progress-value{background:var(--accent)}
 #touch{display:none}
 .touch #touch,.touch #touch>div{display:flex;align-items:end;gap:clamp(10px,1.3vw,26px)}
 .touch #touch{position:absolute;bottom:var(--b);left:var(--l);right:var(--r);justify-content:space-between;--ctrl:clamp(51px,min(8.7vw,18vh),105px)}
+/* Steering hit region includes the gap and a 12 CSS-pixel outer margin.
+   Negative margins cancel the layout padding: the visible buttons stay put. */
+.touch #touch>.left{padding:12px;margin:-12px;pointer-events:auto;touch-action:none}
 #touch button{width:var(--ctrl);height:var(--ctrl);border-radius:24%;background:#23130d75;border:1.7px solid #fff3dc99;font-size:calc(var(--ctrl)*.38);transition:none;position:relative;color:white}
 #touch button[data-key=gas]{height:calc(var(--ctrl)*1.37);background:#ff5515d9;border-color:#ffc492;transform:skewX(-5deg)}
 #touch button[data-key=brake]{transform:skewX(-5deg)}

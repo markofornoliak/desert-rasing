@@ -2,6 +2,49 @@
 
 [Published game](https://markofornoliak.github.io/desert-rasing/)
 
+## Touch arrow sliding
+
+Base: clean main `6793ebb` (the previously verified and published contact tree). Node 24.24.0, Chromium 143.0.7499.0 with CDP multi-touch and SwiftShader, Linux WebKit 26.0 software renderer. Production builds were served under `/desert-rasing/`; the measurements below are simulated, not a physical phone test.
+
+### Input and wheel response
+
+Matched 844 × 390 CSS-pixel viewport, steering assist disabled so the reported `qa.state.input.turn` is the raw command before 120 Hz smoothing. Gas stays held throughout each path. The before/after [isolated touch regression](tests/steering-arrows.js) gives 19 intended failures on the old build in each mode and zero failures in each updated test (42 observations each).
+
+| Offset from midpoint, CSS px | Raw before | Raw after | Gas before / after | Steer before / after, after 0.1 s at each point |
+|---|---:|---:|---:|---:|
+| +40 | +1 | +1 | 1 / 1 | +0.553584 / +0.553584 |
+| +2 | +1 | +1 | 1 / 1 | +0.800713 / +0.800713 |
+| 0 | +1 | +1 | 1 / 1 | +0.911035 / +0.911035 |
+| −2 | +1 | −1 | 1 / 1 | +0.960285 / −0.146884 |
+| −40 | +1 | −1 | 1 / 1 | +0.982270 / −0.619156 |
+
+Mirroring the path, the raw command goes −1, −1, −1, +1, +1. The initial centered touch stays neutral until movement; both 8 px near misses now register, the 25 px distant tap does not. Opposite simultaneous steering fingers cancel, two fingers on the same side preserve that command if the other capture is lost. Cancellation, pause, blur and rotation clear held pointers. Independent keyboard aliases remain held until their own keyup. All 16 pointer moves in the measured forward and mirrored paths made zero button-rectangle reads. Visible button/pedal rectangles are identical before/after in landscape and portrait. The same 0.2 s keyboard/touch command yields identical steer 0.800713, position and velocity in Arcade and Realistic (2.129835 and 1.888631 m/s respectively).
+
+The first implementation exposed a delayed lost-capture event: a move could change a released pointer. The final guard checks actual capture ownership before acting. WebKit's integer mouse coordinate at center 109.422 was reported as CSS pixel 109; its nearest representable midpoint now retains the prior command, with the exact geometric midpoint still used for fractional coordinates. The [WebKit pointer test](tests/steering-webkit.js) passes all 19 observations with an independent keyboard throttle, but does not emulate two physical touch fingers. The wheel mesh uses the unchanged `-steer*0.421` rad; at −2 px after 0.1 s the calculated front-wheel rotation changes from −23.16° (old, still right) to +3.54° (corrected, left), not a change to the steering model. The short comparison video includes actual app frames and raw input/wheel state.
+
+### Regression and timing
+
+Full Node suite 79/79 before and after. `npm run bench` three deterministic Arcade races: identical 12,092 two-tick samples, six times, lap times and peak 168.95 km/h. p50 0.0353–0.0375 → 0.0364–0.0388 ms, p95 0.0992–0.1198 → 0.0613–0.0655 ms; no physics speedup claim. Final Chromium and WebKit controls, reliability, visual, live and benchmark tour passed, with identical base course times in both modes, 6/6 drivers, three laps, 36 gates, no recoveries and unchanged saved race records. Final race times match the preceding release:
+
+| Car | Arcade s | Realistic s |
+|---|---:|---:|
+| You | 185.283 | 215.325 |
+| Vega | 176.950 | 212.042 |
+| Rook | 176.625 | 211.050 |
+| Jett | 174.125 | 212.608 |
+| Bishop | 201.525 | 222.317 |
+| Flint | 183.633 | 209.742 |
+
+Serial Medium 640×360 profiles, ABBA, two warm-ups and ten measured readbacks per view (pairs shown in run order):
+
+| Scene | Complete median before ms | After ms | Complete p95 before | After | Draw calls | Triangles |
+|---|---:|---:|---:|---:|---:|---:|
+| Menu | 38/29 | 35/33 | 51/54 | 49/41 | 27/27 → 27/27 | 139210/139210 → 139210/139210 |
+| Grid | 39/38 | 39/39 | 108/69 | 43/44 | 124/124 → 124/124 | 328590/328590 → 328590/328590 |
+| Dust | 45/43 | 45/46 | 88/50 | 50/57 | 116/116 → 116/116 | 376772/376772 → 376772/376772 |
+
+All geometry/texture counts match, as do calls and triangles for all three views. Short software-rendered timings fluctuate; no stable regression was observed in this isolated comparison, and no FPS or GPU claim is made for native Safari/iPhone. WebKit masks its renderer string as Apple GPU; GPU timings and JS heap unavailable. Final `npm test`, `npm run bench`, `npm run build` and every listed functional/profile/tour check passed; the existing Vite chunk-size warning remains. No wheel/tilt mode or physics changes.
+
 ## Inelastic contact response
 
 Baseline: clean main `d05d9d28`. Node 24.24.0, x64 cloud CPU; Chromium 143.0.7499.0 (SwiftShader) and Linux WebKit 26.0 (software rendering, masked "Apple GPU" string is not hardware evidence). All production runs used `/desert-rasing/`. These are simulated measurements, not physical-device tests.

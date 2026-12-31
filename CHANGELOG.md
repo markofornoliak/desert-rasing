@@ -1,5 +1,11 @@
 # Dust Rush changes
 
+## Touch arrow sliding
+
+- Keep the existing arrow artwork and button positions. The steering zone includes the gap and 12 CSS pixels of forgiving outer padding; touches farther away are not captured.
+- Capture each steering pointer independently. Direction follows the midpoint between the actual button centers, retaining the previous direction at the midpoint (or remaining neutral on an initial centered press). Whole-pixel pointer coordinates use the nearest representable midpoint. No layout read on pointer moves.
+- Clear touch holds on cancel, lost capture, pause, blur and rotation. Preserve independent pedals, keyboard aliases, steering assist and the unchanged physics smoothing. Added focused [CDP touch](tests/steering-arrows.js) and [WebKit pointer](tests/steering-webkit.js) checks.
+
 ## Inelastic contact response
 
 - Preserve the existing car contact envelope, track limits and three scenery discs. Resolve penetration separately from normal velocity, use world axes for both cars and zero restitution. Equal-mass closing cars share the normal velocity; separating overlaps get no impulse. Bound the position and velocity sweeps for a compressed pack.
