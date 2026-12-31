@@ -1,5 +1,10 @@
 # Dust Rush changes
 
+## Frame pacing: particle lighting
+
+- Evaluate the affine aerial-perspective transfer and Ultra's per-plume cliff light at the billboard vertices instead of every transparent pixel. Preserve particle positions, density, alpha, color, count, scenery, quality and resolution. No physics or Auto controller changes.
+- Added fixed-input [frame pacing](tests/frame-pacing.js) and [input response](tests/frame-input.js) measurements; retain cold first draw separately from warmed repeats.
+
 ## Desktop startup diagnosis
 
 - Added a classic HTML boot guard with actionable Retry for module download, parse and evaluation failures, and distinguish context, required resource, shader and first-frame errors before enabling Start.

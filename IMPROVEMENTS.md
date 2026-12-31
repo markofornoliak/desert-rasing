@@ -2,6 +2,10 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Frame pacing follow-up
+
+Repeat the fixed [particle-pass study](BENCHMARKS.md#frame-pacing-particle-lighting) with a real iPhone/Mac/Windows GPU, cold then after 20 minutes of sustained racing. Measure visible Auto separately from readback; inspect the ford mirror-refresh tail, cliff geometry, physical input-to-photon timing and actual GPU memory. Investigate intermittent Linux WPE reflections independently; do not lower resolution or hide scenery to obtain favorable comparisons.
+
 ## Desktop startup follow-up
 
 On physical Catalina and Windows 11, record OS, exact browser version and actual WebGL 2 renderer before diagnosing launch. Follow the first failed stage in the [startup checks](BENCHMARKS.md#desktop-startup-diagnosis). Repeat with an available supported browser and browser-default graphics request, without weakening browser security. Test a real QWERTY and AZERTY keyboard, audio unlock, context recovery and a sustained phone race. Use the same quality, inputs and camera for frame comparisons.

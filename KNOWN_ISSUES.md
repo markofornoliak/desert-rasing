@@ -2,6 +2,10 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Frame pacing
+
+Repeated 640 x 360 software Chromium measurements reduced dense-dust render/fence cost without changing captured pixels or submitted geometry. The Linux WPE backend has an intermittent dark car-reflection variant also reproduced on the unchanged approved base with identical camera, state and buffer. Cross-build strict Ultra image-hash checks can fail if the two pages get different variants; both variants have been observed on both builds, with matched raw captures exactly identical. High restoration within a build passes. No native iPhone, Mac or Windows GPU, physical display latency, temperatures or VRAM verified. Rocks, mirror refresh spikes and cold shader compilation remain separate costs.
+
 ## Desktop startup
 
 WebGL 2 remains mandatory. The game reports a failed module, context, required asset, shader or initial frame and offers Retry. The configured Vite target is Safari 15.4, not a guarantee of Catalina graphics support. An actual Linux Firefox 146.0.1 headless context returned null for both preferred and browser-default requests; the new failure screen worked, but no frame or audio was available. Chromium 128/143 and Linux WPE WebKit 26.0 rendered successfully using software backends. Physical Catalina, Windows 11 and iPhone Safari, GPU/driver compatibility, sustained performance and speakers remain unverified. No user-agent substitution or WebGL 1 path is used.

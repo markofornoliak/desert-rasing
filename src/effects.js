@@ -135,11 +135,19 @@ export function atmosphere(scene,world,models){
   geo.setAttribute('iPos',a);geo.setAttribute('iState',b);geo.instanceCount=0
   const plumes=new T.Mesh(geo,new T.ShaderMaterial({uniforms:world.global,transparent:true,depthWrite:false,
     vertexShader:`
+    #include <basin_light>
     attribute vec4 iPos,iState;
-    varying vec2 fogUV;varying vec4 state;varying float sun;varying vec3 plume;
-    uniform vec3 sunlight;
+    varying vec2 fogUV;varying vec4 state;varying float sun;
+    varying vec3 airOffset;varying float airGain,plumeLight;
+    uniform float quality;
     void main(){
-      fogUV=uv;state=iState;plume=iPos.xyz;
+      fogUV=uv;state=iState;
+      // The billboard's world-space plume centre is identical at all four
+      // vertices. Aerial perspective is two affine mixes of lit radiance:
+      // evaluate its offset and gain here, not for every overlapping pixel.
+      airOffset=desertAir(vec3(0.),iPos.xyz);
+      airGain=desertAir(vec3(1.),iPos.xyz).r-airOffset.r;
+      plumeLight=quality>2.5?cliffLight(iPos.xyz):1.;
       vec4 v=viewMatrix*vec4(iPos.xyz,1.);
       v.xy+=position.xy*iPos.w*vec2(1.25,1.);
       sun=max(0.,dot(sunlight,normalize(iPos.xyz-cameraPosition)));
@@ -148,9 +156,10 @@ export function atmosphere(scene,world,models){
       gl_Position=projectionMatrix*v;
     }`,
     fragmentShader:`
-    #include <basin_light>
+    uniform vec3 skyFlux,sunFlux;
     uniform sampler2D strata;uniform float time,quality;
-    varying vec2 fogUV;varying vec4 state;varying float sun;varying vec3 plume;
+    varying vec2 fogUV;varying vec4 state;varying float sun;
+    varying vec3 airOffset;varying float airGain,plumeLight;
     void main(){
       vec2 p=fogUV*2.-1.;
       if(state.x<.002||dot(p,p)>1.35)discard;
@@ -164,11 +173,10 @@ export function atmosphere(scene,world,models){
       if(state.y==4.)c=vec3(1.72,.87,.325);
       vec3 lit=c*(skyFlux+sunFlux*vec3(.45,.76,1.38));
       if(quality>2.5){
-        float direct=cliffLight(plume);
-        vec3 scattering=skyFlux+direct*sunFlux*(.15+.52*pow(sun,6.));
+        vec3 scattering=skyFlux+plumeLight*sunFlux*(.15+.52*pow(sun,6.));
         if(state.y==0.||state.y==4.)lit=vec3(1.19,.67,.29)*scattering*(.67+.56*n.g);
       }
-      gl_FragColor=vec4(desertAir(lit,plume),state.x*den*den*(.61+.62*n.b));
+      gl_FragColor=vec4(lit*airGain+airOffset,state.x*den*den*(.61+.62*n.b));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
