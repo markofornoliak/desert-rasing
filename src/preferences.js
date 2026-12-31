@@ -2,7 +2,7 @@ const flags=['haptics','sound','auto','realistic','stats','assist','shake']
 const record=name=>name==='best'||name==='bestRealistic'
 
 function valid(name,value){
-  if(name==='touchMode')return value==='arrows'||value==='wheel'
+  if(name==='touchMode')return value==='arrows'||value==='wheel'||value==='tilt'
   if(name==='pedals')return value==='left'||value==='right'
   if(name==='level')return Number.isInteger(value)&&value>=0&&value<=3
   if(record(name))return Number.isFinite(value)&&value>0

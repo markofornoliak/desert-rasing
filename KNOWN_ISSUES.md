@@ -2,6 +2,10 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Opt-in tilt steering
+
+Tilt requires a secure context and device orientation data; ordinary HTTP LAN preview falls back to arrows, not a browser-security workaround. Permission denial, missing/invalid data or no fresh sample for 650 ms clears motion input and restores arrows; the selected preference and Center/retry remain available. On a pause, the calibrated angle is only held in memory; Center and rotation require a new steady sample. Actual iPhone 15 Pro Max sensor signs, comfort, jitter and permission UI are not confirmed by Linux Chromium/WPE WebKit simulated events. A one-minute physical-device protocol accompanies the evidence, to run only on a trusted HTTPS build.
+
 ## One-thumb touch wheel
 
 The wheel reports a normalized input immediately; the existing vehicle steering smoothing and optional assist still determine physical steering. At the hub the command is retained until a fresh valid angle is available; releasing the pointer returns the wheel command to neutral. The wheel is a single steering pointer, not a two-finger gesture. The branch has no tilt mode. Chromium CDP touch and WebKit pointer/keyboard are simulated checks, not a physical iPhone thumb-comfort or display-latency measurement.

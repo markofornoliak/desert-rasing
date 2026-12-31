@@ -59,7 +59,7 @@ const expect=async(label,want,gas=1,advance=0,tolerance=.025)=>{
 async function setOptions(mode,side){
   await pause();await action('settings')
   const g=await rects()
-  if(g.mode!==mode)await action('touchMode')
+  if(g.mode!==mode)await action('touch-'+mode)
   if(g.pedals!==side)await action('pedals')
   await action('back');await resume()
 }
@@ -162,7 +162,7 @@ try{
   await p.setViewportSize({width:640,height:360});await layout('small landscape left','left')
   await p.setViewportSize({width:1024,height:768});await layout('tablet left','left')
   await p.setViewportSize({width:844,height:390});await layout('landscape restored','left')
-  await pause();await action('settings');await action('touchMode');await action('back');await resume()
+  await pause();await action('settings');await action('touch-arrows');await action('back');await resume()
   const a=await layout('paused switch arrows left pedals','left','arrows')
   await p.keyboard.down('KeyW');await p.mouse.move(a.right.cx,a.right.cy);await p.mouse.down()
   await expect('mirrored arrows right',1);await p.mouse.up()
@@ -178,7 +178,7 @@ try{
   denied.on('pageerror',e=>deniedErrors.push(e.message))
   await denied.addInitScript(()=>{for(const key of ['getItem','setItem'])Object.defineProperty(Storage.prototype,key,{value(){throw Error('denied')}})})
   await denied.goto(URL+'?qa');await denied.waitForSelector('#start:enabled',{timeout:90000})
-  await denied.evaluate(()=>{document.querySelector('#settings').click();document.querySelector('[data-action=touchMode]').click();document.querySelector('[data-action=pedals]').click();document.querySelector('[data-action=back]').click();document.querySelector('#start').click();qa.setGrid()})
+  await denied.evaluate(()=>{document.querySelector('#settings').click();document.querySelector('[data-action=touch-wheel]').click();document.querySelector('[data-action=pedals]').click();document.querySelector('[data-action=back]').click();document.querySelector('#start').click();qa.setGrid()})
   assert.deepEqual(await denied.evaluate(()=>[document.querySelector('#touch').dataset.steering,document.querySelector('#touch').dataset.pedals,document.querySelector('#wheel').hidden]),['wheel','left',false])
   await denied.reload();await denied.waitForSelector('#start:enabled',{timeout:90000})
   assert.deepEqual(await denied.evaluate(()=>[document.querySelector('#touch').dataset.steering,document.querySelector('#touch').dataset.pedals]),['arrows','right'])

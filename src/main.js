@@ -253,17 +253,17 @@ async function launch(){
     mode=m;document.body.dataset.mode=m
     $('#menu').hidden=m!=='menu';$('#hud').hidden=m==='menu'||m==='results'
   }
-  function start(){
+  function start(event){
     if(contextLost)return
     motor.activate(options.sound)
     motor.reset()
     race=new Race(options.realistic,world.field);snap();dust.reset();water.clear();keys.clear()
-    wait=4.35;last=0;frozen=false;setMode('intro')
+    wait=4.35;last=0;frozen=false;setMode('intro');keys.activateTilt(event)
     autoQuality.reset();meter.reset();ui.close();hud(race,wait,0)
   }
-  function resume(){
+  function resume(event){
     if(contextLost)return
-    motor.activate(options.sound);frozen=false;keys.clear();last=0;meter.reset()
+    motor.activate(options.sound);frozen=false;keys.clear();keys.activateTilt(event);last=0;meter.reset()
   }
   function home(){
     dust.reset();water.clear();setMode('menu');keys.clear();last=0;wait=0;frozen=false
@@ -276,16 +276,16 @@ async function launch(){
   function recover(){
     if(!benchmark&&mode==='race'&&!frozen){race.recover();snap()}
   }
-  function escape(){
+  function escape(event){
     if(benchmark)return
     if(ui.visible()){
       if(ui.submenu())ui.back()
-      else if(frozen){ui.close();resume()}
+      else if(frozen){ui.close();resume(event)}
       else if(mode==='results'){ui.close();home()}
     }else pause()
   }
-  function changed(key){
-    if(key==='touchMode'||key==='pedals')keys.layout()
+  function changed(key,event){
+    if(key==='touchMode'||key==='pedals'){keys.layout();if(key==='touchMode'&&options.touchMode==='tilt')keys.centerTilt(event)}
     if(key==='sound')motor.activate(options.sound&&!frozen)
     if(key==='auto'||key==='level'){
       autoQuality.reset()
@@ -293,8 +293,8 @@ async function launch(){
     }
     $('#stats').hidden=!options.stats
   }
-  keys=input({driving:()=>!frozen&&(mode==='race'||mode==='intro'),menu:()=>mode==='menu'&&!ui.visible(),start,escape,recover})
-  ui=panels({start,resume,home,pause,recover,changed,paused:()=>frozen,closed:()=>{}})
+  keys=input({driving:()=>!frozen&&(mode==='race'||mode==='intro'),menu:()=>mode==='menu'&&!ui.visible(),start,escape,recover,tiltChanged:()=>ui?.refreshTilt()})
+  ui=panels({start,resume,home,pause,recover,changed,paused:()=>frozen,closed:()=>{},centerTilt:event=>{if(frozen||mode==='menu')keys.centerTilt(event)},tiltStatus:()=>keys.tiltStatus()})
   const background=()=>{keys.clear();pause();motor.activate(false);last=0}
   addEventListener('blur',background)
   document.addEventListener('visibilitychange',()=>{
@@ -421,7 +421,7 @@ async function launch(){
   if(qa)window.qa={get camera(){return [...camera.matrixWorld.elements,...camera.projectionMatrix.elements]},get info(){return meter.read()},reset:()=>meter.reset(),get state(){
     const c=race.player
     return {broken:race.breaks?.count,mode,frozen,realistic:race.realistic,wait,time:race.time,input:keys.get(c),
-      d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,
+      d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,tilt:keys.tiltStatus(),
       rpm:c.rpm,gear:c.gear,engine:motor.engine?.node.constructor.name,
       audio:motor.ctx?.state,wet:c.wet,quality,lost:contextLost,renderer:gl.getParameter(gl.RENDERER)}
   },omit:pass=>{
@@ -460,6 +460,7 @@ async function launch(){
   },quality:selectQuality,setGrid:()=>{wait=-1;setMode('race');snap()},
   lose:()=>{const l=gl.getExtension('WEBGL_lose_context');if(!l)return false;l.loseContext();setTimeout(()=>l.restoreContext(),300);return true}}
   addEventListener('pagehide',e=>{
+    keys.clear()
     if(e.persisted){background();return}
     disposed=true;cancelAnimationFrame(frameId)
     ultra?.dispose()

@@ -2,6 +2,14 @@
 
 [Published game](https://markofornoliak.github.io/desert-rasing/)
 
+## Opt-in tilt steering
+
+Node 24.24.0, Linux Chromium 143.0.7499.0 and WPE WebKit 26.0. Mocked DeviceOrientationEvent stream and permission responses; real browser pointer/keyboard, Chromium CDP touch; simulated iPhone-size 932×430. Both Arcade and Realistic in both engines pass, including the opposite landscape axes, legacy -90 versus conflicting modern angle, centered dead zone, fast sensor command, stale/invalid/absent/denied/insecure fallback, blocked storage, trusted permission only, pause Center, background, both pedal positions and release while sliding. A forward brake swipe produces physical drift when tilt is applied; a reverse swipe gives no drift or reverse command, returning restores brake. Gas swipe enables boost and keeps gas; stale fallback retains the independent gas hold and clears Nitro. At 60 simulated seconds, finite manual inputs remain live. Not a real phone test.
+
+`npm test`: 89/89. `npm run bench`: three matched deterministic repeats, all unchanged. `npm run build`: pass. `npm run check:browser -- tilt touch-wheel steering-arrows controls frame-input reliability` (Chromium; REALISTIC=1 for focused tests), `npm run check:browser -- --browser webkit tilt touch-wheel steering-webkit controls live` pass. Matched old/new arrow traces 42/mode and wheel traces 33/mode, including geometry, raw and actual steering/velocity/progress, are exactly equal. All six finishers and three laps both modes unchanged; no recovery.
+
+Three isolated AB/BA/AB fixed Medium 640×360 replay pairs: grid/dust JPEGs byte-identical in all six captures; camera and draw geometry match. Readback interval median-of-p50 205.9 → 197.9 ms, p95 248.0 → 232.7 ms; CPU 2.7 → 2.5 ms, GPU 185.77 → 188.08 ms (9 samples/run), missed 60-Hz refreshes median 125 → 126. Each sampled draw submits 116 calls/364584 triangles; 174 geometries/18 textures. Individual timing deltas vary in sign; no normal display FPS or new performance gain asserted. Hardware check pending: one-minute iPhone 15 Pro Max HTTPS protocol in evidence.
+
 ## One-thumb touch wheel
 
 Node 24.24.0, Linux Chromium 143.0.7499.0 (CDP touch, mouse and keyboard) and WPE WebKit 26.0 (mouse + keyboard), software-rendered. Default arrows remain geometrically and numerically identical: 42 matched trace samples per mode, including aliases, midpoint, near-miss and unrelated gas. A wheel and keyboard full-lock input over 0.2 s give identical steer (0.8007131416), speed, progress, RPM and gear in each mode.

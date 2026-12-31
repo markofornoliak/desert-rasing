@@ -1,0 +1,53 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {normalizeScreen,orientationAngle,screenRoll,normalizedTilt,tiltSignal,tiltStale,pedalSlide,slideCommands} from '../src/tilt.js'
+const near=(a,b,tol=1e-10)=>assert.ok(Math.abs(a-b)<tol,`${a} vs ${b}`)
+test('world-up projection: lowering screen left is negative in both landscapes',()=>{
+  // The screen-right basis is -device-y for drawn +90 and +device-y for -90.
+  near(screenRoll(-20,35,90),-20);near(screenRoll(20,-35,90),20)
+  near(screenRoll(20,35,270),-20);near(screenRoll(-20,-35,-90),20)
+  near(screenRoll(0,-20,0),-20);near(screenRoll(0,20,180),-20)
+  assert.equal(normalizeScreen(-90),270);assert.equal(normalizeScreen(45),null)
+  assert.equal(orientationAngle(-90,90),270);assert.equal(orientationAngle(undefined,90),90)
+  for(const sample of [[null,0,90],[0,null,90],[181,0,90],[0,91,90],[0,0,null],[NaN,0,90]])
+    assert.equal(screenRoll(...sample),null)
+})
+test('dead zone, full lock, exact neutral and no stored overshoot',()=>{
+  for(const x of [-2.5,-1,0,1,2.5])assert.equal(normalizedTilt(x),0)
+  near(normalizedTilt(15),12.5/25.5)
+  assert.equal(normalizedTilt(28),1);assert.equal(normalizedTilt(75),1)
+  assert.equal(normalizedTilt(-28),-1);assert.equal(normalizedTilt(-75),-1)
+})
+test('calibration requires steady window, converges quickly, clears stale and invalid',()=>{
+  const t=tiltSignal()
+  for(let i=0;i<8;i++)t.sample(i%2?-8:8,0,90,i*40)
+  assert.equal(t.calibrated,false);assert.equal(t.read(280),0)
+  for(let i=0;i<8;i++)t.sample(8+i%2*.5,0,90,320+i*40)
+  assert.ok(t.calibrated);near(t.neutral,8.214285714285714,.1)
+  t.sample(9,0,90,620);assert.equal(t.read(620),0)
+  for(let i=1;i<=8;i++)t.sample(45,0,90,620+i*20)
+  assert.ok(t.read(780)>.98)
+  assert.equal(t.read(780+tiltStale+1),0)
+  t.sample(null,0,90,800);assert.equal(t.calibrated,false);assert.equal(t.read(800),0)
+})
+test('pause retains neutral but no signal; rotate and Center reset it',()=>{
+  const t=tiltSignal()
+  for(let i=0;i<8;i++)t.sample(8,0,90,i*40)
+  t.sample(40,0,90,300);assert.ok(t.read(300)>0)
+  t.suspend();assert.equal(t.read(301),0);assert.equal(t.neutral,8)
+  t.sample(8,0,90,400);assert.equal(t.read(400),0)
+  t.orient(270);assert.equal(t.calibrated,false);assert.equal(t.read(401),0)
+  for(let i=0;i<8;i++)t.sample(-12,0,270,440+i*40)
+  near(t.neutral,12)
+  t.center();assert.equal(t.calibrated,false)
+})
+test('pedal slide hysteresis and forward-only drift',()=>{
+  assert.equal(pedalSlide(100,77,false),false)
+  assert.equal(pedalSlide(100,76,false),true)
+  assert.equal(pedalSlide(100,85,true),true)
+  assert.equal(pedalSlide(100,90,true),false)
+  assert.deepEqual(slideCommands({gasSlide:true,brakeSlide:false,forward:10}),{nitro:true,drift:false,brake:true})
+  assert.deepEqual(slideCommands({gasSlide:false,brakeSlide:true,forward:10}),{nitro:false,drift:true,brake:false})
+  for(const forward of [-5,0,7])assert.deepEqual(slideCommands({gasSlide:false,brakeSlide:true,forward}),{nitro:false,drift:false,brake:false})
+  assert.deepEqual(slideCommands({gasSlide:false,brakeSlide:false,forward:-5}),{nitro:false,drift:false,brake:true})
+})

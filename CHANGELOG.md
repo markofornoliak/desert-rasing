@@ -1,5 +1,12 @@
 # Dust Rush changes
 
+## Opt-in tilt steering
+
+- Add explicit Arrows / Wheel / Tilt choices, with arrows remaining the default and either pedal side preserved. Active Tilt leaves two pedals, pause/recovery and the existing HUD; pending or unavailable motion uses working arrows.
+- Project gravity into the screen-right axis, prefer documented signed iOS orientation when present, calibrate a steady neutral pose, apply a 2.5° dead zone and reach full travel at ±28°. Center is available while paused. The short 35 ms sensor-only filter does not change Race steering.
+- Permission is requested only during a trusted gesture on a secure origin; denied, invalid, missing or stale motion clears the signal. Remove listeners/watchdog when paused, on background, deselection, or pagehide; a late permission result cannot revive an earlier session. Persist choices, not samples.
+- Upward pedal slides use 24 CSS px to engage and 10 px to release. Gas retains acceleration and engages Nitro; brake selects Drift only above forward drift speed, never reverse while slid. Return restores the original action; loss/release clears it. Add focused `tilt` browser and pure math checks.
+
 ## One-thumb touch wheel
 
 - Add Touch steering (Arrows / Wheel) and Pedals (Right / Left) settings, defaulting to the previous arrows and right-side pedals. Validate the choices in the existing safe preferences store; retain independent keyboard aliases.

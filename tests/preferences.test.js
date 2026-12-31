@@ -74,12 +74,12 @@ test('a denied read or write cannot claim a saved record',t=>{
 
 test('touch mode and pedal side are validated exact choices, including blocked storage',t=>{
   const values=storage(t)
-  for(const [key,fallback,valids] of [['touchMode','arrows',['arrows','wheel']],['pedals','right',['right','left']]]){
+  for(const [key,fallback,valids] of [['touchMode','arrows',['arrows','wheel','tilt']],['pedals','right',['right','left']]]){
     assert.equal(read(key,fallback),fallback)
     for(const v of valids){
       assert.equal(store(key,v),true);assert.equal(read(key,fallback),v)
     }
-    for(const v of ['','Wheel','tilt','center',true,1,null,{},[]]){
+    for(const v of ['','Wheel','Tilt','center',true,1,null,{},[]]){
       assert.equal(store(key,v),false)
       values.set('dr.'+key,JSON.stringify(v))
       assert.equal(read(key,fallback),fallback)

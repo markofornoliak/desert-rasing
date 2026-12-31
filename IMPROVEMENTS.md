@@ -2,6 +2,10 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Tilt follow-up
+
+Use the one-minute physical iPhone 15 Pro Max check to verify both landscape orientations, real consent, calibration, the user's preferred neutral pose, gas Nitro slide, brake Drift slide, pause Center, background and denial. Keep the web game primary, do not add a native wrapper. Separate sensor behavior and human comfort from the deterministic Race simulation; tune only if the physical check reveals a reproducible problem.
+
 ## Touch wheel follow-up
 
 Verify one-thumb comfort on a physical iPhone in both landscape orientations, with the opposite thumb holding the accelerator. Repeat the ±180° crossing, center, reverse from full lock and fast re-grab; check safe areas and the lane ahead with both pedal placements. Keep the existing steering physics separate from input tuning.

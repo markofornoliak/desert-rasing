@@ -111,6 +111,22 @@ progress::-webkit-progress-value{background:var(--accent)}
 #wheel svg{display:block;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 2px 3px #24100b99)}
 #touch[data-steering=wheel]>.left{padding:0;margin:0}
 .box .touchChoice{min-width:76px}
+/* Active Tilt shows only the existing accelerator and brake. Their stationary
+   touch areas retain pointer capture while sliding up and back. */
+.touch #touch[data-steering=tilt]{justify-content:flex-end}
+#touch[data-steering=tilt] button[data-key=gas]::after,
+#touch[data-steering=tilt] button[data-key=brake]::after{position:absolute;bottom:2px;left:0;right:0;text-align:center;font:700 clamp(9px,calc(var(--ctrl)*.18),15px) 'Barlow Condensed';letter-spacing:.025em;white-space:nowrap;pointer-events:none}
+#touch[data-steering=tilt] button[data-key=gas]::after{content:"↑ NITRO"}
+#touch[data-steering=tilt] button[data-key=brake]::after{content:"↑ DRIFT"}
+#touch[data-steering=tilt] button.slid{background:#51ffe1d9;color:#21150f;border-color:#51ffe1}
+#tiltNotice{position:absolute;top:calc(max(3.3vh,env(safe-area-inset-top)) + 2.5em);left:50%;transform:translateX(-50%);max-width:49vw;text-align:center;font:700 clamp(11px,1.8vh,19px) 'Barlow Condensed';text-shadow:none;background:#23150fce;padding:4px 8px;border-radius:4px;color:var(--cream);pointer-events:none}
+.touchRow{display:grid;grid-template-columns:1fr;gap:4px}
+.touchChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.touchChoices button{background:#ffedd413;padding:0 6px;font:700 16px 'Barlow Condensed';min-height:37px}
+.touchChoices button.active{background:var(--cream);color:#21150f}
+.tiltCenter span{font-size:12px;max-width:72%;text-align:left;text-transform:none}
+@media(max-aspect-ratio:1/1){#tiltNotice{top:calc(var(--t) + 60px);max-width:48vw}}
+
 
 .touch #map{bottom:auto;top:calc(max(3.3vh,env(safe-area-inset-top)) + var(--hfont)*1.65 + 6px);width:clamp(88px,11vw,168px)}
 .touch #speedo{bottom:calc(var(--b) + min(21vh,12vw) + 32px);font-size:clamp(10px,1.05vw,16px);min-width:10.4em}
