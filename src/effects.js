@@ -162,13 +162,6 @@ export function atmosphere(scene,world,models){
       if(state.y==2.)c=vec3(.21,.081,.017);
       if(state.y==3.)c=vec3(.51,.55,.61);
       if(state.y==4.)c=vec3(1.72,.87,.325);
-      if(state.y==7.){
-        float angle=state.z*31.+state.w*14.;
-        vec2 shard=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
-        if(abs(shard.y+.26*shard.x)>.32-.2*shard.x||abs(shard.x)>.87)discard;
-        c=mix(vec3(.025,.013,.012),vec3(1.9,1.6,1.3),smoothstep(.28,.92,sin(angle)));
-        den=1.;
-      }
       vec3 lit=c*(skyFlux+sunFlux*vec3(.45,.76,1.38));
       if(quality>2.5){
         float direct=cliffLight(plume);
@@ -209,11 +202,15 @@ export function atmosphere(scene,world,models){
     const hit=c.impact
     if(hit?.life>0&&lastImpact[id]!==hit){
       lastImpact[id]=hit
-      for(let i=0;i<5+13*hit.power;i++){
-        const across=(i%2?-1:1)*(3+rand()*hit.power*12)
-        const forward=c.v*.85+rand()*7-3
-        spawn(7,hit.x,hit.y,hit.z,sz*forward+sx*across,2.4+rand()*5,
-          -sx*forward+sz*across,.085+.15*rand(),.44+.36*rand(),1)
+      // The chassis stays intact. A stone contact can raise a tiny short
+      // clay puff, but neither a metal impact nor an overlap emits shards.
+      // Cactus pieces have their own bounded pool and are unaffected.
+      if(hit.kind==='stone'){
+        for(let i=0;i<2;i++){
+          const across=i?-.55:.55,forward=c.v*.12
+          spawn(0,hit.x,hit.y-.42,hit.z,sz*forward+sx*across,.36,
+            -sx*forward+sz*across,.13+i*.04,.22,.21*hit.power)
+        }
       }
     }
     // Bit 2 is rear left and bit 3 rear right. Both endpoints of a
@@ -283,7 +280,7 @@ export function atmosphere(scene,world,models){
       p.life-=step
       const t=1-p.life/p.max
       p.x+=p.vx*step;p.y+=p.vy*step;p.z+=p.vz*step
-      if(p.kind===2||p.kind===7)p.vy-=dt*9.5
+      if(p.kind===2)p.vy-=dt*9.5
       if(level===3&&(p.kind===0||p.kind===4)){
         // Entrain in a crosswind as the plume loses lift, then settle.
         const k=1-Math.exp(-dt*1.6)

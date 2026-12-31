@@ -47,12 +47,14 @@ test('recovery cannot skip the next gate',()=>{
 })
 test('barrier resolves penetration and motion',()=>{
   const r=new Race(),p=r.player
-  obstacle(p.x,p.z-1.6,1)
+  // Put the obstacle on the actual forward axis, not the global z axis.
+  obstacle(p.x+Math.sin(p.yaw)*1.6,p.z-Math.cos(p.yaw)*1.6,1)
   p.v=12
   try{
     r.tick(idle)
-    assert.ok(p.hit>0&&p.impact.life>0&&p.dents[11]>0)
-    assert.ok(p.v<0)
+    assert.ok(p.impact.life>0&&p.dents[11]>0&&p.dents[11]<=.32)
+    assert.equal(p.hit,0,'body impact is not a camera shake')
+    assert.ok(Math.abs(p.v)<.1,'direct collision stops without reversing')
   }finally{obstacles.pop()}
 })
 test('all six drivers finish three laps, cross water and land after jumps',()=>{

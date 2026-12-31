@@ -2,6 +2,56 @@
 
 [Published game](https://markofornoliak.github.io/desert-rasing/)
 
+## Inelastic contact response
+
+Baseline: clean main `d05d9d28`. Node 24.24.0, x64 cloud CPU; Chromium 143.0.7499.0 (SwiftShader) and Linux WebKit 26.0 (software rendering, masked "Apple GPU" string is not hardware evidence). All production runs used `/desert-rasing/`. These are simulated measurements, not physical-device tests.
+
+| Isolated 120 Hz contact | Baseline | Updated |
+|---|---:|---:|
+| Direct wall, Arcade 25 m/s | −7.995 m/s | 0 m/s |
+| Direct wall, Realistic 25 m/s | −7.998 m/s | 0 m/s |
+| Glance, lateral normal 6 m/s | −1.92 m/s | 0 m/s |
+| Glance tangent (both modes) | 19.989 / 19.996 m/s | unchanged |
+| Rear pair 28 / 16 m/s, equal masses | 21.04 / 22.96 | 22 / 22 |
+| Perpendicular world velocities (x,z) | (3,−15.82), (19.18,−16) | (3,−22), (7,−22) |
+| Three-car compression 28 / 22 / 10 | 24.52 / 16.50 / 18.98 | 20 / 20 / 20 |
+
+The [contact tests](tests/contact.test.js) run reverse, separating overlap, nitro, one second after impact, cosmetic-only dents and the original manual grid start. Of 21 cases, 18 fail against baseline and all 21 pass after. Full Node suite: 57 → 79 passing. The old rebound assertions now require a near-zero normal and no chassis-camera signal; the adjacent cactus/stone test compares complete player state for 120 subsequent ticks. An experimental wider rotated overlap geometry reduced the scripted launch from 19.3265 to 12.2693 m/s, so it was discarded. With the original envelope, the launch is again 19.3265 m/s and the unchanged browser control test passes.
+
+### All six cars (seconds, populated course, three laps)
+
+| Car | Arcade before | Arcade after | Realistic before | Realistic after |
+|---|---:|---:|---:|---:|
+| You | 184.592 | 185.283 | 212.525 | 215.325 |
+| Vega | 174.433 | 176.950 | 214.108 | 212.042 |
+| Rook | 176.383 | 176.625 | 211.125 | 211.050 |
+| Jett | 172.658 | 174.125 | 207.867 | 212.608 |
+| Bishop | 201.683 | 201.525 | 221.883 | 222.317 |
+| Flint | 183.533 | 183.633 | 209.792 | 209.742 |
+
+Both browsers give the same six results, 36 gates, no recoveries. Minimum consecutive shift reversal: 0.525 → 0.525 s (Arcade), 1.125 → 1.025 s (Realistic). Seeded records, context restoration, multitouch (Chromium), pause, restart, nitro, crossing, alternate lines and layout checks passed. Candidate `npm test`, `npm run bench`, `npm run build`, controls in both browsers, Chromium reliability/live, WebKit cactus/visual/tour all completed successfully. The existing engine chunk-size warning remains.
+
+### Isolated frame and CPU measurements
+
+Three `npm run bench` races: two ticks per sample, Arcade p50 0.0553–0.0634 → 0.0535–0.0600 ms; p95 0.1798–0.2410 → 0.2497–0.4213 ms. Peak speed 168.37 → 168.95 km/h. A separate ABBA CPU comparison, two races per mode per invocation (four samples per build/mode):
+
+| Mode | p50 before ms | p95 before ms | CPU before ms | p50 after ms | p95 after ms | CPU after ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Arcade | 0.0533–0.0672 | 0.1604–0.4739 | 1007.7–2806.3 | 0.0538–0.0600 | 0.2307–0.3116 | 1285.3–2852.3 |
+| Realistic | 0.0727–0.0813 | 0.2654–0.3626 | 1669.9–2893.2 | 0.0702–0.0826 | 0.2708–0.6109 | 1436.1–4048.0 |
+
+For browser cost, serial Medium 640×360 profiles use two warm-ups and ten measured readbacks. Baseline once, candidate twice at identical inputs:
+
+| Scene | Complete median before ms | After ms (2 runs) | Complete p95 before | After (2 runs) | Draw calls | Triangles |
+|---|---:|---:|---:|---:|---:|---:|
+| Menu | 182 | 134/130 | 294 | 264/180 | 27 → 27/27 | 139210 → 139210/139210 |
+| Grid | 167 | 154/116 | 287 | 507/188 | 124 → 124/124 | 328590 → 328590/328590 |
+| Dust | 164 | 281/222 | 211 | 403/584 | 115 → 116/116 | 359980 → 376772/376772 |
+
+Menu and grid have identical counters and no new retained geometry or texture. Dust inputs match but car motion/camera after contact diverge (one extra call, 4.7% more visible triangles). Its short software-rendered samples were slower in both candidate runs; there is no verified fixed-scene or physical-device FPS regression/improvement claim from these samples. CPU-only p50 ranges overlap, tail timings are variable, and no GPU query or JS heap measurement was available in WebKit. All physical-device performance remains unverified. The unchanged torque and chassis-state checks establish no persistent **car-handling** penalty.
+
+The [replay harness](tests/contact-replay.js) captures the actual game with a test-only cylinder for the glancing shot, the arch stone for the direct shot and two cars on the start straight. It instruments dev QA only, captures 120 Hz simulation at 12 fps and is not shipped in the production bundle. The three comparative silent MP4s, raw traces, commands and full measurements are supplied with the local patch; no deployment took place.
+
 ## Local reliability
 
 The baseline was clean `main` at `f33c4c2` with the agent profiles. The old quick-start branch and `429a6da` were unavailable. Both production builds ran under `/desert-rasing/`. These results use Node 24.22.3, Playwright 1.58.2, Chromium 156 (SwiftShader) and Linux WebKit 26.0 with software rendering. Keyboard and browser inputs were scripted. Storage faults, the unavailable texture and the clock boundary were simulated.

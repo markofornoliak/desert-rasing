@@ -35,19 +35,50 @@ export function sampleTires(c){
   }
 }
 
-// Retain the strongest crease on each panel. Body coordinates have +z aft.
-// The short-lived impact also marks where chips should leave the body.
+// The contact sound is short and independent of the persistent cosmetic crease.
+// Collisions do not drive the landing/camera-shake channel (c.hit).
 function damage(c,x,z,impulse,kind='metal'){
-  if(impulse<.82||c.impact&&c.impact.life>0&&c.impact.impulse>=impulse)return
+  if(impulse<.82)return
   const side=abs(x)*2.1>abs(z)
   if(side){x=Math.sign(x)*1.09;z=clamp(z,-1.98,1.98)}
   else{z=Math.sign(z)*2.39;x=clamp(x,-.94,.94)}
   const i=side?(x<0?0:4):(z<0?8:12)
-  const power=clamp(.17+impulse*.083)
-  if(power>=c.dents[i+3])c.dents.set([x,.92,z,power],i)
-  const s=sin(c.yaw),a=cos(c.yaw)
+  const dent=clamp(.05+impulse*.012,0,.32)
+  if(dent>=c.dents[i+3])c.dents.set([x,.92,z,dent],i)
+  // Sustained contact cannot restart an earlier sound on each physics tick.
+  // Within a single tick only the strongest impulse owns the event.
+  if(c.impact?.life>0&&(c.impact.life<.18||c.impact.impulse>=impulse))return
+  const power=clamp(.17+impulse*.083),s=sin(c.yaw),a=cos(c.yaw)
   c.impact={kind,life:.18,impulse,power,x:c.x+x*a-z*s,y:c.y+.92,z:c.z+x*s+z*a}
-  c.hit=max(c.hit,power)
+}
+
+// Forward and lateral velocity are stored in the car's own frame. Contact
+// impulses are resolved in a common world frame, then projected back.
+function normalSpeed(c,nx,nz){
+  const s=sin(c.yaw),a=cos(c.yaw)
+  return c.v*(nx*s-nz*a)+c.sideSpeed*(nx*a+nz*s)
+}
+function addNormal(c,nx,nz,j){
+  const s=sin(c.yaw),a=cos(c.yaw)
+  c.v+=j*(nx*s-nz*a)
+  c.sideSpeed+=j*(nx*a+nz*s)
+}
+
+// Keep the game's existing contact envelope (4.88 × 2.56 m) and its
+// body-axis overlap test. Only the response changes; the normal is in world
+// coordinates even when the other car faces a different direction.
+function pairContact(a,b){
+  const dx=b.x-a.x,dz=b.z-a.z
+  if(abs(dx)>5||abs(dz)>5||a.ghost||b.ghost||a.finish||b.finish||abs(a.y-b.y)>1.65)return
+  const s=sin(a.yaw),c=cos(a.yaw),x=dx*c+dz*s,z=dx*s-dz*c
+  const px=2.56-abs(x),pz=4.88-abs(z)
+  if(px<=0||pz<=0)return
+  if(px<pz){
+    const n=x>=0?1:-1
+    return {nx:c*n,nz:s*n,depth:px}
+  }
+  const n=z>=0?1:-1
+  return {nx:s*n,nz:-c*n,depth:pz}
 }
 
 export class Race{
@@ -201,24 +232,7 @@ export class Race{
     c.z+=(-c.v*a+c.sideSpeed*s)*dt
     c.spin-=c.v*dt/.58
     this.breaks?.test(c,oldX,oldZ,this.time)
-    // Three overlapping contact discs follow the long axis of the body.
-    let b,dx,dz,disc
-    for(const offset of [0,1.32,-1.32]){
-      const x=c.x+s*offset,z=c.z-a*offset
-      b=nearestBarrier(x,z,1.19)
-      if(b&&c.y<elevation(b.x,b.z)+b.h){dx=x-b.x;dz=z-b.z;disc=offset;break}
-      b=null
-    }
-    if(b&&c.ghost<=0){
-      const r=hypot(dx,dz)||.001
-      const normal=(dx*s-dz*a)/r,across=(dx*a+dz*s)/r
-      const extent=1.20+1.32*abs(normal)
-      const push=max(0,b.r+extent-((c.x-b.x)*dx+(c.z-b.z)*dz)/r)
-      c.x+=dx/r*push;c.z+=dz/r*push
-      const impulse=min(0,c.v*normal+c.sideSpeed*across)*1.32
-      damage(c,-across*1.18,normal*1.18-disc,-impulse,'stone')
-      c.v-=normal*impulse;c.sideSpeed-=across*impulse
-    }
+    this.resolveBarrier(c,oldX,oldZ)
     // Probe each wheel. A damped spring follows the axle plane until droop runs out.
     let h=0,front=0,left=0,contactCount=0
     for(let i=0;i<4;i++){
@@ -282,6 +296,79 @@ export class Race{
     c.dust=clamp(c.dust+dt*(c.wetMask?-.25:speed*.00018))
     c.score=c.finish?4*length-c.finish*.1:c.d
   }
+  resolveBarrier(c,oldX=c.x,oldZ=c.z){
+    if(c.ghost>0)return
+    const s=sin(c.yaw),a=cos(c.yaw)
+    // Original three-disc envelope, no road widening. Correct actual overlap
+    // geometrically and cancel only inward normal motion. Repeat only when a
+    // correction leaves a different disc in contact with scenery.
+    for(let pass=0;pass<4;pass++){
+      let best,dx=0,dz=0,r=0,depth=0,disc=0
+      for(const offset of [0,1.32,-1.32]){
+        const x=c.x+s*offset,z=c.z-a*offset,b=nearestBarrier(x,z,1.19)
+        if(!b||c.y>=elevation(b.x,b.z)+b.h)continue
+        const X=x-b.x,Z=z-b.z,R=hypot(X,Z),D=b.r+1.19-R
+        if(D>depth){best=b;dx=X;dz=Z;r=R;depth=D;disc=offset}
+      }
+      if(!best)break
+      if(r<1e-8){
+        // Coincident centers have no geometric normal. Prefer the previous
+        // approach position, then oppose motion; never divide a zero vector.
+        dx=oldX+s*disc-best.x;dz=oldZ-a*disc-best.z;r=hypot(dx,dz)
+        if(r<1e-8){dx=-(c.v*s+c.sideSpeed*a);dz=c.v*a-c.sideSpeed*s;r=hypot(dx,dz)}
+        if(r<1e-8){dx=-s;dz=a;r=1}
+      }
+      const nx=dx/r,nz=dz/r
+      c.x+=nx*(depth+.00001);c.z+=nz*(depth+.00001)
+      const closing=-normalSpeed(c,nx,nz)
+      if(closing>0){
+        addNormal(c,nx,nz,closing)
+        damage(c,-(nx*a+nz*s)*1.18,(nx*s-nz*a)*1.18-disc,closing,'stone')
+      }
+    }
+  }
+  resolveCars(){
+    const cars=this.cars
+    // Split position correction from velocity constraints. Keep active pairs
+    // across iterations; otherwise separation would discard the constraint
+    // while a third car is still compressing the pack.
+    let pairs
+    for(let pass=0;pass<10;pass++){
+      let moved=false
+      for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){
+        const a=cars[i],b=cars[j],contact=pairContact(a,b)
+        if(!contact)continue
+        const {nx,nz,depth}=contact
+        if(!pairs)pairs=[]
+        const x=b.x-a.x,z=b.z-a.z
+        if(!pairs.some(p=>p.a===a&&p.b===b))pairs.push({a,b,nx,nz,x,z,impulse:0})
+        const push=(depth+.00001)*.5
+        a.x-=nx*push;a.z-=nz*push;b.x+=nx*push;b.z+=nz*push
+        moved=true
+      }
+      if(!moved)break
+    }
+    if(!pairs)return
+    // Zero restitution, equal masses: close at j=(va-vb)/2, conserve
+    // momentum and leave perpendicular components unchanged. A separating
+    // overlap gets only positional correction, never a minimum shove.
+    for(let pass=0;pass<12;pass++){
+      let changed=false
+      for(const p of pairs){
+        const {a,b,nx,nz}=p,closing=normalSpeed(a,nx,nz)-normalSpeed(b,nx,nz)
+        if(closing<=1e-7)continue
+        const j=closing*.5
+        addNormal(a,nx,nz,-j);addNormal(b,nx,nz,j)
+        p.impulse+=j;changed=true
+      }
+      if(!changed)break
+    }
+    for(const {a,b,x,z,impulse} of pairs){
+      damage(a,(x*cos(a.yaw)+z*sin(a.yaw))*.5,-(x*sin(a.yaw)-z*cos(a.yaw))*.5,impulse)
+      damage(b,-(x*cos(b.yaw)+z*sin(b.yaw))*.5,(x*sin(b.yaw)-z*cos(b.yaw))*.5,impulse)
+      a.y=max(a.y,elevation(a.x,a.z)-.097);b.y=max(b.y,elevation(b.x,b.z)-.097)
+    }
+  }
   tick(keys=idle,auto=false){
     this.time+=dt
     for(const c of this.cars){
@@ -290,30 +377,8 @@ export class Race{
     }
     for(const a of this.cars){
       a.position=1
-      for(const b of this.cars){
-        if(b.score>a.score)a.position++
-        if(b.id<=a.id||a.ghost||b.ghost||b.finish||a.finish||abs(a.y-b.y)>1.65)continue
-        const dx=b.x-a.x,dz=b.z-a.z
-        if(abs(dx)>5||abs(dz)>5)continue
-        const s=sin(a.yaw),c=cos(a.yaw),x=dx*c+dz*s,z=dx*s-dz*c
-        const px=2.56-abs(x),pz=4.88-abs(z)
-        if(px<=0||pz<=0)continue
-        let impulse
-        if(px<pz){
-          const n=x>=0?1:-1,push=px*.51*n
-          a.x-=c*push;a.z-=s*push;b.x+=c*push;b.z+=s*push
-          impulse=max(.7,(a.sideSpeed-b.sideSpeed)*n*.57)
-          a.sideSpeed-=impulse*n;b.sideSpeed+=impulse*n
-        }else{
-          const n=z>=0?1:-1,push=pz*.51*n
-          a.x-=s*push;a.z+=c*push;b.x+=s*push;b.z-=c*push
-          impulse=max(.4,(a.v-b.v)*n*.58)
-          a.v-=impulse*n;b.v+=impulse*n
-        }
-        damage(a,x*.5,-z*.5,impulse)
-        damage(b,-(dx*cos(b.yaw)+dz*sin(b.yaw))*.5,(dx*sin(b.yaw)-dz*cos(b.yaw))*.5,impulse)
-        for(const v of [a,b])v.y=max(v.y,elevation(v.x,v.z)-.097)
-      }
+      for(const b of this.cars)if(b.score>a.score)a.position++
     }
+    this.resolveCars()
   }
 }

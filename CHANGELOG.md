@@ -1,5 +1,11 @@
 # Dust Rush changes
 
+## Inelastic contact response
+
+- Preserve the existing car contact envelope, track limits and three scenery discs. Resolve penetration separately from normal velocity, use world axes for both cars and zero restitution. Equal-mass closing cars share the normal velocity; separating overlaps get no impulse. Bound the position and velocity sweeps for a compressed pack.
+- Solid contact leaves a capped cosmetic crease and the existing short stone/metal sound, not a landing/camera-shake signal. Replace flying chassis shards with a small stone dust puff. Cactus breakage, water, grime and propulsion remain independent.
+- Add matched Node contact regressions, including a manual grid launch guard, and a test-only [replay harness](tests/contact-replay.js). The early experimental wider rotated contact geometry was rejected after it changed the manual launch.
+
 ## Local reliability
 
 - Split the start frame at green. Only the remaining time advances the race in 1/120 s steps.

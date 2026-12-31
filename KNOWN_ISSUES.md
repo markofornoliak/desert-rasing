@@ -2,6 +2,11 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Inelastic contact response
+
+- The legacy body-axis overlap envelope is intentionally retained to avoid changing collision timing or road width. The normal impulse uses both cars' world velocities but the geometric envelope is still an approximation, not a full rigid-body mesh solver. Cars use equal masses, no angular contact impulse, and bounded overlap/velocity sweeps; complex simultaneous multi-object contact can retain a small residual.
+- Cosmetic dents do not reduce torque, grip or top speed. A short existing impact event drives material sound; landing and road shake remain independent. The tests use simulated contacts and software-rendered browsers. Physical iPhone Safari frame pacing, speakers and haptics are not validated.
+
 ## Local reliability
 
 When storage access is blocked, settings still work for the current page. Saving a best time or remembering the fallback to High across reloads requires working storage. If the previous record cannot be read, the game leaves it untouched. The [browser checks](BENCHMARKS.md#local-reliability) simulate denied access and a failed Ultra texture request.

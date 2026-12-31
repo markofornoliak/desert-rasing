@@ -2,6 +2,10 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Inelastic contact follow-up
+
+On physical devices, replay a shallow wall slide, a head-on stop and a faster rival pushing from behind. Compare measured frame intervals and the first second after the impact at identical graphics settings. Verify the short stone/metal sounds, existing dents and cactus pieces without a chassis-camera kick. Keep native Safari and phone-speaker observations separate from the [simulated tests](BENCHMARKS.md#inelastic-contact-response).
+
 ## Local reliability follow-up
 
 Repeat the [settings and resize checks](BENCHMARKS.md#local-reliability) in mobile Safari on a physical phone. With the last setting focused, collapse and expand the browser controls, then rotate the device. Check that the selected button stays in view and that only a real size or scale change resizes the drawing buffer.

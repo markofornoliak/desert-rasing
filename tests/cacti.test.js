@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Race,idle} from '../src/race.js'
 import {Cacti,haptics} from '../src/cacti.js'
-import {obstacle,nearestBarrier} from '../src/course.js'
+import {obstacle,obstacles,nearestBarrier} from '../src/course.js'
 
 function setup(realistic,field,speed=25){
   const r=new Race(realistic,field),c=r.player
@@ -46,14 +46,21 @@ test('overflight, reverse brush, simultaneous AI and bounded pool',()=>{
   assert.equal(r.breaks.broken.size,25)
   assert.equal(r.breaks.active.size,16)
 })
-test('coincident stone keeps full solid response on the same step',()=>{
-  const f=new Cacti(),r=setup(false,f),a=setup(false,new Cacti())
+for(const realistic of [false,true])test('coincident stone keeps full solid response on the same step, realistic='+realistic,()=>{
+  const f=new Cacti(),r=setup(realistic,f),a=setup(realistic,new Cacti())
   const {x,z}=r.player
   f.add(x,z-2.7,1);obstacle(x,z-2.7,.32)
-  for(const sim of [a,r])sim.drive(sim.player,idle)
-  assert.equal(r.breaks.count,1)
-  assert.ok(a.player.impact&&a.player.v<0)
-  assert.deepEqual(a.player,r.player)
+  try{
+    for(const sim of [a,r])sim.drive(sim.player,idle)
+    assert.equal(r.breaks.count,1)
+    assert.ok(a.player.impact&&Math.abs(a.player.v)<.1)
+    assert.deepEqual(a.player,r.player)
+    for(let i=0;i<120;i++){
+      for(const sim of [a,r])sim.drive(sim.player,idle)
+      assert.deepEqual(a.player,r.player)
+    }
+    assert.equal(r.breaks.count,1)
+  }finally{obstacles.pop()}
 })
 test('haptics mock protects boost, settings, denial and unsupported devices',()=>{
   const pulse=haptics(),log=[],nav={vibrate:n=>{log.push(n);return true}}
