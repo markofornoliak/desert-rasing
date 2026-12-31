@@ -71,3 +71,24 @@ test('a denied read or write cannot claim a saved record',t=>{
   assert.equal(store('sound',false),false)
   assert.equal(store('bestRealistic',180),false)
 })
+
+test('touch mode and pedal side are validated exact choices, including blocked storage',t=>{
+  const values=storage(t)
+  for(const [key,fallback,valids] of [['touchMode','arrows',['arrows','wheel']],['pedals','right',['right','left']]]){
+    assert.equal(read(key,fallback),fallback)
+    for(const v of valids){
+      assert.equal(store(key,v),true);assert.equal(read(key,fallback),v)
+    }
+    for(const v of ['','Wheel','tilt','center',true,1,null,{},[]]){
+      assert.equal(store(key,v),false)
+      values.set('dr.'+key,JSON.stringify(v))
+      assert.equal(read(key,fallback),fallback)
+    }
+  }
+  localStorage.getItem=()=>{throw Error('denied')}
+  localStorage.setItem=()=>{throw Error('denied')}
+  assert.equal(read('touchMode','arrows'),'arrows')
+  assert.equal(read('pedals','right'),'right')
+  assert.equal(store('touchMode','wheel'),false)
+  assert.equal(store('pedals','left'),false)
+})

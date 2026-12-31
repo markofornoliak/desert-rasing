@@ -285,6 +285,7 @@ async function launch(){
     }else pause()
   }
   function changed(key){
+    if(key==='touchMode'||key==='pedals')keys.layout()
     if(key==='sound')motor.activate(options.sound&&!frozen)
     if(key==='auto'||key==='level'){
       autoQuality.reset()

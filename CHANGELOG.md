@@ -1,5 +1,11 @@
 # Dust Rush changes
 
+## One-thumb touch wheel
+
+- Add Touch steering (Arrows / Wheel) and Pedals (Right / Left) settings, defaulting to the previous arrows and right-side pedals. Validate the choices in the existing safe preferences store; retain independent keyboard aliases.
+- The stationary circular steering region captures one pointer, rotates only the three-spoke SVG rim, uses wrapped incremental angles and ±105° limits, and clears on release, cancellation, capture loss, pause, background and rotation. A hub crossing reanchors without adding rotation; reversing from either lock immediately changes the input.
+- Keep the existing arrow geometry and all vehicle physics. Add pure angle/preference tests and the focused `touch-wheel` production browser check.
+
 ## Faster development checks
 
 - Reuse the two generated surface maps only when the generator, inputs, runtime/dependency fingerprint and both output hashes agree. Write a pending manifest before changing maps; publish ready only after both are verified. The cache stays outside tracked assets.

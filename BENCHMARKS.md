@@ -2,6 +2,16 @@
 
 [Published game](https://markofornoliak.github.io/desert-rasing/)
 
+## One-thumb touch wheel
+
+Node 24.24.0, Linux Chromium 143.0.7499.0 (CDP touch, mouse and keyboard) and WPE WebKit 26.0 (mouse + keyboard), software-rendered. Default arrows remain geometrically and numerically identical: 42 matched trace samples per mode, including aliases, midpoint, near-miss and unrelated gas. A wheel and keyboard full-lock input over 0.2 s give identical steer (0.8007131416), speed, progress, RPM and gear in each mode.
+
+Clockwise 179° → −179° gives +0.0190474 normalized in Chromium; WebKit's whole-pixel pointer coordinates give +0.0118082. Both hold the command across the hub and reanchor on exit. At right lock, reversing 5° gives 1 → 0.952381 raw in Chromium; settled physical steer 0.999762 → 0.973532 after 0.1 s. The left case mirrors it. WebKit raw +0.951409 / −0.951400 after reversal. Multitouch capture, extra finger isolation, cancellation, quick re-grab, blur, rotation, paused settings, blocked storage and mirrored phone/tablet layouts pass. No layout reads per move.
+
+`npm test`: 84/84; `npm run bench`: three matched deterministic repeats; `npm run build`: pass. `npm run check:browser -- touch-wheel steering-arrows controls frame-input reliability` (Chromium; use REALISTIC=1 for the focused wheel/arrow checks) and `npm run check:browser -- --browser webkit touch-wheel steering-webkit controls live` pass. All six finishers and three laps in each mode unchanged, no recovery. No physical iPhone test.
+
+Three isolated AB/BA/AB fixed 640×360 Medium replay pairs (12 readback/fence samples per run) preserve grid and dust JPEGs byte for byte, camera and geometry. Median of interval p50: 217.4 → 200.3 ms; p95: 261.8 → 250.6 ms, CPU 2.5 → 2.5 ms, valid GPU median 189.23 → 188.17 ms (9 samples/run), missed refreshes median 131 → 131. Each sampled draw submits 116 calls/364584 triangles; 174 geometries/18 textures. The individual timings vary; no normal display FPS or performance gain claimed from a software readback test.
+
 ## Faster development checks
 
 Node 24.24.0, Linux, isolated copies of approved base `4230f7c`; normal clean installs and production builds passed. This is a tooling speedup, not a racing FPS measurement. Three alternating AB/BA/AB pairs, seconds:

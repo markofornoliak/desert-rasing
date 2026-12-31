@@ -2,6 +2,10 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Touch wheel follow-up
+
+Verify one-thumb comfort on a physical iPhone in both landscape orientations, with the opposite thumb holding the accelerator. Repeat the ±180° crossing, center, reverse from full lock and fast re-grab; check safe areas and the lane ahead with both pedal placements. Keep the existing steering physics separate from input tuning.
+
 ## Development workflow
 
 Use `npm run check:browser -- --list` and select only relevant existing browser checks in the edit loop. Run the normal full verification for a release. Keep the two isolated tooling integration tests separate from routine `npm test`; rerun them when changing the generator or preview runner. The cache changes build time, not the shipped game.

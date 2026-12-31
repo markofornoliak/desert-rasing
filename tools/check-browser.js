@@ -9,7 +9,7 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const both=['chromium','webkit']
 const tests=new Map([
   ...['auto','cacti','controls','fallback','frame-input','frame-pacing','live','motion',
-    'nitro-camera','pass','passes','profile','reliability','replay','sound','tour','ultra','visual','water']
+    'nitro-camera','pass','passes','profile','reliability','replay','sound','tour','touch-wheel','ultra','visual','water']
     .map(name=>[name,both]),
   ...['nitro','soak','steering-arrows'].map(name=>[name,['chromium']]),
   ['steering-webkit',['webkit']],

@@ -102,6 +102,16 @@ progress::-webkit-progress-value{background:var(--accent)}
 #touch button[data-key=boost]{position:absolute;right:calc(var(--ctrl)*2 + clamp(20px,2.6vw,52px));bottom:calc(var(--ctrl)*.9);color:var(--cyan);flex-direction:column;border-color:var(--cyan);background:#162627a6}
 #touch button[data-key=boost] svg{width:1.06em;height:1.06em}
 #touch button.down{color:#291407;background:#fff3dc}
+/* Keep the default arrows/pedal layout intact. The wheel's stationary
+   circular region sits at the outer edge, separate from the lane ahead. */
+.touch #touch[data-pedals=left]{flex-direction:row-reverse}
+.touch #touch[data-pedals=left]>.right{flex-direction:row-reverse}
+#touch[data-pedals=left] button[data-key=boost]{right:auto;left:calc(var(--ctrl)*2 + clamp(20px,2.6vw,52px))}
+#wheel{width:clamp(84px,calc(var(--ctrl)*1.58),166px);aspect-ratio:1;flex:none;pointer-events:auto;touch-action:none;border-radius:50%}
+#wheel svg{display:block;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 2px 3px #24100b99)}
+#touch[data-steering=wheel]>.left{padding:0;margin:0}
+.box .touchChoice{min-width:76px}
+
 .touch #map{bottom:auto;top:calc(max(3.3vh,env(safe-area-inset-top)) + var(--hfont)*1.65 + 6px);width:clamp(88px,11vw,168px)}
 .touch #speedo{bottom:calc(var(--b) + min(21vh,12vw) + 32px);font-size:clamp(10px,1.05vw,16px);min-width:10.4em}
 .touch #speed{font-size:calc(var(--hfont)*1.08)}

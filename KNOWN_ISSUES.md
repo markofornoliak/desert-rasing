@@ -2,6 +2,10 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## One-thumb touch wheel
+
+The wheel reports a normalized input immediately; the existing vehicle steering smoothing and optional assist still determine physical steering. At the hub the command is retained until a fresh valid angle is available; releasing the pointer returns the wheel command to neutral. The wheel is a single steering pointer, not a two-finger gesture. The branch has no tilt mode. Chromium CDP touch and WebKit pointer/keyboard are simulated checks, not a physical iPhone thumb-comfort or display-latency measurement.
+
 ## Faster development checks
 
 The surface cache is local to each worktree; changing Node, generator, inputs or relevant JPEG dependency invalidates it. Run only one generator/build per worktree and use `npm run surfaces -- --force` when needed. A failed generation may leave one newly generated map, but the pending manifest prevents reuse until both regenerate successfully. Browser checks require an installed supported engine; native Safari and hardware rendering are not verified by Linux software-rendered tests. The older local revision `fdd7575` was unavailable.

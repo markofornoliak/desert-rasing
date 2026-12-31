@@ -17,17 +17,27 @@ export const svg=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none"
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=svg(el.dataset.icon)+el.innerHTML
 import {line,abs,sample,steering,branches,cutAt,branchDistance} from './course.js'
 import {read,store} from './preferences.js'
+import {relativeWheel} from './wheel.js'
 const coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 export const options={haptics:read('haptics',!matchMedia('(prefers-reduced-motion: reduce)').matches),sound:read('sound',true),level:read('level',coarse?1:2),auto:read('auto',true),
-  realistic:read('realistic',false),stats:read('stats',false),assist:read('assist',true),shake:read('shake',!matchMedia('(prefers-reduced-motion: reduce)').matches)}
+  touchMode:read('touchMode','arrows'),pedals:read('pedals','right'),realistic:read('realistic',false),stats:read('stats',false),assist:read('assist',true),shake:read('shake',!matchMedia('(prefers-reduced-motion: reduce)').matches)}
 export function input(actions){
   document.body.classList.toggle('touch',coarse)
   const bound={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',KeyA:'left',ArrowLeft:'left',ArrowRight:'right',KeyD:'right',Space:'drift',ShiftRight:'boost',ShiftLeft:'boost',KeyN:'boost'}
   // Each keyboard code (string) and pointer ID (number) owns its hold independently.
   const held=new Map(),pressed=new Set(),captures=new Map()
   const buttons=[...document.querySelectorAll('#touch button')]
+  const touch=$('#touch'),wheel=$('#wheel'),rim=$('#wheel-rim'),wheelState=relativeWheel()
   const zone=$('#touch .left'),left=zone.querySelector('[data-key=left]'),right=zone.querySelector('[data-key=right]')
-  let midpoint=0,landscape=innerWidth>innerHeight
+  let midpoint=0,landscape=innerWidth>innerHeight,wheelOwner=null,wheelBounds=null
+  function updateWheel(){
+    const degrees=wheelState.angle*180/Math.PI
+    const transform='rotate('+degrees+' 60 60)'
+    if(rim.getAttribute('transform')!==transform)rim.setAttribute('transform',transform)
+    const value=String(Math.round(wheelState.turn*100))
+    if(wheel.getAttribute('aria-valuenow')!==value)wheel.setAttribute('aria-valuenow',value)
+  }
+  function clearWheel(){wheelOwner=null;wheelState.clear();updateWheel()}
   function refresh(){
     pressed.clear()
     for(const key of held.values())pressed.add(key)
@@ -40,12 +50,13 @@ export function input(actions){
       const owner=captures.get(e.pointerId)
       if(owner!==e.currentTarget||e.type==='lostpointercapture'&&e.target!==owner)return
       captures.delete(e.pointerId)
+      if(owner===wheel&&wheelOwner===e.pointerId)clearWheel()
     }
     if(held.delete(e.pointerId??e.code))refresh()
   }
   function clearPointers(){
     const active=[...captures]
-    captures.clear()
+    captures.clear();clearWheel()
     for(const [id,owner] of active){
       held.delete(id)
       if(owner.hasPointerCapture(id))owner.releasePointerCapture(id)
@@ -54,6 +65,20 @@ export function input(actions){
   function measure(){
     const a=left.getBoundingClientRect(),b=right.getBoundingClientRect()
     midpoint=(a.left+a.right+b.left+b.right)*.25
+  }
+  function measureWheel(){
+    const r=wheel.getBoundingClientRect()
+    const bounds={x:r.left+r.width*.5,y:r.top+r.height*.5,r:Math.min(r.width,r.height)*.5}
+    if(wheelBounds&&(bounds.x!==wheelBounds.x||bounds.y!==wheelBounds.y||bounds.r!==wheelBounds.r))wheelState.reanchor()
+    wheelBounds=bounds
+  }
+  function layout(){
+    clearPointers()
+    const isWheel=options.touchMode==='wheel'
+    touch.dataset.pedals=options.pedals
+    touch.dataset.steering=options.touchMode
+    left.hidden=right.hidden=isWheel;wheel.hidden=!isWheel
+    wheelBounds=null;refresh()
   }
   function direction(x,prior){
     // WebKit can quantize pointer coordinates to whole CSS pixels. Compare
@@ -64,17 +89,17 @@ export function input(actions){
   }
   function capture(e,owner,key){
     e.preventDefault()
-    if(!actions.driving()||captures.has(e.pointerId))return
+    if(!actions.driving()||captures.has(e.pointerId))return false
     // Capture belongs to the individual pointer, not to one global thumb.
     // Midpoint starts have ownership but no pressed key until they move.
     captures.set(e.pointerId,owner)
     try{owner.setPointerCapture(e.pointerId)}
-    catch{captures.delete(e.pointerId);return}
+    catch{captures.delete(e.pointerId);return false}
     if(key)held.set(e.pointerId,key)
-    refresh()
+    refresh();return true
   }
   zone.onpointerdown=e=>{
-    if(!actions.driving())return
+    if(options.touchMode!=='arrows'||!actions.driving())return
     measure()
     capture(e,zone,direction(e.clientX))
   }
@@ -91,6 +116,21 @@ export function input(actions){
     refresh()
   }
   zone.onlostpointercapture=zone.onpointerup=zone.onpointercancel=release
+  wheel.onpointerdown=e=>{
+    if(options.touchMode!=='wheel'||!actions.driving()||wheelOwner!==null)return
+    measureWheel()
+    const {x,y,r}=wheelBounds,dx=e.clientX-x,dy=e.clientY-y
+    if(Math.hypot(dx,dy)>r||!capture(e,wheel))return
+    wheelOwner=e.pointerId;wheelState.begin(dx,dy,r*.24);updateWheel()
+  }
+  wheel.onpointermove=e=>{
+    if(wheelOwner!==e.pointerId||captures.get(e.pointerId)!==wheel||!actions.driving())return
+    if(!wheel.hasPointerCapture(e.pointerId)){release(e);return}
+    e.preventDefault()
+    const {x,y,r}=wheelBounds
+    wheelState.move(e.clientX-x,e.clientY-y,r*.24);updateWheel()
+  }
+  wheel.onlostpointercapture=wheel.onpointerup=wheel.onpointercancel=release
   for(const b of buttons){
     if(zone.contains(b))continue
     b.onpointerdown=e=>capture(e,b,b.dataset.key)
@@ -101,11 +141,13 @@ export function input(actions){
     if(next!==landscape){landscape=next;clearPointers();refresh()}
     // Only on layout changes or initial contact; pointermove never reads layout.
     if([...captures.values()].includes(zone))measure()
+    if(wheelOwner!==null)measureWheel()
   }
   addEventListener('resize',relayout)
   window.visualViewport?.addEventListener('resize',relayout)
   addEventListener('orientationchange',()=>{clearPointers();refresh()})
-  if(typeof ResizeObserver==='function')new ResizeObserver(relayout).observe(zone)
+  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(relayout);observer.observe(zone);observer.observe(wheel)}
+  layout()
   window.addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey)return
     if(e.code in bound&&actions.driving()){
@@ -120,9 +162,10 @@ export function input(actions){
   window.addEventListener('keyup',release)
   for(const k of ['contextmenu','gesturestart','gesturechange','gestureend'])document.addEventListener(k,e=>e.preventDefault(),{passive:false})
   return {
-    clear(){clearPointers();held.clear();refresh()},
+    clear(){clearPointers();held.clear();refresh()},layout,
     get(p){
-      const turn=Number(pressed.has('right'))-Number(pressed.has('left'))
+      const digital=Number(pressed.has('right'))-Number(pressed.has('left'))
+      const turn=Math.max(-1,Math.min(1,digital+wheelState.turn))
       return {turn:steering(p,turn,pressed.has('drift'),options.assist),gas:+(pressed.has('gas')||coarse&&pressed.has('boost')&&!pressed.has('brake')),brake:+pressed.has('brake'),drift:pressed.has('drift'),nitro:pressed.has('boost')}
     }
   }
@@ -201,19 +244,20 @@ export function panels(actions){
     const row=(name,key,cls='option')=>'<div class="row">'+name+button('',key,cls)+'</div>'
     const levels=['Low','Medium','High','Ultra'].map((l,i)=>button(l,'level'+i,'')).join('')
     const drive=row(actions.paused()?'Next race':'Driving mode','realistic','option modeChoice')
-    show('Settings',drive+row('Auto graphics','auto')+'<div class="levels">'+levels+'</div>'+row('Steering assist','assist')+row('Camera shake','shake')+row('Vibration','haptics')+row('Audio','sound')+row('Performance display','stats')+button('Done','back','primary'),refreshSettings)
+    show('Settings',drive+row('Auto graphics','auto')+'<div class="levels">'+levels+'</div>'+row('Touch steering','touchMode','option touchChoice')+row('Pedals','pedals','option touchChoice')+row('Steering assist','assist')+row('Camera shake','shake')+row('Vibration','haptics')+row('Audio','sound')+row('Performance display','stats')+button('Done','back','primary'),refreshSettings)
   }
   function refreshSettings(){
     // Keep the focused control and scroll position, including on async Ultra fallback.
     for(const b of dialog.querySelectorAll('.option')){
       const key=b.dataset.action,on=options[key]
-      write(b,key==='realistic'?(on?'Realistic':'Arcade'):(on?'On':'Off'))
-      b.classList.toggle('active',key==='realistic'||on)
+      const choice=key==='touchMode'||key==='pedals'
+      write(b,choice?(on[0].toUpperCase()+on.slice(1)):key==='realistic'?(on?'Realistic':'Arcade'):(on?'On':'Off'))
+      b.classList.toggle('active',choice||key==='realistic'||on)
     }
     dialog.querySelectorAll('.levels button').forEach((b,i)=>b.classList.toggle('active',!options.auto&&options.level===i))
   }
   function controls(){
-    show('Controls',[['Steer','← →   /   A D'],['Accelerate','↑   /   W'],['Brake & reverse','↓   /   S'],['Drift','Space + steer'],['Nitro','Shift   /   N'],['Recover','R'],['Pause','Esc   /   P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+'<p class="sub">Hold the right pedal to accelerate. Steer between the flags, drift to refill nitro and hold Nitro to boost on touchscreens. Teal posts mark shortcuts. Tap ↻ to recover.</p>'+button('Back','back','primary'))
+    show('Controls',[['Steer','← →   /   A D'],['Accelerate','↑   /   W'],['Brake & reverse','↓   /   S'],['Drift','Space + steer'],['Nitro','Shift   /   N'],['Recover','R'],['Pause','Esc   /   P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+'<p class="sub">Hold the accelerator pedal on your selected side. With Wheel, drag around the rim to steer. Steer between the flags, drift to refill nitro and hold Nitro to boost on touchscreens. Teal posts mark shortcuts. Tap ↻ to recover.</p>'+button('Back','back','primary'))
   }
   function results(r){
     const key=r.realistic?'bestRealistic':'best'
@@ -224,7 +268,8 @@ export function panels(actions){
       '<p class="sub">'+c.laps.map((v,i)=>'L'+(i+1)+'  '+clock(v)).join('  ·  ')+'</p>'+button('Race again','start','primary')+button('Main menu','home'))
   }
   function toggle(key){
-    options[key]=!options[key];store(key,options[key]);actions.changed(key);sound()
+    options[key]=key==='touchMode'?(options[key]==='arrows'?'wheel':'arrows'):key==='pedals'?(options[key]==='right'?'left':'right'):!options[key]
+    store(key,options[key]);actions.changed(key);sound()
   }
   $('#start').onclick=actions.start
   $('#pause').onclick=actions.pause
