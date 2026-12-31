@@ -2,6 +2,41 @@
 
 [Published game](https://markofornoliak.github.io/desert-rasing/)
 
+## Cosmetic vehicle selector — car-selector
+
+Approved base 2c1320e883b7b1e67d1db865d224d9d47b7f1c7c; Node 24.24.0, Chromium 143 ANGLE SwiftShader on Linux. Fixed seed 315, actual 640 × 360 buffer, #07, same menu or six-car grid/dust sequence. Initial 3 × 12 fenced draws per preset, then three alternating baseline/final pairs × 24 draws with five warm-ups. All 24 paired canvas PNGs are byte-identical across the two builds; camera matrices, buffer sizes, draw calls and triangles match within each pair. The table uses medians of the three run-level statistics. FPS is the reciprocal of the median fenced interval, not native display FPS.
+
+| Preset / scene | p50 ms | p95 ms | p99 ms | median FPS | CPU ms | GL query ms | Calls (both) | Triangles (both) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Low / menu | 110.3 → 119.5 | 128.1 → 131.4 | 137.6 → 155.7 | 9.1 → 8.4 | 1.2 → 1.1 | 105.8 → 118.7 | 26 | 134,792 |
+| Low / grid | 165.6 → 158.3 | 214.4 → 197.3 | 224.7 → 208.8 | 6.0 → 6.3 | 1.8 → 1.8 | 140.7 → 143.9 | 101 | 244,656 |
+| Medium / menu | 121.6 → 122.2 | 139.5 → 137.3 | 141.4 → 140.4 | 8.2 → 8.2 | 1.2 → 1.2 | 117.5 → 114.0 | 27 | 134,794 |
+| Medium / grid | 182.6 → 179.0 | 247.4 → 237.7 | 250.3 → 245.2 | 5.5 → 5.6 | 2.3 → 2.1 | 177.0 → 159.9 | 114 | 350,776 |
+| High / menu | 139.3 → 137.1 | 154.2 → 159.1 | 155.4 → 184.5 | 7.2 → 7.3 | 1.2 → 1.2 | 138.9 → 130.4 | 27 | 144,430 |
+| High / grid | 238.3 → 208.7 | 293.9 → 268.3 | 342.6 → 320.2 | 4.2 → 4.8 | 2.5 → 2.3 | 212.5 → 198.5 | 120 | 486,442 |
+| Ultra / menu | 263.0 → 251.5 | 286.6 → 285.9 | 295.0 → 300.8 | 3.8 → 4.0 | 1.5 → 1.6 | 248.8 → 242.3 | 39 | 314,406 |
+| Ultra / grid | 428.2 → 422.7 | 484.1 → 484.0 | 507.4 → 504.3 | 2.3 → 2.4 | 2.8 → 3.0 | 402.4 → 404.1 | 137 | 1,341,144 |
+
+The initial Low reading was slower; alternating pairs kept the six-car grid p50/p95 at or below baseline in every preset. The paired Low menu p50 remained +8.3%; the same-build three-pair diagnostic retaining all GPU work, layout and resolution but toggling only selector visibility measured p50 110.7 ms visible vs 110.2 hidden and p95 127.9 vs 127.1. The High menu tail varied by run. No causal renderer regression was confirmed; do not lower resolution or geometry on this evidence. Shader/GL timings are from software rendering, not GPU hardware. tests/ultra.js also matched Low/Medium/High grid hashes and restored High exactly after Ultra. Visible real-time Auto did not request Ultra assets.
+
+T0–T8 High resource stress, actual 960 × 540 buffer, 12 fenced samples at major stages after garbage collection; selected model/camera can differ by stage, so use the paired table for matched performance. T2 includes all six cached High bodies; T6 denotes ten High/Ultra round trips and T7 ten menu/race/menu cycles. T3/T4/T5 are additional 50/100/500 automated clicks, with one render per 50 or final burst. The same functional stress passed a second time without timing. One renderer and canvas throughout.
+
+| Stage | Selected | Scene objects | CPU geometries | CPU geo MB | Programs | GL geometries/textures | JS heap MB | p50 ms | p95 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| T0 | turquoise-07 | 273 | 248 | 25.38 | 19 | 39/14 | 37.14 | 256.7 | 311.5 |
+| T1 | turquoise-07 | 273 | 248 | 25.38 | 19 | 39/14 | 37.48 | 276.8 | 308.5 |
+| T2 | flint | 273 | 253 | 30.61 | 21 | 54/14 | 43.07 | 233.8 | 297.0 |
+| T3 | jett | 273 | 253 | 30.61 | 21 | 54/14 | 43.09 | 210.4 | 234.1 |
+| T4 | vega | 273 | 253 | 30.61 | 21 | 54/14 | 43.60 | 212.5 | 225.7 |
+| T5 | jett | 273 | 253 | 30.61 | 21 | 54/14 | 43.61 | 200.8 | 240.4 |
+| T6-10 | flint | 273 | 253 | 30.61 | 25 | 55/14 | 61.16 | 212.6 | 266.8 |
+| T7-10 | jett | 273 | 253 | 30.61 | 29 | 177/18 | 62.12 | 218.4 | 363.0 |
+| T8 | turquoise-07 | 273 | 253 | 30.61 | 29 | 177/18 | 62.23 | 262.1 | 295.0 |
+
+The five additional lazy High meshes account for 5.23 MB of CPU geometry after cycling all choices. Scene objects, CPU geometries, materials and texture count then stay bounded; GL buffers are populated by the first six-car races and stabilize at 177 geometries/18 textures. The loaded Ultra module and warmed caches account for the higher retained JS heap after quality cycling; heap is not VRAM. T6 program count reaches 25 and T7 reaches 29, then stays stable.
+
+All 36 ordered assignments, 24 High/Ultra × Arcade/Realistic configurations, 12 three-lap player replays, full six-finisher course simulation in both modes, all six models at Low/Medium, 9 viewport sizes, DPR 2/3 with simulated insets/reduced motion, swipe/cancel/blur/rotation/keyboard/storage failures, live Jett start and restart, jump/arch/ford/clay for all six, and three race-time High/Ultra round trips passed. Chromium 143 and WPE WebKit 26.0 Linux passed selector gestures/lifecycle/live and original control/context-restoration checks. Records are never overwritten by QA. Original Race slots, tick rate, course, controls, audio and effects are unchanged. Reproduce with npm test, npm run bench, npm run build, then npm run check:browser -- vehicle-selector (select subsets using PARTS=matrix,stress,layouts,gestures,lifecycle,live,lower,scenes; TIMED_STRESS=1 PARTS=stress for fenced stress). Raw runs, exact matched frames, screenshots and scripts are in the private evidence package. Physical phones, Catalina/Windows GPUs, native safe-area values, long-term thermal behavior, GPU memory bytes, and hardware display latency are not measured.
+
 ## Advanced Ultra vehicle refinement — cars-detailed
 
 Approved base `489165a` (full `489165a7d25499e94cec81cf0c97464f12c81cb0`). Node 24.24.0; Chromium 143 Linux ANGLE SwiftShader. Actual 640 × 360 buffer, seed 315, fixed wide grid camera [5.4,5.9,10.5,1,51,-6], all six cars visible; 3 × 16 measured frames per preset after 3 warm-ups, alternating order, matched camera/state/buffer. These are forced QA RAF intervals, not a physical display-rate measurement. GPU queries are software renderer timings, heap is not VRAM.

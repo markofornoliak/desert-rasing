@@ -2,6 +2,10 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Cosmetic vehicle selector
+
+The selector is cosmetic and preserves the six original simulation slots. The 24 matched rendered frames are exact, and the six-car grid comparisons do not show a sustained regression. Software-rendered Low menu timing varied; the visibility diagnostic did not reproduce a selector-specific cost. The bounded High cache grows by five model meshes after browsing all six. Ultra module code remains loaded after returning to High, as before, while Ultra render resources are disposed. Real iPhone 15 Pro Max, Catalina, Windows, native safe-area values, audible/physical feel, long-session thermal behavior and hardware GPU memory or latency are not verified locally. WPE WebKit on Linux is not native Safari. QA replays never set real player records.
+
 ## Advanced Ultra exterior precision
 
 The local detailed-car tier deliberately adds visible geometry. At identical 640 × 360 software wide-pack captures Ultra p50 increased 360.1 → 393.6 ms and the separate 60-frame p95 increased 1071.5 → 1272.3 ms. This is not a native mobile FPS claim; graphics cost and thermal behavior need a physical iPhone 15 Pro Max/desktop GPU check. High explicit-fence repeats did not reproduce the larger unfenced tail. Geometry/resource counts and original Low/Medium captures restore; actual GPU allocation/VRAM is not exposed. The low-resolution simulated sequence shows less louver shimmer, not proof of artifact-free physical display. Xcode simulators/native Safari unavailable on Linux; existing WPE software limitations remain. No automatic or manual publication from this branch.

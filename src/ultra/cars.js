@@ -252,10 +252,10 @@ function gear(model,geometry,lens,glassGeometry,lensMaterial,shared,resources,un
   }
   root.userData.ultraGear={
     reflect(enabled){reflected=enabled;group.visible=detailed&&!enabled},
-    update(c,bodyPitch,d,near){
+    update(c,bodyPitch,d,near,human=c.id===0){
       // A hysteresis band prevents chattering near the detail transition.
-      detailed=near&&(id===0||d<(detailed?25:21))
-      wheelDetailed=detailed&&(id===0||d<(wheelDetailed?15:12))
+      detailed=near&&(human||d<(detailed?25:21))
+      wheelDetailed=detailed&&(human||d<(wheelDetailed?15:12))
       select(detailed)
       if(!detailed)return
       for(let i=0;i<4;i++){
@@ -311,6 +311,6 @@ export function fittings(models,global,maps,hooks,replace,resources,undo){
   }
   const detail=cockpit(global)
   resources.add(detail.material);resources.add(detail.geometry)
-  models[0].body.add(detail)
+  models.find(model=>model.id===0).body.add(detail)
   undo.push(()=>detail.removeFromParent())
 }

@@ -17,6 +17,7 @@ export const svg=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none"
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=svg(el.dataset.icon)+el.innerHTML
 import {line,abs,sample,steering,branches,cutAt,branchDistance} from './course.js'
 import {read,store} from './preferences.js'
+import {MODELS,modelIndex,cycleModel,swipeDirection} from './vehicle-selection.js'
 import {relativeWheel} from './wheel.js'
 import {pedalSlide,slideCommands} from './tilt.js'
 import {tiltDevice} from './tilt-device.js'
@@ -197,6 +198,14 @@ export function input(actions){
       if(!held.has(e.code)){held.set(e.code,bound[e.code]);refresh()}
     }
     if(e.repeat)return
+    if(actions.menu()){
+      if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
+        e.preventDefault();actions.cycleVehicle?.(e.code==='ArrowLeft'?-1:1);return
+      }
+      if(e.code==='Enter'&&(document.activeElement===document.body||document.activeElement?.closest('#vehicleSelector'))){
+        e.preventDefault();actions.start(e);return
+      }
+    }
     if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();actions.escape(e)}
     if(e.code==='KeyR'&&actions.driving())actions.recover()
     if(e.code==='Enter'&&actions.menu()&&document.activeElement===document.body)actions.start(e)
@@ -231,6 +240,80 @@ export function input(actions){
     }
   }
 }
+// Main-menu controls only. One captured gesture can select at most once;
+// a second contact cancels it. New pointerdown clears click suppression, so
+// tapping Start immediately after a swipe is never delayed.
+export function vehicleSelector(actions){
+  const menu=$('#menu'),root=$('#vehicleSelector'),label=$('#vehicleName'),index=$('#vehicleIndex')
+  const previous=$('#prevVehicle'),next=$('#nextVehicle')
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  let active=null,suppressed=null,animation=null,enabled=false
+  function cancel(){
+    const id=active?.id
+    active=null;suppressed=null
+    if(id!==undefined&&menu.hasPointerCapture(id))menu.releasePointerCapture(id)
+    animation?.cancel();animation=null
+  }
+  function change(direction){
+    if(!enabled||!actions.menu())return
+    actions.select(cycleModel(actions.selected(),direction))
+  }
+  function render(id,animate=false){
+    const i=modelIndex(id)
+    label.textContent=MODELS[i].name;index.textContent=String(i+1).padStart(2,'0')+' / '+String(MODELS.length).padStart(2,'0')
+    root.dataset.model=MODELS[i].id
+    animation?.cancel();animation=null
+    if(animate&&!reduced.matches&&typeof label.animate==='function'){
+      animation=label.animate([{opacity:.55,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'})
+    }
+  }
+  function enable(){enabled=true;previous.disabled=next.disabled=false}
+  previous.addEventListener('click',()=>change(-1))
+  next.addEventListener('click',()=>change(1))
+  menu.addEventListener('pointerdown',e=>{
+    if(!enabled||!actions.menu())return
+    suppressed=null
+    if(active){cancel();return}
+    if(e.button!==0||e.isPrimary===false||e.target.closest('button'))return
+    active={id:e.pointerId,x:e.clientX,y:e.clientY}
+    try{menu.setPointerCapture(e.pointerId)}catch{active=null}
+  })
+  menu.addEventListener('pointermove',e=>{
+    if(active?.id!==e.pointerId)return
+    if(Math.abs(e.clientY-active.y)>24&&Math.abs(e.clientY-active.y)>Math.abs(e.clientX-active.x)*1.1){cancel();return}
+    if(Math.abs(e.clientX-active.x)>10)e.preventDefault()
+  },{passive:false})
+  menu.addEventListener('pointerup',e=>{
+    if(active?.id!==e.pointerId)return
+    const a=active;active=null
+    if(menu.hasPointerCapture(e.pointerId))menu.releasePointerCapture(e.pointerId)
+    if(!actions.menu())return
+    const direction=swipeDirection(e.clientX-a.x,e.clientY-a.y)
+    if(direction){
+      suppressed={id:e.pointerId,at:e.timeStamp,x:e.clientX,y:e.clientY}
+      e.preventDefault();change(direction)
+    }
+  })
+  menu.addEventListener('pointercancel',e=>{if(active?.id===e.pointerId)cancel()})
+  menu.addEventListener('lostpointercapture',e=>{if(active?.id===e.pointerId)cancel()})
+  menu.addEventListener('click',e=>{
+    // Chrome supplies a click pointer ID; older WebKit supplies only mouse
+    // coordinates. Suppress only the release click, not a fresh pointerdown,
+    // keyboard activation or synthetic click from a different event.
+    if(!suppressed||!e.detail)return
+    const s=suppressed
+    if(e.timeStamp-s.at<200&&(e.pointerId===s.id||Math.hypot(e.clientX-s.x,e.clientY-s.y)<5)){
+      e.preventDefault();e.stopImmediatePropagation();suppressed=null
+    }
+  },true)
+  addEventListener('blur',cancel)
+  addEventListener('resize',cancel)
+  addEventListener('orientationchange',cancel)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()})
+  render(actions.selected())
+  return {render,enable,cancel,change}
+}
+
 export function clock(t){
   return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+String(Math.floor(t*1000)%1000).padStart(3,'0')
 }
@@ -341,7 +424,7 @@ export function panels(actions){
     const c=r.player,newBest=store(key,c.finish)
     const ranking=r.cars.slice().sort((a,b)=>a.position-b.position)
     show(c.position===1?'Victory':'Finish   '+c.position+' / 6','<div class="row">'+(r.realistic?'Realistic':'Arcade')+' time<span class="best">'+clock(c.finish)+(newBest?' · New best':'')+'</span></div>'+
-      ranking.map(q=>'<div class="split '+(!q.id?'best':'')+'">'+q.position+'  /  '+q.t.name+'<span>'+(q.finish?clock(q.finish):'Racing')+'</span></div>').join('')+
+      ranking.map(q=>'<div class="split '+(!q.id?'best':'')+'">'+q.position+'  /  '+q.t.name+(actions.modelLabel?.(q.id)||'')+'<span>'+(q.finish?clock(q.finish):'Racing')+'</span></div>').join('')+
       '<p class="sub">'+c.laps.map((v,i)=>'L'+(i+1)+'  '+clock(v)).join('  ·  ')+'</p>'+button('Race again','start','primary')+button('Main menu','home'))
   }
   function toggle(key){

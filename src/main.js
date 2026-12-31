@@ -11,8 +11,9 @@ import {monitor} from './measure.js'
 import {surfaces,atmosphere,film} from './effects.js'
 import {haptics} from './cacti.js'
 import {Motor} from './audio.js'
-import {store} from './preferences.js'
-import {$,input,hud,options,panels} from './ui.js'
+import {read,store} from './preferences.js'
+import {MODELS,DEFAULT_MODEL,modelIndex,normalizeModel,assignment,bindModels} from './vehicle-selection.js'
+import {$,input,hud,options,panels,vehicleSelector} from './ui.js'
 
 const params=new URLSearchParams(location.search)
 const qa=params.has('qa'),benchmark=!qa&&params.has('benchmark')
@@ -88,6 +89,13 @@ async function launch(){
   let race=new Race(),mode='menu',time=0,last=0,quality=options.auto?choose():options.level,scale=1
   let wait=0,acc=0,frozen=false,contextLost=false,disposed=false,resizePending=true,frameId
   const demo={...race.player,x:0,z:30,y:elevation(0,30),yaw:0}
+  let selected=benchmark?DEFAULT_MODEL:read('vehicle',DEFAULT_MODEL)
+  let activeAssignment=assignment(DEFAULT_MODEL)
+  // Immutable model order vs stable driver-index lookup for race effects.
+  // Never move Race objects, change car.t or mutate canonical model IDs.
+  const menuFrame=new Float64Array(MODELS[modelIndex(selected)].frame),menuFrom=menuFrame.slice()
+  let menuChangeTime=-1,selector
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
   let omit,ultra,request=0,adjustScale
   const logicalSize=new T.Vector2()
   const resize=()=>{
@@ -118,8 +126,9 @@ async function launch(){
   const world=await desert(scene,renderer,decalsReady)
   $('#progress').value=65
   await pauseFrame()
-  const models=race.cars.map(c=>vehicle(scene,c,world.global.strata.value))
-  const dust=atmosphere(scene,world,models),water=surfaces(scene,world,renderer),grade=film(renderer,world)
+  const models=Object.freeze(race.cars.map(c=>vehicle(scene,c,world.global.strata.value)))
+  const driverModels=models.slice()
+  const dust=atmosphere(scene,world,driverModels),water=surfaces(scene,world,renderer),grade=film(renderer,world)
   const finishes=shareAir(scene,world.global)
   $('#progress').value=84
   await document.fonts.ready
@@ -193,9 +202,12 @@ async function launch(){
       camera.fov=angle
     }else if(menu){
       const theta=.737+sin(time*.135)*.069
-      const R=ar<1?8.35:7.58
-      eye.set(p.x+sin(theta)*R,p.y+1.91+.117*cos(time*.175),p.z+cos(theta)*R)
-      target.set(p.x,p.y+1.376,p.z)
+      const goal=MODELS[modelIndex(selected)].frame
+      const t=reducedMotion.matches?1:smooth(0,.18,time-menuChangeTime)
+      for(let i=0;i<3;i++)menuFrame[i]=mix(menuFrom[i],goal[i],t)
+      const R=(ar<1?8.35:7.58)+menuFrame[0]
+      eye.set(p.x+sin(theta)*R,p.y+1.91+.117*cos(time*.175)+menuFrame[1],p.z+cos(theta)*R)
+      target.set(p.x,p.y+1.376+menuFrame[2],p.z)
       camera.fov=ar<1?2*Math.atan(.398/ar)*180/Math.PI:Math.max(33,2*Math.atan(.65/ar)*180/Math.PI)
       camera.position.copy(eye)
       camera.lookAt(target)
@@ -239,22 +251,38 @@ async function launch(){
         if(b&&b.h>1.8){arm=Math.max(2.8,r-.65);break}
       }
       const x=p.x-s*arm,z=p.z+c*arm
-      const y=Math.max(travel+3.03+v*.39+sin(time*58)*shake+bump-intro*1.31,elevation(x,z)+1.08,p.y+1.54)
+      const tall=activeAssignment[0]===4?1:0
+      const y=Math.max(travel+3.03+v*.39+sin(time*58)*shake+bump-intro*1.31+tall*.68,elevation(x,z)+1.08,p.y+1.54+tall*.78)
       camera.position.set(x+c*sway,y,z+s*sway)
       const road=sample(p.d+13)
       const tilt=clamp(elevation(road.x,road.z)-elevation(p.x,p.z),-1.42,1.23)
-      camera.lookAt(p.x+s*(8-intro*7),travel+.62-ford*.95+tilt*.46+intro*.39,p.z-c*(8-intro*7))
+      camera.lookAt(p.x+s*(8-intro*7),travel+.62-ford*.95+tilt*.46+intro*.39+tall*.24,p.z-c*(8-intro*7))
       camera.rotateZ(-p.roll*.12)
       if(ar<1)camera.setViewOffset(ar*1000,1000,0,-29,ar*1000,1000)
     }
     camera.updateProjectionMatrix()
   }
+  function selectVehicle(id){
+    if(mode!=='menu'||ui?.visible()||contextLost)return
+    id=normalizeModel(id)
+    if(id===selected)return
+    selected=id;store('vehicle',id)
+    const goal=MODELS[modelIndex(id)].frame
+    menuFrom.set(menuFrame)
+    // Never start a transition closer than the new model's safe framing.
+    menuFrom[0]=Math.max(menuFrom[0],goal[0])
+    menuChangeTime=time;shadowTime=-1
+    selector?.render(id,true)
+  }
   const setMode=m=>{
+    if(m!=='menu')selector?.cancel()
+    else{menuFrame.set(MODELS[modelIndex(selected)].frame);menuFrom.set(menuFrame);menuChangeTime=-1}
     mode=m;document.body.dataset.mode=m
     $('#menu').hidden=m!=='menu';$('#hud').hidden=m==='menu'||m==='results'
   }
   function start(event){
-    if(contextLost)return
+    if(contextLost||!qa&&mode!=='menu'&&!frozen&&mode!=='results')return
+    activeAssignment=assignment(selected);bindModels(driverModels,models,activeAssignment)
     motor.activate(options.sound)
     motor.reset()
     race=new Race(options.realistic,world.field);snap();dust.reset();water.clear();keys.clear()
@@ -293,9 +321,11 @@ async function launch(){
     }
     $('#stats').hidden=!options.stats
   }
-  keys=input({driving:()=>!frozen&&(mode==='race'||mode==='intro'),menu:()=>mode==='menu'&&!ui.visible(),start,escape,recover,tiltChanged:()=>ui?.refreshTilt()})
-  ui=panels({start,resume,home,pause,recover,changed,paused:()=>frozen,closed:()=>{},centerTilt:event=>{if(frozen||mode==='menu')keys.centerTilt(event)},tiltStatus:()=>keys.tiltStatus()})
-  const background=()=>{keys.clear();pause();motor.activate(false);last=0}
+  keys=input({driving:()=>!frozen&&(mode==='race'||mode==='intro'),menu:()=>mode==='menu'&&!ui?.visible(),start,escape,recover,cycleVehicle:dir=>selector?.change(dir),tiltChanged:()=>ui?.refreshTilt()})
+  ui=panels({start,resume,home,pause,recover,changed,paused:()=>frozen,closed:()=>{},centerTilt:event=>{if(frozen||mode==='menu')keys.centerTilt(event)},tiltStatus:()=>keys.tiltStatus(),
+    modelLabel:slot=>activeAssignment[slot]===slot?'':' · '+MODELS[activeAssignment[slot]].name})
+  selector=vehicleSelector({menu:()=>mode==='menu'&&!ui.visible(),selected:()=>selected,select:selectVehicle})
+  const background=()=>{selector.cancel();keys.clear();pause();motor.activate(false);last=0}
   addEventListener('blur',background)
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)background()
@@ -390,10 +420,17 @@ async function launch(){
     focus.set(p.x,p.y,p.z)
     pose(menu,p,delta)
     world.update(camera,focus,time,quality,menu,race)
-    models.forEach((v,i)=>{
-      const q=i?race.cars[i]:p
-      v.update(q,time,hypot(p.x-q.x,p.z-q.z),quality,!menu||!i)
-    })
+    if(menu){
+      const chosen=modelIndex(selected)
+      // No overlap, no queued models: one existing canonical model, latest
+      // selection wins even if Start arrives before the next animation frame.
+      models.forEach((v,i)=>v.update(demo,time,0,quality,i===chosen))
+    }else{
+      driverModels.forEach((v,i)=>{
+        const q=race.cars[i]
+        v.update(q,time,hypot(p.x-q.x,p.z-q.z),quality,true)
+      })
+    }
     dust.jets.update(race.cars,time,menu)
     ultra?.update()
     dust.update(race.cars,p,time,delta,quality,menu)
@@ -418,7 +455,22 @@ async function launch(){
     readStats(now)
   }
   // Manual draws in deterministic QA mode only. No automated driving in regular sessions.
-  if(qa)window.qa={get camera(){return [...camera.matrixWorld.elements,...camera.projectionMatrix.elements]},get info(){return meter.read()},reset:()=>meter.reset(),get state(){
+  if(qa)window.qa={get selector(){
+    return {selected,active:activeAssignment.map(i=>MODELS[i].id),driverModels:driverModels.map(v=>MODELS[v.id].id),
+      player:race.player.id,visible:models.filter(v=>v.root.visible).map(v=>MODELS[v.id].id),
+      models:models.map(v=>({id:MODELS[v.id].id,visible:v.root.visible,body:v.body.visible,tire:v.tires.visible,
+        bodyTriangles:v.mesh.geometry.index.count/3,tireTriangles:v.tires.geometry.index.count/3,shade:v.shade.visible,
+        position:v.root.position.toArray(),pipes:v.pipes.map(p=>p.toArray()),ultra:!!v.root.userData.ultraGear,
+        lenses:!!v.body.getObjectByName('Ultra optical lenses')}))}
+  },resources:()=>{
+    const geometries=new Set(),materials=new Set(),attributes=new Set()
+    let objects=0
+    scene.traverse(o=>{objects++;if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);if(o.instanceMatrix)attributes.add(o.instanceMatrix)})
+    for(const v of models){geometries.add(v.baseBody);geometries.add(v.baseTire);if(v.highGeometry)geometries.add(v.highGeometry)}
+    for(const g of geometries){if(g.index)attributes.add(g.index);for(const a of Object.values(g.attributes))attributes.add(a)}
+    return {objects,geometries:geometries.size,materials:materials.size,geometryBytes:[...attributes].reduce((n,a)=>n+a.array.byteLength,0),programs:renderer.info.programs.length,renderers:1,canvas:document.querySelectorAll('#view').length,...meter.read()}
+  },get telemetry(){return race.cars.map(c=>({id:c.id,x:c.x,y:c.y,z:c.z,v:c.v,vy:c.vy,ax:c.ax,sideSpeed:c.sideSpeed,yaw:c.yaw,omega:c.omega,steer:c.steer,nitro:c.nitro,boost:c.boost,hit:c.hit,ghost:c.ghost,impact:c.impact,d:c.d,gate:c.gate,laps:c.laps.slice(),finish:c.finish,gear:c.gear,rpm:c.rpm,drift:c.drift,wheel:c.wheel.slice(),wetMask:c.wetMask}))},
+    get camera(){return [...camera.matrixWorld.elements,...camera.projectionMatrix.elements]},get info(){return meter.read()},reset:()=>meter.reset(),get state(){
     const c=race.player
     return {broken:race.breaks?.count,mode,frozen,realistic:race.realistic,wait,time:race.time,input:keys.get(c),
       d:c.d,v:c.v,laps:c.laps,position:c.position,boost:c.boost,steer:c.steer,drift:c.drift,ghost:c.ghost,tilt:keys.tiltStatus(),
@@ -460,7 +512,7 @@ async function launch(){
   },quality:selectQuality,setGrid:()=>{wait=-1;setMode('race');snap()},
   lose:()=>{const l=gl.getExtension('WEBGL_lose_context');if(!l)return false;l.loseContext();setTimeout(()=>l.restoreContext(),300);return true}}
   addEventListener('pagehide',e=>{
-    keys.clear()
+    keys.clear();selector.cancel()
     if(e.persisted){background();return}
     disposed=true;cancelAnimationFrame(frameId)
     ultra?.dispose()
@@ -507,7 +559,7 @@ async function launch(){
     if(gl.isContextLost())throw Error('Graphics context lost before first frame')
     renderer.debug.onShaderError=null
     boot?.ready()
-    $('#start').disabled=false
+    $('#start').disabled=false;selector.enable()
     $('#load').hidden=true
     if(!qa){
       function animate(now){

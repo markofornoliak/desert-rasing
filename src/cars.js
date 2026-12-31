@@ -1129,7 +1129,8 @@ export function vehicle(scene,car,strata){
   // Draw the opaque car before the ground material. Covered pixels can fail
   // early depth testing instead of running the terrain shader behind it.
   mesh.renderOrder=tires.renderOrder=-2
-  return {root,body,pipes,mesh,tires,shade,id,color:C,baseBody,baseTire:tires.geometry,springs,update(c,time,d,level,show=true){
+  return {root,body,pipes,mesh,tires,shade,id,color:C,baseBody,baseTire:tires.geometry,springs,get highGeometry(){return highBody},update(c,time,d,level,show=true){
+    const human=c.id===0 // driver role, not the turquoise model identity
     if(coatCar!==c){
       coatCar=c;coatTime=time
       wetLocal.value.set(0,0,0,0);mudLocal.value.set(0,0,0,0)
@@ -1138,7 +1139,7 @@ export function vehicle(scene,car,strata){
     coatTime=time
     root.visible=show&&d<254;shade.visible=show&&d<85
     if(!root.userData.ultraGear){
-      if(level===2&&root.visible&&(hero||d<(mesh.geometry===highBody?19:16))){
+      if(level===2&&root.visible&&(human||d<(mesh.geometry===highBody?19:16))){
         if(!highBody)highBody=precisionExterior(id,C,1).body
         mesh.geometry=highBody
       }else if(highBody){
@@ -1147,7 +1148,7 @@ export function vehicle(scene,car,strata){
       }
     }
     if(!root.visible)return
-    const near=hero||d<[19,30,39,55][level]
+    const near=human||d<[19,30,39,55][level]
     lod.visible=!near
     root.userData.full=near
     body.visible=near
@@ -1165,12 +1166,12 @@ export function vehicle(scene,car,strata){
     m.userData.data.mud.value=c.mud
     m.userData.data.wetness.value=c.wetness
     m.userData.data.wear.value=c.dust;m.userData.data.brake.value=c.braking?1:0
-    mesh.castShadow=hero||d<16+level*5
+    mesh.castShadow=human||d<16+level*5
     tires.visible=near
     if(springs)springs.visible=near
-    root.userData.ultraGear?.update(c,body.rotation.x,d,near)
+    root.userData.ultraGear?.update(c,body.rotation.x,d,near,human)
     if(near){
-      tires.castShadow=level>1&&(hero||d<12)
+      tires.castShadow=level>1&&(human||d<12)
       for(let i=0;i<4;i++){
         const [x,z]=contacts[i]
         if(springs){

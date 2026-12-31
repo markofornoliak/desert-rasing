@@ -1,5 +1,11 @@
 # Dust Rush changes
 
+## Cosmetic vehicle selector
+
+- Choose any existing car directly in the live menu with circular arrows, a horizontal 32 CSS-pixel swipe or keyboard arrows. Start is still one tap and #07 is the first-visit default. Store only a validated model ID; storage failure leaves current selection usable. Keep the existing scene, renderer, controls and Ultra resources.
+- Bind model identities to immutable canonical driver slots on start: the selected model occupies the existing human slot, and #07 occupies its canonical rival slot. Physics, AI, starting grid, records, audio and timings do not change. Use the actual model's attachments and player-role near/shadow/Ultra priority. Bishop has a minimal render-only chase-camera height adjustment.
+- Keep the latest selection, cancel a gesture on a second pointer, blur, cancellation or rotation, and honor reduced motion. Provide compact 44-pixel arrows, accessible model text and responsive portrait/landscape layout. Add selector assignment, storage, deterministic replay, production browser, resource stress and quality restoration tests.
+
 ## Advanced Ultra exterior precision
 
 - Preserve all six designs, contact dimensions and existing cabin/camera/physics. The previous base remains Low/Medium. High uses lazy simplified geometric refinements; Ultra uses merged precision bodies, layered reflective lamp cavities and separate convex lenses that follow the existing visual dents.

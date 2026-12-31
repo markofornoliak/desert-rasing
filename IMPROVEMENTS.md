@@ -2,6 +2,10 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Vehicle selector follow-up
+
+Use the delivered private evidence and production preview for a physical iPhone 15 Pro Max check of the six selections, both orientations, swipe immediately followed by Start, High/Ultra transitions, Jett start and Bishop road visibility at the arch/ford. Repeat the matched default-car pack and steady menus on a hardware GPU to separate frame pacing from the software-renderer variance. Preserve cosmetic-only selection, canonical slots, existing vehicle detailing and web-first workflow.
+
 ## Advanced Ultra exterior follow-up
 
 Use the delivered private preview and matched low-resolution/motion evidence for a physical iPhone 15 Pro Max and desktop GPU check. Repeat wide six-car pack, moving ford and sustained racing, record actual displayed buffer, median/p95 frame intervals, power/thermal behavior, and observe LOD transitions and chrome edges. Keep the current vehicle identity and collision geometry; optimize only a demonstrated bottleneck. Do not equate headless SwiftShader completion intervals with physical display FPS.
