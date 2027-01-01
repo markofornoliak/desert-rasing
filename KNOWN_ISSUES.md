@@ -2,6 +2,10 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Hero #07 detailization
+
+The new #07 body uses small-screen detail selection; the compact variant preserves macro geometry, lights, wheels, silhouette and player identity but omits fine cockpit/fastener surfaces until close; there is no alpha-blended geometric crossfade. It retains one additional compact CPU geometry. Fenced Medium frozen-chase p95 is +8.9%, whereas actual-motion Medium p95 is −10.1%. Ultra short dynamic maxima varied; 32-sample Ultra p95 changes +0.6% and same-build A/A +12.4%, with individual long frames still present in software rendering. No claim of fixed native display cadence. The inspected frames showed no new large intersections after roof/sill correction; subpixel chrome/tread shimmer and chassis occlusion remain possible at low resolution. Physical iPhone 15 Pro Max, Windows, Catalina, actual GPU VRAM, native thermal behavior and display latency remain unmeasured. Existing headless QA camera close-ups are not changes to the playable camera.
+
 ## Ultra 3D models
 
 The final isolated Chromium SwiftShader comparison improves median and p95 in the measured pack and rock scenes, with a trade-off: 120 → 169 and 101 → 118 calls, and about 14–15 MiB more CPU geometry buffers in Ultra. These are submitted draw/cull measurements, not real GPU memory or display FPS. The third rock p50 is 0.5 ms slower; the tail improves in every pair. Three quality round trips restore the same lower-tier pixels and resource counts without progressive growth. Existing near/far LOD rules remain (matched layer silhouettes and existing car hysteresis, not a new continuous alpha crossfade). The 120 sampled movement frames and matched images reveal no obvious new large clipping or broken road visibility, but do not prove the absence of high-refresh shimmer on a device. Native Safari on iPhone 15 Pro Max, Catalina, Windows, hardware VRAM and thermal performance are not available here. Linux WPE WebKit is a separate software compatibility check, not Safari. No deployment from this branch.

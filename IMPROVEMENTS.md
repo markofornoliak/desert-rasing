@@ -2,6 +2,10 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Hero #07 validation follow-up
+
+When physical iPhone 15 Pro Max or desktop hardware is available, repeat the fixed pack/chase and actual moving jump/ford comparison, with the displayed buffer and frame interval p50/p95/p99, thermal behavior, wheel/roof-edge shimmer, and High/Ultra transition checks. Keep hero identity, control/collision envelope and other models unchanged; only pursue an evidenced visibility or performance issue. Do not treat software fenced timings as a native FPS target.
+
 ## Ultra 3D models follow-up
 
 When a physical iPhone 15 Pro Max or desktop GPU is available, repeat the fixed 640 × 360 pack and canyon checkpoints, then use the real device's native Ultra scaling and a sustained six-car ford. Check the retained CPU geometry and higher draw-call count against actual GPU/CPU frame intervals, heat and memory. Inspect the new formed panels, supports, vegetation and near/far stone transitions at native refresh; keep High restoration exact and optimize only a demonstrated bottleneck. This is a validation limit, not a request to change other game systems.

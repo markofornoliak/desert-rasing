@@ -1,5 +1,11 @@
 # Dust Rush changes
 
+## Hero #07 detailization
+
+- Refine the original turquoise fastback only: adaptive bounded body sections with weighted normals, formed louvers/grille and rolled chrome bumper/sill, concentric optical layers, open machined lower-tier rims, visible brake hardware and articulated suspension/halfshafts in every tier. Preserve the actual tire/contact envelope, exhaust origins, number, orange pennant and bright desert.
+- Add the existing cockpit's instrument pod, steering spokes, gear lever, harness/driver fittings; retain the earlier Ultra model's detailed assemblies and add recessed hex lug hardware. Consolidate the roof seal and rocker to remove overlapping trim.
+- Generate a compact same-silhouette #07 body once, choose small/near detail by actual projected buffer pixels with hysteresis, and preserve High/Ultra geometry at visible close inspection; cache parked base-gear matrices and share materials. Ultra alone applies microscopic differential normals; lower tiers retain geometry and fine roughness. No changes to the other five model geometries, scene, camera, inputs, audio, physics, records or resolution. Add hero geometry/attachment/LOD tests and matched browser review harness.
+
 ## Ultra 3D models
 
 - Add Ultra-only formed wheel-arch returns, layered rear grille/optics surrounds, louver supports, pressed rear panels, frame gussets, radiator fins, roof-rack/door/spare fasteners, cargo-bed seams and visible seat fittings for the existing six vehicles. The existing detailed wheels, brakes, optics, suspension, exhaust openings and asymmetric wetness remain unchanged.

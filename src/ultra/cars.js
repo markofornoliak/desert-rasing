@@ -53,8 +53,9 @@ const lamps=`
 `
 
 // A separate material for each car keeps its live damage and dirt uniforms.
-function panels(global,maps,base){
+function panels(global,maps,base,hero=false){
   const m=new T.MeshPhysicalMaterial({vertexColors:true,clearcoat:1,clearcoatRoughness:.103})
+  m.customProgramCacheKey=()=> 'ultra-panel-'+Number(hero)
   m.onBeforeCompile=(s,r)=>{
     base(s,r,{coating,lamps,film:'paintZone+.28*(1.-paintZone)*sealed'})
     illuminate(s,global)
@@ -108,7 +109,7 @@ function cockpit(global){
   // Rubber surrounds, wiper, door locks and fittings on the fastback.
   for(const s of [-1,1]){
     b.tube(seal,[s*.889,1.195,-1.03],[s*.802,1.581,-.511],.02,.024)
-    b.tube(seal,[s*.812,1.599,-.515],[s*.828,1.581,.499],.019)
+    // 07 roof gasket is now a single formed rail in precisionExterior.
     b.tube(seal,[s*.929,1.2,-1.04],[s*.934,1.2,.86],.014)
     b.tube(bronze,[s*1.076,.995,.54],[s*1.1,.995,.54],.017,.017)
     b.tube(seal,[s*1.099,.995,.54],[s*1.101,.995,.54],.008,.008)
@@ -248,7 +249,7 @@ function opticalLens(global,data){
   return m
 }
 function gear(model,geometry,lens,glassGeometry,lensMaterial,shared,resources,undo){
-  const {root,body,mesh,tires,id,baseBody,baseTire,springs}=model
+  const {root,body,mesh,tires,id,baseBody,baseTire,springs,heroGear}=model
   const previousBody=mesh.geometry,previousTire=tires.geometry
   const previousSpring=springs?.geometry,previousSpringMaterial=springs?.material
   const pane=glassGeometry?body.children.find(p=>p.material?.transparent&&p.geometry.attributes.normal):null
@@ -274,11 +275,12 @@ function gear(model,geometry,lens,glassGeometry,lensMaterial,shared,resources,un
   const v=new T.Vector3(),offset=new T.Vector3(),o=new T.Object3D()
   let detailed=true,wheelDetailed=true,reflected=false
   function select(on){
-    mesh.geometry=on?geometry:baseBody;tires.geometry=on&&wheelDetailed?shared.wheel[id===0?0:1]:baseTire
+    mesh.geometry=on?geometry:(model.heroLiteGeometry??baseBody);tires.geometry=on&&wheelDetailed?shared.wheel[id===0?0:1]:baseTire
     group.visible=on&&!reflected
     if(lensMesh)lensMesh.visible=on
     if(pane)pane.geometry=on?glassGeometry:previousGlass
     if(springs)springs.visible=!on&&body.visible
+    heroGear?.show(!on&&body.visible&&!reflected)
   }
   function rod(part,i,start,end,nominal=1,radial=1,rigid=false){
     v.subVectors(end,start)
@@ -289,6 +291,7 @@ function gear(model,geometry,lens,glassGeometry,lensMaterial,shared,resources,un
     reflect(enabled){
       reflected=enabled;group.visible=detailed&&!enabled
       if(springs)springs.visible=!detailed&&!enabled&&body.visible
+      heroGear?.show(!detailed&&!enabled&&body.visible)
     },
     update(c,bodyPitch,d,near,human=c.id===0){
       // A hysteresis band prevents chattering near the detail transition.
@@ -335,6 +338,7 @@ function gear(model,geometry,lens,glassGeometry,lensMaterial,shared,resources,un
     mesh.geometry=previousBody;tires.geometry=previousTire
     if(pane)pane.geometry=previousGlass
     if(springs){springs.geometry=previousSpring;springs.material=previousSpringMaterial;springs.visible=body.visible}
+    heroGear?.show(body.visible)
   })
 }
 
@@ -345,7 +349,7 @@ export function fittings(models,global,maps,hooks,replace,resources,undo){
   for(const model of models){
     const {body,mesh,tires,id,color}=model
     replace(tires,wheels(global,maps,hooks.get(tires.material),tires.material.customProgramCacheKey()))
-    const material=panels(global,maps,hooks.get(mesh.material))
+    const material=panels(global,maps,hooks.get(mesh.material),id===0)
     material.userData.data=mesh.material.userData.data
     replace(mesh,material)
     for(const part of body.children){

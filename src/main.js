@@ -406,6 +406,7 @@ async function launch(){
     }
     if(next!==scale){scale=next;resizePending=true}
   }
+  const heroPixels=q=>canvas.height/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(1,Math.hypot(camera.position.x-q.x,camera.position.y-q.y,camera.position.z-q.z)))
   function frame(now,forced){
     if(disposed)return
     if(contextLost||document.hidden&&!qa)return
@@ -424,11 +425,11 @@ async function launch(){
       const chosen=modelIndex(selected)
       // No overlap, no queued models: one existing canonical model, latest
       // selection wins even if Start arrives before the next animation frame.
-      models.forEach((v,i)=>v.update(demo,time,0,quality,i===chosen))
+      models.forEach((v,i)=>v.update(demo,time,0,quality,i===chosen,v.id===0?heroPixels(demo):Infinity))
     }else{
       driverModels.forEach((v,i)=>{
         const q=race.cars[i]
-        v.update(q,time,hypot(p.x-q.x,p.z-q.z),quality,true)
+        v.update(q,time,hypot(p.x-q.x,p.z-q.z),quality,true,v.id===0?heroPixels(q):Infinity)
       })
     }
     dust.jets.update(race.cars,time,menu)
@@ -466,7 +467,7 @@ async function launch(){
     const geometries=new Set(),materials=new Set(),attributes=new Set()
     let objects=0
     scene.traverse(o=>{objects++;if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);if(o.instanceMatrix)attributes.add(o.instanceMatrix)})
-    for(const v of models){geometries.add(v.baseBody);geometries.add(v.baseTire);if(v.highGeometry)geometries.add(v.highGeometry)}
+    for(const v of models){geometries.add(v.baseBody);geometries.add(v.baseTire);if(v.heroLiteGeometry)geometries.add(v.heroLiteGeometry);if(v.highGeometry)geometries.add(v.highGeometry)}
     for(const g of geometries){if(g.index)attributes.add(g.index);for(const a of Object.values(g.attributes))attributes.add(a)}
     return {objects,geometries:geometries.size,materials:materials.size,geometryBytes:[...attributes].reduce((n,a)=>n+a.array.byteLength,0),programs:renderer.info.programs.length,renderers:1,canvas:document.querySelectorAll('#view').length,...meter.read()}
   },get telemetry(){return race.cars.map(c=>({id:c.id,x:c.x,y:c.y,z:c.z,v:c.v,vy:c.vy,ax:c.ax,sideSpeed:c.sideSpeed,yaw:c.yaw,omega:c.omega,steer:c.steer,nitro:c.nitro,boost:c.boost,hit:c.hit,ghost:c.ghost,impact:c.impact,d:c.d,gate:c.gate,laps:c.laps.slice(),finish:c.finish,gear:c.gear,rpm:c.rpm,drift:c.drift,wheel:c.wheel.slice(),wetMask:c.wetMask}))},

@@ -75,8 +75,8 @@ export function construction(id,C){
     for(const s of [-1,1]){
       brackets(b,s,.564,2.4,.91)
       // Flared rocker end and its inset reinforcement return.
-      b.box(dark,s*1.092,.547,.02,.094,.102,1.26,.018,metal)
-      b.box(steel,s*1.145,.555,.015,.021,.034,1.23,.006,chrome)
+      if(id!==0){b.box(dark,s*1.092,.547,.02,.094,.102,1.26,.018,metal)
+      b.box(steel,s*1.145,.555,.015,.021,.034,1.23,.006,chrome)}
       // Mirror housing is already mirrored; provide a cast base and gusset.
       b.box(black,s*1.018,1.23,-.723,.12,.065,.132,.011,rubber)
       b.tube(steel,[s*1.025,1.24,-.726],[s*1.137,1.295,-.718],.024,.033,metal,8)
