@@ -159,7 +159,7 @@ function treadLug(w,h,l,slant){
 }
 export function ultraWheel(hero){
   const b=new Batch(),n=hero?32:28
-  const barrel=(c,profile,finish)=>b.add(new T.LatheGeometry(profile.map(([r,a])=>new T.Vector2(r,a)),n).rotateZ(-PI/2),c,0,0,0,finish)
+  const barrel=(c,profile,finish,segments=n)=>b.add(new T.LatheGeometry(profile.map(([r,a])=>new T.Vector2(r,a)),segments).rotateZ(-PI/2),c,0,0,0,finish)
   // Outer circumference and +/- .241 maximum sidewall retained.
   barrel(0x211e1c,[[.25,-.185],[.292,-.215],[.34,-.234],[.38,-.241],[.437,-.234],[.487,-.22],[.523,-.202],[.545,-.179],[.55,-.155],[.55,.155],[.545,.179],[.523,.202],[.487,.22],[.437,.234],[.38,.241],[.34,.234],[.292,.215],[.25,.185],[.25,-.185]],rubber)
   // Inner barrel, machined lip and bead seat, all open to the brakes.
@@ -172,14 +172,22 @@ export function ultraWheel(hero){
     barrel(hero?0xb28958:0x95816a,s<0?lip.reverse():lip,alloy)
     // A dark dust shield occupies the inboard plane behind the disc:
     // visible through the gaps without revealing painted bodywork.
-    axle(0x2d2926,.231,.008,s*.112,rubber,28)
-    // Steel rotor is set well back from the cast spokes.
-    axle(0x847e76,.197,.011,s*.143,metal,32)
-    axle(0x393737,.111,.032,s*.175,metal,24)
+    axle(0x2d2926,.218,.006,s*.092,rubber,28)
+    // Two separate friction plates, an open vented edge and a stepped hat.
+    // The swept radius is unchanged; the non-rotating caliper surrounds it.
+    for(const a of [.13,.151]){
+      const profile=[[.119,s*(a-.005)],[.197,s*(a-.005)],[.197,s*(a+.005)],
+        [.119,s*(a+.005)],[.119,s*(a-.005)]]
+      // Rotor sits behind the barrel and spokes; preserve its radius while
+      // spending fewer segments on the narrow, mostly occluded plates.
+      barrel(0x9a958d,s<0?profile.reverse():profile,metal,24)
+    }
     for(let i=0;i<12;i++){
       const a=i*PI/6
-      b.box(0x3c3936,s*.155,.167*cos(a),.167*sin(a),.008,.013,.028,0,rubber,a)
+      b.box(0x625e57,s*.1405,.159*cos(a),.159*sin(a),.011,.070,.013,0,metal,a)
+      b.box(0x514c46,s*.157,.166*cos(a),.166*sin(a),.002,.013,.032,0,rubber,a)
     }
+    axle(0x393737,.119,.034,s*.155,metal,24)
     const count=hero?8:5
     for(let i=0;i<count;i++){
       const a=i*PI*2/count
@@ -192,8 +200,11 @@ export function ultraWheel(hero){
       b.tube(chrome,[s*.25,u,v],[s*.284,u,v],.016,.014,alloy,6)
     }
     axle(0x49433e,.119,.024,s*.227,metal,24)
-    axle(0x2a2725,.079,.025,s*.261,metal,20)
-    axle(0x836b51,.055,.009,s*.279,alloy,16)
+    axle(0x2a2725,.079,.021,s*.255,metal,20)
+    const cap=[[.032,s*.27],[.058,s*.27],[.059,s*.28],[.053,s*.288],
+      [.035,s*.288],[.032,s*.282],[.032,s*.27]]
+    barrel(0xada18d,s<0?cap.reverse():cap,alloy,16)
+    axle(0x373431,.035,.003,s*.273,metal,12)
     for(const [r,a] of [[.321,.232],[.472,.221]]){
       b.add(new T.TorusGeometry(r,.005,4,n),0x302a26,s*a,0,0,rubber,0,PI/2)
     }
@@ -297,7 +308,31 @@ function chassis(b,pipes,hero,bug,detail=0){
   b.box(black,0,.49,0,1.12,.2,3.8,0,rubber)
   for(const s of [-1,1]){
     for(const z of [-1.47,1.47]){
-      if(s>0)b.tube(black,[-1.2,.56,z],[1.2,.56,z],.081,.081,metal)
+      if(s>0){
+        if(detail!==2)b.tube(black,[-1.2,.56,z],[1.2,.56,z],.081,.081,metal)
+        else{
+          // The static axle no longer protrudes through a moving Ultra hub.
+          // Articulated halfshafts connect to this differential housing.
+          b.tube(iron,[-.25,.56,z],[.25,.56,z],.095,.095,metal,12)
+          b.add(new T.SphereGeometry(1,12,8).scale(.235,.144,.166),iron,0,.56,z,metal)
+          for(const x of [-.22,.22])b.tube(chrome,[x-.02,.56,z],[x+.02,.56,z],.109,.109,metal,10)
+        }
+      }
+      if(detail===2){
+        // Fixed paired clevises, bolts and a gusset at the original hardpoints.
+        for(const [x,y,az] of [[.39,.433,-.34],[.39,.433,.34],[.53,.68,-.34],[.53,.68,.34],[.39,.61,-.24]]){
+          const u=z+az
+          b.box(iron,s*x,y,u,.142,.094,.134,0,metal)
+          for(const v of [-1,1])b.box(0x59544e,s*x,y,u+v*.061,.121,.121,.025,0,metal)
+          b.tube(chrome,[s*x,y,u-.084],[s*x,y,u+.084],.025,.025,alloy,8)
+        }
+        const sy=bug?1.32:.917
+        b.box(iron,s*.744,sy,z,.182,.094,.17,bug?.012:0,metal)
+        for(const v of [-1,1]){
+          b.box(0x514e48,s*.744,sy,z+v*.066,.153,.13,.033,0,metal)
+          b.tube(chrome,[s*.744,sy,z+v*.063],[s*.744,sy,z+v*.091],.026,.026,alloy,8)
+        }
+      }
       if(detail!==2){
         for(const v of [-1,1])b.tube(iron,[s*.39,.433,z+v*.365],[s*1.019,.431,z],.051,.045,metal,7)
         b.tube(chrome,[s*.41,.623,z-.212],[s*.971,.73,z],.041,.033,alloy,7)
