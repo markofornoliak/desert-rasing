@@ -2,6 +2,10 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Ultra 3D models
+
+The final isolated Chromium SwiftShader comparison improves median and p95 in the measured pack and rock scenes, with a trade-off: 120 → 169 and 101 → 118 calls, and about 14–15 MiB more CPU geometry buffers in Ultra. These are submitted draw/cull measurements, not real GPU memory or display FPS. The third rock p50 is 0.5 ms slower; the tail improves in every pair. Three quality round trips restore the same lower-tier pixels and resource counts without progressive growth. Existing near/far LOD rules remain (matched layer silhouettes and existing car hysteresis, not a new continuous alpha crossfade). The 120 sampled movement frames and matched images reveal no obvious new large clipping or broken road visibility, but do not prove the absence of high-refresh shimmer on a device. Native Safari on iPhone 15 Pro Max, Catalina, Windows, hardware VRAM and thermal performance are not available here. Linux WPE WebKit is a separate software compatibility check, not Safari. No deployment from this branch.
+
 ## Gear cut and axle timing
 
 Timestamp offsets and local torque-cut reconstruction are verified objectively with the common mixer, full browser offline recordings and live analysers. Human listening, mono speaker intelligibility on a physical iPhone, browser/OS audio output latency and sustained native hardware measurements remain unverified. A slow display frame reports events after the fact; preserve their relative spacing, not an impossible retroactive sample. Discard stale events from long manual advances; the fixed 24-event/16-strike budgets can drop low-priority contacts in extreme overload. Linux WPE is not native Safari. No new audio assets or publication.

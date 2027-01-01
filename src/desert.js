@@ -491,15 +491,16 @@ function scatter(group,footprints,field){
     rusty.tube(0x94432b,[x,y+5,z],[x,y+9,z],2.65,2.65,undefined,24)
     rusty.tube(0x572f25,[x,y+9,z],[x,y+10,z],2.8,.12,undefined,24)
     for(let j=0;j<4;j++)rusty.tube(0x402c25,[x,y+5.2+j*1.2,z],[x,y+5.32+j*1.2,z],2.7,2.7,undefined,24)
-    rusty.mesh(group,oxide)
+    rusty.mesh(group,oxide).userData.ultraTower={x,y,z}
   }
-  const palms=new Batch()
+  const palms=new Batch(),palmSpecs=[]
   for(let i=0;i<18;i++){
     const a=rand()*tau,x=381+cos(a)*48,z=-8+sin(a)*30
     if(abs(project(x,z).side)<12)continue
     obstacle(x,z,.26,6)
     const h=dice(4,8)
     const y=elevation(x,z)-.48,lean=dice(-1.3,1.3)
+    const spec={x,y,z,h,lean,fronds:[]};palmSpecs.push(spec)
     for(let k=0;k<8;k++){
       const t=k/8,b=(k+1)/8
       palms.tube(k%2===0?0x754528:0x986039,[x+.75*t*t,y+t*h,z+lean*t],[x+.75*b*b,y+b*h,z+lean*b],.23-.08*t,.24-.08*t,undefined,7)
@@ -507,6 +508,7 @@ function scatter(group,footprints,field){
     for(let j=0;j<16;j++){
       const a=j*2.39+lean,dx=cos(a),dz=sin(a),r=dice(2.42,3.8)
       const lift=dice(-1.,1.4)
+      spec.fronds.push({a,r,lift})
       const pos=[],idx=[]
       for(let k=0;k<=9;k++){
         const t=k/9,w=(.036+.22*sin(PI*t)**.65)*(k%2?1:.76),u=x+.75+dx*t*r,v=z+lean+dz*t*r,top=y+h+lift*t+sin(PI*t)*1.17
@@ -524,7 +526,7 @@ function scatter(group,footprints,field){
       palms.add(raw(pos,idx),[0x5c7328,0x849b30,0x355923,0x987825][j%4])
     }
   }
-  palms.mesh(group,foliage)
+  palms.mesh(group,foliage).userData.ultraPalms=palmSpecs
   return clusters
 }
 function corroded(){
@@ -591,7 +593,7 @@ function markers(group){
     b.tube(0x462e22,[p.x,-.4,p.z],[p.x,7.44,p.z],.178)
   }
   for(const h of [5.59,7.43])b.box(0x472723,0,h,-.153,24.22,.176,.198,0,undefined,0,-gates[0].theta)
-  b.mesh(group,m)
+  b.mesh(group,m).userData.ultraMarkers=true
   const start=decal('start')
   quad(group,start,23.7,1.83,0,6.52,0,-gates[0].theta)
   return flags

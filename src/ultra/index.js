@@ -3,6 +3,7 @@ import {lens} from './lens.js'
 import {erode,boulder} from './geology.js'
 import {fittings} from './cars.js'
 import {plant,leaves,foreground,talus} from './plants.js'
+import {refineProps,patchGeometry} from './props.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {illuminate,orient,terrain} from './light.js'
 
@@ -96,9 +97,28 @@ export async function loadUltra(pack=true){
       resources.add(geo)
     }
     for(const rock of [...world.cliffs.children,world.vista.children[0]]){
+      const shape=erode(rock.geometry)
+      // Large connected scenery batches span many view frusta. Partition
+      // exact triangles for native per-pass culling, not a shorter draw
+      // range. Keep direct Mesh children for the canyon depth pass.
+      if(shape.index.count>54000){
+        const patches=patchGeometry(shape,96)
+        if(patches.length>1){
+          const parent=rock.parent
+          set(rock,'visible',false);shape.dispose();resources.add(cliff)
+          for(const geo of patches){
+            const m=new T.Mesh(geo,cliff)
+            m.castShadow=rock.castShadow;m.receiveShadow=rock.receiveShadow;m.renderOrder=rock.renderOrder
+            parent.add(m);resources.add(geo);undo.push(()=>m.removeFromParent())
+          }
+          continue
+        }
+        patches.forEach(p=>p.dispose())
+      }
       replace(rock,cliff)
-      geometry(rock,erode(rock.geometry))
+      geometry(rock,shape)
     }
+    refineProps(world,geometry,resources,undo)
     const stone=terrain(global,maps,'rubble'),foliage=leaves(global)
     for(const mesh of world.clusters){
       const {type,fine,far}=mesh.userData

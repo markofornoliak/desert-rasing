@@ -2,6 +2,10 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Ultra 3D models follow-up
+
+When a physical iPhone 15 Pro Max or desktop GPU is available, repeat the fixed 640 × 360 pack and canyon checkpoints, then use the real device's native Ultra scaling and a sustained six-car ford. Check the retained CPU geometry and higher draw-call count against actual GPU/CPU frame intervals, heat and memory. Inspect the new formed panels, supports, vegetation and near/far stone transitions at native refresh; keep High restoration exact and optimize only a demonstrated bottleneck. This is a validation limit, not a request to change other game systems.
+
 ## Sound follow-up
 
 Use the supplied level-matched 23 s A/B at 44.1/48 kHz in stereo and mono on a real iPhone 15 Pro Max, especially 5.5 s (missed gear cut restored) and 16.433 s (four axle-entry slaps spaced from their physical timestamps). Check the reverse entry, stop, exit drops and distinct contacts. Keep changes evidence-led; do not alter physics or overall master gain to simulate a better subjective result.

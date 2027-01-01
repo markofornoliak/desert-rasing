@@ -3,6 +3,7 @@ import {Batch} from '../mesh.js'
 import {illuminate} from './light.js'
 import {precisionExterior,ultraWheel} from '../cars.js'
 import {contacts,tireOffset} from '../race.js'
+import {formedExterior} from './construction.js'
 
 // Paint, bare metal and seals share a draw. Dust accumulates preferentially
 // below the belt line. Mud rides up behind the wheel and masks the varnish.
@@ -306,6 +307,7 @@ export function fittings(models,global,maps,hooks,replace,resources,undo){
       if(part.material?.isMeshStandardMaterial&&part.material.transparent)replace(part,glass)
     }
     const built=precisionExterior(id,color,2)
+    built.body=formedExterior(id,color,built.body)
     resources.add(built.body)
     gear(model,built.body,built.lenses,built.glass,built.lenses?opticalLens(global,material.userData.data):null,shared,resources,undo)
   }

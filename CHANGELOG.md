@@ -1,5 +1,11 @@
 # Dust Rush changes
 
+## Ultra 3D models
+
+- Add Ultra-only formed wheel-arch returns, layered rear grille/optics surrounds, louver supports, pressed rear panels, frame gussets, radiator fins, roof-rack/door/spare fasteners, cargo-bed seams and visible seat fittings for the existing six vehicles. The existing detailed wheels, brakes, optics, suspension, exhaust openings and asymmetric wetness remain unchanged.
+- Improve near sandstone bedding, closed fractured stone shelves, cactus rib relief and areoles, forked solid shrub branches, individual curved palm leaflets and segmented trunks, tower flanges/gussets and sign/gantry mounts. Preserve the course, plant and prop placements, original obstacle footprint and driving surface.
+- Partition static scenery into exact indexed spatial patches for native per-pass frustum culling; retain every triangle and existing view radius. Preserve matched lower-tier pixels, no extra textures, and release the Ultra geometry and cells on exit. Add construction geometry and production comparison checks.
+
 ## Gear cut and axle sound timing
 
 - Preserve physical wheel-entry timestamps through slow display deliveries, rather than clamping the later slaps onto the same sample. Maintain pending chronological offsets across deliveries, bound stale QA events and prioritize the human axle pair under the existing event/voice budgets. Discrete droplet tails play even without a continuous road target and reset cancels pending strikes.

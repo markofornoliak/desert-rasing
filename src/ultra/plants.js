@@ -7,14 +7,14 @@ import {boulder} from './geology.js'
 function cactus(b,type){
   function stem(points,radius){
     const path=new T.CatmullRomCurve3(points)
-    const rows=points.length*3,segments=32
+    const rows=points.length*2+2,segments=32
     const frames=path.computeFrenetFrames(rows,false)
     const p=[],indices=[]
     for(let i=0;i<=rows;i++){
       const t=i/rows,center=path.getPointAt(t)
       for(let j=0;j<segments;j++){
         const a=2*PI*j/segments
-        const r=radius*(1-.18*t)*(j%2?.86:1)*(i===rows?.46:i===rows-1?.89:1)
+        const r=radius*(1-.18*t)*(j%2?.81:1)*(i===rows?.44:i===rows-1?.86:1)
         const v=center.clone().addScaledVector(frames.normals[i],r*cos(a)).addScaledVector(frames.binormals[i],r*sin(a))
         p.push(v.x,v.y,v.z)
         const k=i*segments+j,l=i*segments+(j+1)%segments
@@ -23,6 +23,20 @@ function cactus(b,type){
     }
     const last=rows*segments
     for(let j=1;j<segments-1;j++)indices.push(last,last+j,last+j+1)
+    // Four staggered clusters per ring, attached to the raised ribs.
+    // The asymmetric triangular tufts have parallax without hair-sized
+    // lines or separate draws. No needle can extend the physical stem.
+    const nodes=[],faces=[]
+    for(let i=2;i<rows-1;i+=3)for(let k=0;k<8;k++){
+      const j=(4*k+(i%4?2:0))%segments,a=j*2*PI/segments
+      const center=path.getPointAt(i/rows)
+      const v=new T.Vector3().fromArray(p,(i*segments+j)*3)
+      const radial=v.clone().sub(center).normalize(),side=frames.tangents[i].clone().cross(radial).normalize()
+      const o=nodes.length/3,h=radius*.095
+      for(const q of [v.clone().addScaledVector(side,-h),v.clone().addScaledVector(side,h),v.clone().addScaledVector(frames.tangents[i],h*1.5),v.clone().addScaledVector(radial,h*1.7)])nodes.push(...q.toArray())
+      faces.push(o,o+1,o+3,o+1,o+2,o+3,o+2,o,o+3,o,o+2,o+1)
+    }
+    if(nodes.length)b.add(raw(nodes,faces),0xa39864)
     const g=raw(p,indices)
     b.add(g,type===4?0x70773e:0x516239)
     const c=g.attributes.color
@@ -51,7 +65,22 @@ function shrub(b,type){
     for(let k=0;k<4;k++){
       const t=k*.25,u=t+.25,v=twig(t),w=twig(u)
       const width=dry?.015:.021
-      b.add(raw([...twig(t,width*(1-t)),...twig(t,-width*(1-t)),...twig(u,width*(1-u)),...twig(u,-width*(1-u))],[0,1,2,1,3,2]),tint[i%3])
+      if(dry){
+        // Three-sided branch cross-section stays readable at glancing
+        // angles; share one solid stem instead of a camera-flat strip.
+        if(k===0){
+          const p=[],indices=[]
+          const sections=i%3===0?2:1
+          for(let j=0;j<=sections;j++){
+            const l=j/sections,pt=twig(l),rad=width*(1-l*.93)
+            p.push(...twig(l,rad),...twig(l,-rad),pt[0]+rad*cos(a),pt[1],pt[2]+rad*sin(a))
+            if(j)for(let v=0;v<3;v++){const A=(j-1)*3+v,B=(j-1)*3+(v+1)%3;indices.push(A,B,B+3,A,B+3,A+3)}
+          }
+          b.add(raw(p,indices),tint[i%3])
+          const q=twig(.50),end=twig(.84,(i%2?-1:1)*.15)
+          b.add(raw([q[0]-.009,q[1],q[2],q[0]+.009,q[1],q[2],...end,q[0],q[1]-.009,q[2],q[0],q[1]+.009,q[2],...end],[0,1,2,3,4,5]),tint[(i+1)%3])
+        }
+      }else b.add(raw([...twig(t,width*(1-t)),...twig(t,-width*(1-t)),...twig(u,width*(1-u)),...twig(u,-width*(1-u))],[0,1,2,1,3,2]),tint[i%3])
       if(dry||k===0)continue
       for(const sign of [-1,1]){
         const end=twig(u+.085,sign*(.09+.18*rand()))

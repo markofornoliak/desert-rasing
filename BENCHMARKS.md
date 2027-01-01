@@ -2,6 +2,35 @@
 
 [Published game](https://markofornoliak.github.io/desert-rasing/)
 
+## Ultra 3D models — ultra-3d-models
+
+Approved base `20c9a393ad2984a0d0890a0d7a831763aa71f09d`, Node 24.24.0, Chromium 143.0.7499.0, Linux ANGLE SwiftShader. Only the Ultra installation generates/refines new geometry: formed six-car exterior/cabin details, layered boulders and rock erosion, cactus areoles, forked shrubs, articulated palm leaflets and structural prop fittings. Preserve the earlier Ultra wheels, optics, exhaust tips, suspension, local coat shaders, scene lighting, camera, course and collider data. No new texture downloads. The base builder records static locations without changing its random calls or geometry.
+
+The first two iterations added visible detail but had excessive canyon tail cost. The final iteration uses closed layered stone rings and lower-complexity branch cross-sections, preserves near/far stone profiles, and partitions exact static prop/cliff triangles into spatial cells with native per-pass frustum culling. Triangle attributes, original placement, draw distance and density are preserved; the depth/mirror passes see the same geometry. The cost is additional draw submissions and retained geometry buffers. No resolution, lighting, driving surface, collision or physics changes.
+
+Three alternating isolated pairs, same seed 315, fixed 640 × 360 buffer, 5 warm-up frames and 16 readback-fenced draws for each scene. Pack = inspection [5.4,5.9,10.5,1,51,-6] at the starting grid; rocks = chase camera after 11.5 s of deterministic auto replay. Every pair's camera matrices, all six telemetry vectors and buffer size agree exactly. Use the median of each run's p50/p95 across three runs. These are elapsed completed draws in a software renderer, not hardware display FPS or input latency. The readback fence forces GPU completion; no valid disjoint-query samples in this loop.
+
+| Scene | p50 ms | p95 ms | CPU submission ms | Calls (all passes) | Submitted triangles | Geometry CPU MiB | GL geometries / textures | Median JS heap MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pack | 396.1 → 373.9 | 435.1 → 407.9 | 3.0 → 3.7 | 120 → 169 | 962,262 → 868,269 | 49.06 → 63.38 | 185/34 → 343/34 | 151.70 → 151.95 |
+| Rocks | 440.7 → 432.1 | 514.9 → 481.1 | 2.6 → 3.1 | 101 → 118 | 944,012 → 918,741 | 50.75 → 65.32 | 189/34 → 347/34 | 139.13 → 158.20 |
+
+| Repeat | Pack base p50/p95 | Pack final p50/p95 | Rocks base p50/p95 | Rocks final p50/p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 390.2 / 460.6 | 354.0 / 379.8 | 440.7 / 514.9 | 427.0 / 461.3 |
+| 2 | 399.3 / 435.1 | 373.9 / 407.9 | 444.2 / 490.7 | 442.5 / 481.1 |
+| 3 | 396.1 / 428.0 | 376.9 / 422.4 | 431.6 / 551.2 | 432.1 / 507.5 |
+
+Pair 3 rock p50 is 0.5 ms slower; the tail improves in all three pairs. No sustained regression above the base spread in the measured scenes. The original, unpaired rough iterations' rock medians were 457.5 and 468.9 ms versus the first baseline's 429.4 ms, motivating redistribution. Geometry bytes are CPU typed arrays and instance buffers, not measured VRAM. More draw calls may be material on native GPUs; measure them there.
+
+Thirty-two matched 960 × 540 frame pairs (six cars × menu/grid/chase, seven normal course checkpoints, seven extra inspection checkpoints) have exactly identical camera matrices, all six driver telemetry vectors and buffer dimensions. Compare the original renders and annotated evidence. The additional merged opaque triangle counts are #07 4,968, Vega 5,808, Rook 3,808, Jett 3,636, Bishop 6,000, Flint 6,004. These figures are local body mesh additions, not additional per-frame draws. The original lower-resolution LOD hysteresis remains; large close and far stone shapes use the same section profile rather than unrelated silhouettes. No new fading or crossfade shader.
+
+Three High → Ultra → High round trips: 273 / 250 scene objects/geometries, 27,171,960 CPU geometry bytes, GL 173 geometries / 18 textures on every restored High. Installed Ultra settles at 535 / 495, 69,585,308 bytes, GL 398/37 on each cycle, including hidden base resources. Restored High PNG is byte-identical across both builds and all tested exits; Low/Medium/High grid hashes match and no Ultra assets are requested while in the lower presets. No progressive scene/resource growth was observed in three cycles.
+
+The populated course completes in both modes with six finishers, three laps, gate 37 and zero recoveries; every baseline/final result is exactly equal. The 10 s silent motion evidence is 120 actual QA-rendered 640 × 360 frames at 12 fps playback, not realtime display measurements. The player passes Bishop at race t=14.533 s, distance 420.047 m, 128.77 km/h, and 25 sampled frames report wet contact. The road remains readable in the sampled start, tower, arch, passing and ford scenes. The raw images, all frame times, telemetry, hashes and logs are delivered privately.
+
+Reproduce with Node 24: `npm test`, `npm run bench`, `npm run build`, then serve both immutable production builds under /desert-rasing/. Run `PRIOR=http://127.0.0.1:4173/desert-rasing/ URL=http://127.0.0.1:4176/desert-rasing/ PART=paired OUTPUT=qa-output/ultra3d-paired node tests/ultra3d-review.js`. For visual A/B run `PART=shots` and `PART=details` on each build; optional `REFERENCE` points to the baseline JSON and enforces exact matching. `PART=restore` asserts return-to-High pixels and bounded resources; `PART=motion` verifies a real pass and wet samples. The production scripts used `CHECK_ONLY=1 node tests/ultra.js`, `PARTS=lifecycle,scenes node tests/vehicle-selector.js`, `LEVELS=3 node tests/water.js`, `node tests/cacti.js`, `LEVEL=3 node tests/nitro.js`, `node tests/fallback.js`, and `node tests/live.js`. Chromium passed all listed production checks, and Linux WPE WebKit 26.0 separately passed the Ultra water render, race-time quality lifecycle and real-loop start/pause/resume. Node unit suite: 118/118; bench three successful completions; production build passed with the existing engine-size warning. Actual hardware display, VRAM and thermals are not available in this Linux environment.
+
 ## Gear cut and axle timing — audio-axle-gear
 
 Approved base b1ab2945b6e310de5d5a1ff9111e18d0a0d82282; Node 24.24.0, Chromium 143.0.7499.0, Linux WPE WebKit 26.0. Record the original 15 s full browser mix (tools/mix.js) and matched 23 s comparison (tools/audio-compare.js) at both 44.1/48 kHz before edits. The latter uses actual Motor, AudioWorklet, filters and limiter in OfflineAudioContext at 120 Hz physics and nominal 30 Hz delivery, an intentionally delayed delivery, controlled equal-RPM load/reverse fixtures and deterministic course excerpts. No subjective listening or speaker/phone timing claimed; no samples or music added.
