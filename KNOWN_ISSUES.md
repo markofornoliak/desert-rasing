@@ -2,6 +2,10 @@
 
 See [measurements](BENCHMARKS.md) for environments and sample sizes.
 
+## Gear cut and axle timing
+
+Timestamp offsets and local torque-cut reconstruction are verified objectively with the common mixer, full browser offline recordings and live analysers. Human listening, mono speaker intelligibility on a physical iPhone, browser/OS audio output latency and sustained native hardware measurements remain unverified. A slow display frame reports events after the fact; preserve their relative spacing, not an impossible retroactive sample. Discard stale events from long manual advances; the fixed 24-event/16-strike budgets can drop low-priority contacts in extreme overload. Linux WPE is not native Safari. No new audio assets or publication.
+
 ## Cosmetic vehicle selector
 
 The selector is cosmetic and preserves the six original simulation slots. The 24 matched rendered frames are exact, and the six-car grid comparisons do not show a sustained regression. Software-rendered Low menu timing varied; the visibility diagnostic did not reproduce a selector-specific cost. The bounded High cache grows by five model meshes after browsing all six. Ultra module code remains loaded after returning to High, as before, while Ultra render resources are disposed. Real iPhone 15 Pro Max, Catalina, Windows, native safe-area values, audible/physical feel, long-session thermal behavior and hardware GPU memory or latency are not verified locally. WPE WebKit on Linux is not native Safari. QA replays never set real player records.

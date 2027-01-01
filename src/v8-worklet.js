@@ -32,6 +32,7 @@ class V8 {
     this.load=this.left=this.right=this.low=this.dc=0
     this.turbulence=this.pop=this.clunk=this.popIn=0
     this.shifts=0
+    this.shiftCut=0
     this.slew=1-Math.exp(-1/(.016*rate))
     this.hp=1-Math.exp(-tau*31/rate)
     this.burn=Math.exp(-1/(.0014*rate))
@@ -65,12 +66,22 @@ class V8 {
     return this.seed/4294967296
   }
   set(frame){
-    if(!frame){this.target=null;return}
+    if(!frame){
+      this.target=null;this.shiftCut=0;this.clunk=0;this.popIn=0
+      return
+    }
     const {rpm,throttle,shifts,cut}=frame
     if(frame.boost&&!this.target?.boost)this.crack=1
-    if(shifts>this.shifts)this.clunk=1
+    // A shift count is persistent even when a slow display frame misses the
+    // entire 150 ms physics cut. Reproduce the cut on this voice only. An
+    // observed live cut supplies its remaining duration (including blips).
+    // First/rejoining voices take the count as their baseline, not a clack.
+    if(this.target&&shifts>this.shifts){
+      this.clunk=1
+      this.shiftCut=Math.round(this.rate*(cut>0?cut:.14))
+    }
     this.shifts=shifts
-    if(this.pedal>.55&&throttle<.16&&!cut&&rpm>2800&&this.random()<.54){
+    if(this.target&&this.pedal>.55&&throttle<.16&&!cut&&rpm>2800&&this.random()<.54){
       this.popIn=Math.round(this.rate*(.045+.15*this.random()))
     }
     this.pedal=throttle
@@ -84,7 +95,9 @@ class V8 {
     const speed=t?.rpm??900,gas=t?.load??0
     for(let i=0;i<left.length;i++){
       this.rpm+=(speed-this.rpm)*this.slew
-      this.load+=(gas-this.load)*this.slew
+      const recoveredCut=this.shiftCut>0&&!t?.cut
+      if(this.shiftCut>0)this.shiftCut--
+      this.load+=((recoveredCut?0:gas)-this.load)*this.slew
       this.left+=(l-this.left)*this.slew
       this.right+=(r-this.right)*this.slew
       const load=this.load
@@ -169,7 +182,8 @@ class Strike {
   start(e,delay,rate,seed){
     const [hz,decay,body,grain]=strikes[e.kind]
     this.kind=e.kind
-    this.delay=Math.round(delay*rate)
+    this.delay=Math.max(0,Math.round(delay*rate))
+    this.priority=e.axle===0||e.axle===1?1:0;this.power=e.power
     this.life=Math.floor(rate*decay*5)
     this.attack=0;this.env=1;this.burst=0;this.low=0
     this.seed=seed
@@ -203,6 +217,7 @@ class Road {
     this.rate=rate
     this.slots=Array.from({length:16},()=>new Strike())
     this.cursor=0
+    this.clock=0;this.lastEventTime=-Infinity;this.lastEventSample=0
     this.seed=8467
     this.slew=1-Math.exp(-1/(rate*.037))
     this.wind=this.clay=this.sand=this.gravel=this.skid=this.water=0
@@ -215,10 +230,42 @@ class Road {
   }
   set(road,events,reset){
     this.target=road
-    if(reset)for(const slot of this.slots)slot.life=0
-    if(events?.length)for(const e of events){
-      this.slots[this.cursor++%16].start(e,Math.min(.1,e.time-events[0].time),this.rate,1231+this.cursor*317)
+    if(reset){
+      for(const slot of this.slots)slot.life=0
+      this.lastEventTime=-Infinity;this.lastEventSample=this.clock
     }
+    if(!events?.length)return
+    // Keep real timestamp differences, including a full slow physics frame.
+    // Very old events from a long manual QA advance are stale: discard, do
+    // not compress them all onto one sample. The live frame cap is 250 ms.
+    const end=events[events.length-1].time
+    let first=0
+    while(first+1<events.length&&end-events[first].time>.250001)first++
+    const start=events[first].time,span=Math.round((end-start)*this.rate)
+    const gap=start-this.lastEventTime
+    let origin=this.clock
+    // A second delivery may arrive while a later axle from the first is
+    // still waiting. Maintain chronological sample positions across it.
+    if(gap>=0&&gap<=.250001&&this.lastEventSample>=this.clock){
+      const next=this.lastEventSample+Math.round(gap*this.rate)
+      if(next+span<=this.clock+Math.round(.5*this.rate))origin=next
+    }
+    for(let i=first;i<events.length;i++){
+      const e=events[i],at=origin+Math.round((e.time-start)*this.rate)
+      const priority=e.axle===0||e.axle===1?1:0
+      // The bank is fixed at 16 voices. Prefer free slots, else the quietest
+      // expendable tail, never sacrifice a pending player axle for a rival.
+      let slot=null,weakest=Infinity
+      for(const v of this.slots){
+        if(!v.life){slot=v;weakest=-1;break}
+        const rank=v.priority*2+v.power*v.env
+        if(rank<weakest){slot=v;weakest=rank}
+      }
+      this.cursor++
+      if(slot&&priority*2+e.power>=weakest)
+        slot.start(e,(at-this.clock)/this.rate,this.rate,1231+this.cursor*317)
+    }
+    this.lastEventTime=end;this.lastEventSample=origin+span
   }
   noise(){
     this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0
@@ -226,7 +273,9 @@ class Road {
   }
   mix(left,right){
     const t=this.target,k=this.slew
-    if(!t&&this.wind+this.clay+this.water+this.skid+this.sand<1e-6)return
+    // A discrete strike or trailing drop does not require the continuous
+    // road signal. Also advance this audio clock over silent blocks.
+    if(t||this.wind+this.clay+this.water+this.skid+this.sand+this.gravel>=1e-6)
     for(let i=0;i<left.length;i++){
       this.wind+=((t?.wind||0)-this.wind)*k
       this.clay+=((t?.clay||0)-this.clay)*k
@@ -249,6 +298,7 @@ class Road {
       left[i]+=centre+sides;right[i]+=centre-sides
     }
     for(const slot of this.slots)if(slot.life)slot.mix(left,right)
+    this.clock+=left.length
   }
 }
 

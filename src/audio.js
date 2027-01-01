@@ -24,7 +24,8 @@ export function engineFrame(player,cars,range=95){
       const x=dx/distance,y=dy/distance,z=dz/distance
       const pan=(x*cos(player.yaw)+z*sin(player.yaw))*.94
       const behind=z*cos(player.yaw)-x*sin(player.yaw)
-      const gain=.205*(player.cut?.72:1)*smooth(range,range*.68,distance)/(1+distance*.115)
+      // The listener's clutch does not change any other car's gain.
+      const gain=.205*smooth(range,range*.68,distance)/(1+distance*.115)
       left=gain*Math.sqrt(1-pan);right=gain*Math.sqrt(1+pan)
       hz=530+7000/(1+distance*.13+Math.max(0,behind))
       rpm*=clamp((343+radial(player,x,y,z))/(343+radial(c,x,y,z)),.72,1.38)

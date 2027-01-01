@@ -2,6 +2,10 @@
 
 Start with the [playable build](https://markofornoliak.github.io/desert-rasing/), [measurements](BENCHMARKS.md), [known issues](KNOWN_ISSUES.md) and [full change history](CHANGELOG.md). The reference IMG_8039.webp calls for an amber cracked lake bed, massive hazy canyon walls, a distinctly turquoise fastback low in frame, orange left pennant, bright louvers, chrome and a close pack of dust-throwing rivals.
 
+## Sound follow-up
+
+Use the supplied level-matched 23 s A/B at 44.1/48 kHz in stereo and mono on a real iPhone 15 Pro Max, especially 5.5 s (missed gear cut restored) and 16.433 s (four axle-entry slaps spaced from their physical timestamps). Check the reverse entry, stop, exit drops and distinct contacts. Keep changes evidence-led; do not alter physics or overall master gain to simulate a better subjective result.
+
 ## Vehicle selector follow-up
 
 Use the delivered private evidence and production preview for a physical iPhone 15 Pro Max check of the six selections, both orientations, swipe immediately followed by Start, High/Ultra transitions, Jett start and Bishop road visibility at the arch/ford. Repeat the matched default-car pack and steady menus on a hardware GPU to separate frame pacing from the software-renderer variance. Preserve cosmetic-only selection, canonical slots, existing vehicle detailing and web-first workflow.

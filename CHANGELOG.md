@@ -1,5 +1,11 @@
 # Dust Rush changes
 
+## Gear cut and axle sound timing
+
+- Preserve physical wheel-entry timestamps through slow display deliveries, rather than clamping the later slaps onto the same sample. Maintain pending chronological offsets across deliveries, bound stale QA events and prioritize the human axle pair under the existing event/voice budgets. Discrete droplet tails play even without a continuous road target and reset cancels pending strikes.
+- Keep the player's gear cut local to that engine. Recover a missed 140 ms audio cut from the persistent shift count, preserve observed cuts and avoid replaying old clacks on voice re-entry. No ducking of the rival engines by the player's clutch. No physics, asset, control, track, geometry or master-gain changes.
+- Add sample-offset, mono traffic, reverse actual-course, crowded queue and reset tests; measure the production audio graph through repeated mute/blur/restart cycles and provide the full browser A/B harness at two rates.
+
 ## Cosmetic vehicle selector
 
 - Choose any existing car directly in the live menu with circular arrows, a horizontal 32 CSS-pixel swipe or keyboard arrows. Start is still one tap and #07 is the first-visit default. Store only a validated model ID; storage failure leaves current selection usable. Keep the existing scene, renderer, controls and Ultra resources.

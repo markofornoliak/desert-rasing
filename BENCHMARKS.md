@@ -2,6 +2,34 @@
 
 [Published game](https://markofornoliak.github.io/desert-rasing/)
 
+## Gear cut and axle timing — audio-axle-gear
+
+Approved base b1ab2945b6e310de5d5a1ff9111e18d0a0d82282; Node 24.24.0, Chromium 143.0.7499.0, Linux WPE WebKit 26.0. Record the original 15 s full browser mix (tools/mix.js) and matched 23 s comparison (tools/audio-compare.js) at both 44.1/48 kHz before edits. The latter uses actual Motor, AudioWorklet, filters and limiter in OfflineAudioContext at 120 Hz physics and nominal 30 Hz delivery, an intentionally delayed delivery, controlled equal-RPM load/reverse fixtures and deterministic course excerpts. No subjective listening or speaker/phone timing claimed; no samples or music added.
+
+The manual launch shifts at race time 1.300 s. Delivery at 1.500 s saw cut=0, shifts=1 and throttle=1, losing the torque cut. A local 140 ms voice envelope now restores the missed cut (observed physical cuts retain their remaining duration); other engines are no longer attenuated by the player's clutch. In the level-matched traffic mix at 5.575–5.630 s mono RMS was -17.805 → -27.309 dBFS at 44.1 kHz, -19.185 → -28.504 dBFS at 48 kHz; 5.780–5.850 s recovers within 0.1 dB. Controlled two-engine plus road test mono RMS ratio 0.370, without changing rival/road frames. Starting/rejoining a voice accepts its current shift counter instead of replaying past clacks.
+
+The real diagonal ford produces player axle 0,0,1,1 at physics 32.100, 32.192, 32.208, 32.308 s within one delivery (comparison t=16.433 s). Differential samples from the same Engines mixer, with and without each added event, locate the first changed sample:
+
+| Rate | Original onset offsets (samples) | Fixed offsets (samples) | Fixed relative ms |
+| --- | --- | --- | --- |
+| 44.1 kHz | 0 / 4042 / 4410 / 4410 | 0 / 4042 / 4777 / 9187 | 0 / 91.66 / 108.32 / 208.32 |
+| 48 kHz | 0 / 4400 / 4800 / 4800 | 0 / 4400 / 5200 / 10000 | 0 / 91.67 / 108.33 / 208.33 |
+
+The original 100 ms delay cap collapsed distinct rear strikes. Keep physical offsets, preserve pending order between deliveries, and discard stale manual-advance events outside a quarter second. The 24-event queue and 16-voice bank are bounded; prefer the human axle pair when crowded. Real reverse-entry control (negative initial velocity outside the actual ford, then unchanged Race) emits rear/front at 34.783 / 35.075 s Arcade and 39.908 / 40.233 s Realistic. Stationary continuous road/water input is zero; droplet tails decay independently of that input. Cactus, stone, metal and suspension transients retain their distinct synthesis. These are sample-relative timing measurements, not absolute acoustic latency.
+
+| Comparison | Rate | Integrated LUFS before → after | True peak before → after | Matched LUFS | Matched true peak before → after |
+| --- | --- | --- | --- | --- | --- |
+| Standard 15 s full mix | 44.1 | -17.3 → -17.2 | -2.2 → -2.2 dBTP | raw | raw |
+| Standard 15 s full mix | 48 | -17.4 → -17.3 | -2.2 → -2.2 dBTP | raw | raw |
+| 23 s scene comparison | 44.1 | -18.8 → -18.9 | -3.0 → -3.0 dBTP | -18.0 | -2.2 → -2.1 dBTP |
+| 23 s scene comparison | 48 | -18.8 → -18.8 | -2.9 → -2.9 dBTP | -18.0 | -2.1 → -2.1 dBTP |
+
+A/B WAV files use constant gain only (+0.8 / +0.9 dB at 44.1 kHz, +0.8 / +0.8 dB at 48 kHz). FFmpeg EBU R128 integrated loudness/true peak; raw PCM and scene RMS/mono levels accompany the private evidence. The physics step and delivery traces match exactly across A/B. Chromium and WPE real-time sound checks (normal AudioWorklet and forced ScriptProcessor fallback, three mute/blur/background-path/resume/restart cycles) passed on both versions: 1 AudioContext, 1 master, 5 connected game nodes and 5 connections throughout, excluding destination and test analyser; mute level below 0.0001. No listener or physical device review.
+
+Node 128-frame stereo mixer at 48 kHz, 4,000 quanta: one voice median/p95 0.0111/0.0116 → 0.0108/0.0110 ms; six voices 0.0353/0.0600 → 0.0345/0.0524 ms (host-dependent, not a hardware gain). Separate matched Medium Chromium SwiftShader replay, actual 640×360, sound off, seed 315, 3×12 fenced frames: median run p50 226.8 → 226.7 ms, p95 377.9 → 325.8 ms, 128 calls, 544,838 triangles, 174 GL geometries, 18 textures identical. Grid and dust JPEGs byte-identical; camera, buffer, distance equal in all three repeats. This is a rendering guard, not measured display FPS or proof of audio-device throughput.
+
+Production preview under /desert-rasing/ passed sound, live, controls, water, cactus, nitro, matched replay; WPE sound/live passed. The two populated-course results are exact before/after, all six finishers, three laps, gate 37, no recoveries in both modes. All three CPU bench finish/lap vectors match. Final Node unit suite and build pass. Reproduce with node --test tests/audio.test.js, npm test, npm run bench, npm run build, URL=http://127.0.0.1:4173/desert-rasing/ node tests/sound.js, RATE=44100,48000 OUTPUT=qa-output/mix node tools/mix.js, RATE=44100,48000 OUTPUT=qa-output/audio-compare node tools/audio-compare.js, node tests/mixer-bench.js, npm run audio (isolated engine only). Raw results, sample offsets and timecodes are in the private A/B evidence. No publication.
+
 ## Cosmetic vehicle selector — car-selector
 
 Approved base 2c1320e883b7b1e67d1db865d224d9d47b7f1c7c; Node 24.24.0, Chromium 143 ANGLE SwiftShader on Linux. Fixed seed 315, actual 640 × 360 buffer, #07, same menu or six-car grid/dust sequence. Initial 3 × 12 fenced draws per preset, then three alternating baseline/final pairs × 24 draws with five warm-ups. All 24 paired canvas PNGs are byte-identical across the two builds; camera matrices, buffer sizes, draw calls and triangles match within each pair. The table uses medians of the three run-level statistics. FPS is the reciprocal of the median fenced interval, not native display FPS.

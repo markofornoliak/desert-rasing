@@ -12,14 +12,21 @@ export class ContactAudio {
   emit(kind,power,pan,time,axle){
     if(power<.005)return
     if(axle!==undefined){
-      const last=this.events.find(e=>e.axle===axle&&time-e.time<.026)
+      const last=this.events.find(e=>e.kind===kind&&e.axle===axle&&time>=e.time&&time-e.time<.026)
       if(last){
         last.power=Math.min(1,Math.hypot(last.power,power))
         last.pan=(last.pan+pan)*.5
         return
       }
     }
-    if(this.events.length===24)this.events.shift()
+    if(this.events.length===24){
+      // A dense slow frame can contain more than 24 nearby transients.
+      // Keep the human's two axle entries ahead of incidental rival sounds.
+      const expendable=this.events.findIndex(e=>e.axle!==0&&e.axle!==1)
+      if(expendable>=0)this.events.splice(expendable,1)
+      else if(axle===0||axle===1)this.events.shift()
+      else return
+    }
     this.events.push({kind,power,pan,time,axle})
   }
   tick({player,cars,time,breaks}){
