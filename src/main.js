@@ -335,6 +335,9 @@ async function launch(){
     e.preventDefault();contextLost=true;background()
     // Detach target listeners while the old context is still lost. On restore
     // Three.js constructs new GL state, which cannot delete the old handles.
+    // Rich model meshes are lazy and may outlive their current preset.
+    // Release their old GL listeners in the lost-context epoch.
+    for(const model of models)model.releaseTransientBody()
     world.relief.reset();water.reset();grade.reset();ultra?.lens.reset()
     world.light.shadow.map?.dispose();world.light.shadow.map=null
     $('#load').hidden=false;$('#status').textContent='Restoring graphics'

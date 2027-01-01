@@ -5,6 +5,7 @@
 - Refine the original turquoise fastback only: adaptive bounded body sections with weighted normals, formed louvers/grille and rolled chrome bumper/sill, concentric optical layers, open machined lower-tier rims, visible brake hardware and articulated suspension/halfshafts in every tier. Preserve the actual tire/contact envelope, exhaust origins, number, orange pennant and bright desert.
 - Add the existing cockpit's instrument pod, steering spokes, gear lever, harness/driver fittings; retain the earlier Ultra model's detailed assemblies and add recessed hex lug hardware. Consolidate the roof seal and rocker to remove overlapping trim.
 - Generate a compact same-silhouette #07 body once, choose small/near detail by actual projected buffer pixels with hysteresis, and preserve High/Ultra geometry at visible close inspection; cache parked base-gear matrices and share materials. Ultra alone applies microscopic differential normals; lower tiers retain geometry and fine roughness. No changes to the other five model geometries, scene, camera, inputs, audio, physics, records or resolution. Add hero geometry/attachment/LOD tests and matched browser review harness.
+- Release retained transient rich bodies while WebGL is lost, avoiding stale GL deletion listeners after restoration. Add direct High→Medium→context restoration→Low browser and unit regressions; no change to ordinary rendering.
 
 ## Ultra 3D models
 

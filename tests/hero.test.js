@@ -70,3 +70,13 @@ test('07 compact mesh keeps the complete exterior and tire envelope while removi
  m.update(c,0,0,0,true,100);assert.equal(m.mesh.geometry,m.heroLiteGeometry);assert.equal(m.tires.geometry,m.baseTire)
  m.update(c,0,0,0,true,180);assert.equal(m.mesh.geometry,m.baseBody);assert.equal(m.tires.geometry,m.baseTire)
 })
+
+test('context loss releases retained rich 07 geometry before a lower preset can dispose stale handles',()=>{
+ const c=new Race().cars[0],m=vehicle(new T.Scene(),c,new T.Texture())
+ m.update(c,0,0,2,true,200);const rich=m.highGeometry
+ assert.ok(rich);let disposals=0;rich.addEventListener('dispose',()=>disposals++)
+ m.update(c,0,0,1,true,90);assert.equal(m.highGeometry,rich)
+ m.releaseTransientBody();assert.equal(disposals,1);assert.equal(m.highGeometry,null)
+ m.update(c,0,0,0,true,90);assert.equal(disposals,1)
+ m.update(c,0,0,2,true,200);assert.notEqual(m.highGeometry,rich)
+})

@@ -1194,6 +1194,15 @@ export function vehicle(scene,car,strata){
   let heroLiteGeometry=null
   if(hero){const lite=new Batch();chassis(lite,pipes,true,false);coupe(lite,C,id,null);heroDetails(lite,C,0,pipes,true);pennant(lite,null);heroLiteGeometry=lite.build()}
   let highBody
+  // A transient precision body may have been drawn before the GL context
+  // was lost, even when Medium currently selects the compact 07 mesh.
+  // Dispose while the old context is lost, not after restoration (WebKit
+  // otherwise sees stale GL buffer/VAO handles on the next Low switch).
+  function releaseTransientBody(){
+    if(!highBody)return
+    if(mesh.geometry===highBody)mesh.geometry=heroLiteGeometry??baseBody
+    highBody.dispose();highBody=null
+  }
   const tireMat=new T.MeshStandardMaterial({roughness:.66,metalness:.23,vertexColors:true})
   tireFinish(tireMat,m.userData.data,hero)
   const tires=new T.InstancedMesh(wheels[hero]??=(hero?heroRoadWheel():wheel(false)),tireMat,4)
@@ -1274,7 +1283,7 @@ export function vehicle(scene,car,strata){
   // Draw the opaque car before the ground material. Covered pixels can fail
   // early depth testing instead of running the terrain shader behind it.
   mesh.renderOrder=tires.renderOrder=-2
-  return {root,body,pipes,mesh,tires,shade,id,color:C,baseBody,baseTire:tires.geometry,springs,heroGear,heroLiteGeometry,get highGeometry(){return highBody},update(c,time,d,level,show=true,screenPixels=Infinity){
+  return {root,body,pipes,mesh,tires,shade,id,color:C,baseBody,baseTire:tires.geometry,springs,heroGear,heroLiteGeometry,releaseTransientBody,get highGeometry(){return highBody},update(c,time,d,level,show=true,screenPixels=Infinity){
     const human=c.id===0 // driver role, not the turquoise model identity
     if(coatCar!==c){
       coatCar=c;coatTime=time
